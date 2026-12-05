@@ -8,10 +8,12 @@ from geophires_x.Model import Model
 CAMPUS = Path(__file__).resolve().parents[1] / 'examples' / 'example_campus_heating_cooling.txt'
 
 
-def campus_model(tmp_path, plant_type=10, allocation=60, efficiency=1.0):
+def campus_model(tmp_path, plant_type=10, allocation=60, efficiency=1.0, royalty_basis=None):
     text = CAMPUS.read_text().replace('Power Plant Type, 10', f'Power Plant Type, {plant_type}')
     text = text.replace('Heat Allocation to Chiller, 60', f'Heat Allocation to Chiller, {allocation}')
     text = text.replace('End-Use Efficiency Factor, 1', f'End-Use Efficiency Factor, {efficiency}')
+    if royalty_basis:
+        text += f'Royalty Revenue Basis, {royalty_basis}\nRoyalty Rate, 0.04\n'
     path = tmp_path / 'campus.txt'
     path.write_text(text)
     model = Model(enable_geophires_logging_config=False, input_file=path)
@@ -19,8 +21,8 @@ def campus_model(tmp_path, plant_type=10, allocation=60, efficiency=1.0):
     return model
 
 
-def test_project_cashflow_at_ten_mw(tmp_path):
-    model = campus_model(tmp_path)
+def ten_mw_project(tmp_path, royalty_basis=None):
+    model = campus_model(tmp_path, royalty_basis=royalty_basis)
     model.reserv.Calculate(model)
     wells, plant, econ = model.wellbores, model.surfaceplant, model.economics
     wells.Calculate(model)
@@ -30,6 +32,12 @@ def test_project_cashflow_at_ten_mw(tmp_path):
     plant.Calculate(model)
     econ.Calculate(model)
 
+    return model
+
+
+def test_project_cashflow_at_ten_mw(tmp_path):
+    model = ten_mw_project(tmp_path)
+    plant, econ = model.surfaceplant, model.economics
     np.testing.assert_allclose(plant.HeatExtracted.value, 10)
     np.testing.assert_allclose(plant.HeatProduced.value, 4)
     np.testing.assert_allclose(plant.chiller_heat_input.value, 6)
@@ -72,3 +80,18 @@ def test_allocation_against_single_product_plants(tmp_path, allocation):
 def test_invalid_allocation(tmp_path, allocation):
     with pytest.raises(ValueError, match='Heat Allocation to Chiller'):
         campus_model(tmp_path, allocation=allocation)
+
+
+@pytest.mark.parametrize(
+    ('basis', 'covered_sales'), [('Heat', 160000), ('Cooling', 252000), ('All energy sales', 412000)]
+)
+def test_royalties_on_combined_plant_deliveries(tmp_path, basis, covered_sales):
+    base = ten_mw_project(tmp_path)
+    project = ten_mw_project(tmp_path, basis)
+    operating = slice(project.surfaceplant.construction_years.value, None)
+    receipts = np.asarray(project.economics.annual_royalty_cost.value[operating])
+    np.testing.assert_allclose(receipts * 1e6, covered_sales * 0.04)
+    np.testing.assert_allclose(
+        np.asarray(base.economics.TotalRevenue.value[operating]) - project.economics.TotalRevenue.value[operating],
+        receipts,
+    )
