@@ -368,14 +368,18 @@ class EconomicsAddOns(Economics.Economics):
             self.AddOnRevenue.value[i] = self.AddOnElecRevenue.value[i] + self.AddOnHeatRevenue.value[
                 i] + self.AddOnProfitGainedTotalPerYear.value - self.AddOnOPEXTotalPerYear.value
             self.AddOnCashFlow.value[i] = self.AddOnRevenue.value[i]
-            self.ProjectCashFlow.value[i] = self.AddOnRevenue.value[i] + (((ProjectElectricalEnergy *
-                                            model.economics.ElecPrice.value[i]) + (ProjectHeatEnergy *
-                                            model.economics.HeatPrice.value[i])) / 1_000_000.0) - model.economics.Coam.value  # MUSD
             if model.surfaceplant.plant_type.value == PlantType.HEATING_AND_COOLING:
-                self.ProjectCashFlow.value[i] += (
-                    model.surfaceplant.cooling_kWh_Produced.value[i] * model.economics.CoolingPrice.value[i]
-                    - model.surfaceplant.PumpingkWh.value[i] * model.surfaceplant.electricity_cost_to_buy.value
-                ) / 1e6
+                # The delivered heat already includes the add-on's production.
+                project_sales = (ProjectHeatEnergy * model.economics.HeatPrice.value[i]
+                                 + model.surfaceplant.cooling_kWh_Produced.value[i] * model.economics.CoolingPrice.value[i])
+                pumping_cost = model.surfaceplant.PumpingkWh.value[i] * model.surfaceplant.electricity_cost_to_buy.value
+                self.ProjectCashFlow.value[i] = ((project_sales - pumping_cost) / 1e6
+                                                 + self.AddOnProfitGainedTotalPerYear.value
+                                                 - self.AdjustedProjectOPEX.value)
+            else:
+                self.ProjectCashFlow.value[i] = self.AddOnRevenue.value[i] + (((ProjectElectricalEnergy *
+                                                model.economics.ElecPrice.value[i]) + (ProjectHeatEnergy *
+                                                model.economics.HeatPrice.value[i])) / 1_000_000.0) - model.economics.Coam.value  # MUSD
 
         # now insert the cost of construction into the front of the array that will be used to calculate
         # NPV = the convention is that the upfront CAPEX is negative
@@ -442,13 +446,17 @@ class EconomicsAddOns(Economics.Economics):
 
         if not is_sam_em:
             # recalculate LCOE/LCOH
-            if apply_royalties:
+            combined = model.surfaceplant.plant_type.value == PlantType.HEATING_AND_COOLING
+            if apply_royalties or combined:
                 self.CCap.value = self.AdjustedProjectCAPEX.value
                 self.Coam.value = self.AdjustedProjectOPEX.value
+            if apply_royalties:
                 self.annual_royalty_cost.value = project_econ.annual_royalty_cost.value
                 self.royalty_supplemental_payments_cost_during_construction.value = sum(annual_cost[:construction])
                 self.CAPEX_heat_electricity_plant_ratio.value = project_econ.CAPEX_heat_electricity_plant_ratio.value
-            self.LCOE.value, self.LCOH.value, LCOC = Economics.CalculateLCOELCOHLCOC(self, model)
+            if combined:
+                self.averageannualpumpingcosts.value = project_econ.averageannualpumpingcosts.value
+            self.LCOE.value, self.LCOH.value, self.LCOC.value = Economics.CalculateLCOELCOHLCOC(self, model)
 
         self._calculate_derived_outputs(model)
         model.logger.info(f'complete {str(__class__)}: {sys._getframe().f_code.co_name}')
