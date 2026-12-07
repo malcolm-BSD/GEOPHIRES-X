@@ -107,8 +107,8 @@ class SurfacePlantAbsorptionChiller(SurfacePlant):
         # calculate produced electricity/direct-use heat
         # absorption chiller: we don't consider end-use efficiency factor here.
         # All extracted heat will go to absorption chiller and there is the end-use efficiency factor. [MWth]
-        self.HeatExtracted.value = model.wellbores.nprod.value * model.wellbores.prodwellflowrate.value * model.reserv.cpwater.value * (
-            model.wellbores.ProducedTemperature.value - model.wellbores.Tinj.value) / 1E6  # heat extracted from geofluid [MWth]
+        self.HeatExtracted.value = model.wellbores.nprod.value * model.wellbores.operating_flow_rate * model.reserv.cpwater.value * (
+            model.wellbores.ProducedTemperature.value - model.wellbores.operating_injection_temperature) / 1E6  # heat extracted from geofluid [MWth]
         chiller_driving_heat = self._allocate_heat()
         self.cooling_produced.value = chiller_driving_heat * self.absorption_chiller_cop.value * self.enduse_efficiency_factor.value  # MW
 
