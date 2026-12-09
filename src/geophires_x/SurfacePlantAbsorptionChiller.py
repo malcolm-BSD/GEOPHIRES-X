@@ -59,8 +59,8 @@ class SurfacePlantAbsorptionChiller(SurfacePlant):
                 "dependency": {   'effect': 'enable',
                     'match': 'all',
                     'conditions': [   {'parameter': 'End-Use Option', 'operator': 'in', 'values': [2]},
-                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [5]}],
-                    'reason': 'Used only by the absorption-chiller surface plant.'},
+                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [5, 10]}],
+                    'reason': 'Used by surface plants with an absorption chiller.'},
             },
         )
 
@@ -80,8 +80,8 @@ class SurfacePlantAbsorptionChiller(SurfacePlant):
                 "dependency": {   'effect': 'enable',
                     'match': 'all',
                     'conditions': [   {'parameter': 'End-Use Option', 'operator': 'in', 'values': [2]},
-                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [5]}],
-                    'reason': 'Used only by the absorption-chiller surface plant.'},
+                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [5, 10]}],
+                    'reason': 'Used by surface plants with an absorption chiller.'},
             },
         )
 
@@ -100,7 +100,7 @@ class SurfacePlantAbsorptionChiller(SurfacePlant):
                 "dependency": {   'effect': 'enable',
                     'match': 'all',
                     'conditions': [   {'parameter': 'End-Use Option', 'operator': 'in', 'values': [2]},
-                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [5]},
+                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [5, 10]},
                                       {   'parameter': 'Use Advanced Absorption Chiller',
                                           'operator': 'in',
                                           'values': [True]}],
@@ -122,7 +122,7 @@ class SurfacePlantAbsorptionChiller(SurfacePlant):
                 "dependency": {   'effect': 'enable',
                     'match': 'all',
                     'conditions': [   {'parameter': 'End-Use Option', 'operator': 'in', 'values': [2]},
-                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [5]},
+                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [5, 10]},
                                       {   'parameter': 'Use Advanced Absorption Chiller',
                                           'operator': 'in',
                                           'values': [True]}],
@@ -143,7 +143,7 @@ class SurfacePlantAbsorptionChiller(SurfacePlant):
                 "dependency": {   'effect': 'enable',
                     'match': 'all',
                     'conditions': [   {'parameter': 'End-Use Option', 'operator': 'in', 'values': [2]},
-                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [5]},
+                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [5, 10]},
                                       {   'parameter': 'Use Advanced Absorption Chiller',
                                           'operator': 'in',
                                           'values': [True]}],
@@ -164,7 +164,7 @@ class SurfacePlantAbsorptionChiller(SurfacePlant):
                 "dependency": {   'effect': 'enable',
                     'match': 'all',
                     'conditions': [   {'parameter': 'End-Use Option', 'operator': 'in', 'values': [2]},
-                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [5]},
+                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [5, 10]},
                                       {   'parameter': 'Use Advanced Absorption Chiller',
                                           'operator': 'in',
                                           'values': [True]}],
@@ -186,7 +186,7 @@ class SurfacePlantAbsorptionChiller(SurfacePlant):
                 "dependency": {   'effect': 'enable',
                     'match': 'all',
                     'conditions': [   {'parameter': 'End-Use Option', 'operator': 'in', 'values': [2]},
-                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [5]},
+                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [5, 10]},
                                       {   'parameter': 'Use Advanced Absorption Chiller',
                                           'operator': 'in',
                                           'values': [True]}],
@@ -209,7 +209,7 @@ class SurfacePlantAbsorptionChiller(SurfacePlant):
                 "dependency": {   'effect': 'enable',
                     'match': 'all',
                     'conditions': [   {'parameter': 'End-Use Option', 'operator': 'in', 'values': [2]},
-                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [5]},
+                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [5, 10]},
                                       {   'parameter': 'Use Advanced Absorption Chiller',
                                           'operator': 'in',
                                           'values': [True]}],
@@ -231,7 +231,7 @@ class SurfacePlantAbsorptionChiller(SurfacePlant):
                 "dependency": {   'effect': 'enable',
                     'match': 'all',
                     'conditions': [   {'parameter': 'End-Use Option', 'operator': 'in', 'values': [2]},
-                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [5]},
+                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [5, 10]},
                                       {   'parameter': 'Use Advanced Absorption Chiller',
                                           'operator': 'in',
                                           'values': [True]}],
@@ -253,7 +253,7 @@ class SurfacePlantAbsorptionChiller(SurfacePlant):
                 "dependency": {   'effect': 'enable',
                     'match': 'all',
                     'conditions': [   {'parameter': 'End-Use Option', 'operator': 'in', 'values': [2]},
-                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [5]},
+                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [5, 10]},
                                       {   'parameter': 'Use Advanced Absorption Chiller',
                                           'operator': 'in',
                                           'values': [True]}],
@@ -275,7 +275,7 @@ class SurfacePlantAbsorptionChiller(SurfacePlant):
                 "dependency": {   'effect': 'enable',
                     'match': 'all',
                     'conditions': [   {'parameter': 'End-Use Option', 'operator': 'in', 'values': [2]},
-                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [5]},
+                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [5, 10]},
                                       {   'parameter': 'Use Advanced Absorption Chiller',
                                           'operator': 'in',
                                           'values': [True]}],
@@ -298,7 +298,7 @@ class SurfacePlantAbsorptionChiller(SurfacePlant):
                 "dependency": {   'effect': 'enable',
                     'match': 'all',
                     'conditions': [   {'parameter': 'End-Use Option', 'operator': 'in', 'values': [2]},
-                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [5]},
+                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [5, 10]},
                                       {   'parameter': 'Use Advanced Absorption Chiller',
                                           'operator': 'in',
                                           'values': [True]}],
@@ -319,7 +319,7 @@ class SurfacePlantAbsorptionChiller(SurfacePlant):
                 "dependency": {   'effect': 'enable',
                     'match': 'all',
                     'conditions': [   {'parameter': 'End-Use Option', 'operator': 'in', 'values': [2]},
-                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [5]},
+                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [5, 10]},
                                       {   'parameter': 'Use Advanced Absorption Chiller',
                                           'operator': 'in',
                                           'values': [True]}],
@@ -341,7 +341,7 @@ class SurfacePlantAbsorptionChiller(SurfacePlant):
                 "dependency": {   'effect': 'enable',
                     'match': 'all',
                     'conditions': [   {'parameter': 'End-Use Option', 'operator': 'in', 'values': [2]},
-                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [5]},
+                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [5, 10]},
                                       {   'parameter': 'Use Advanced Absorption Chiller',
                                           'operator': 'in',
                                           'values': [True]}],
@@ -363,7 +363,7 @@ class SurfacePlantAbsorptionChiller(SurfacePlant):
                 "dependency": {   'effect': 'enable',
                     'match': 'all',
                     'conditions': [   {'parameter': 'End-Use Option', 'operator': 'in', 'values': [2]},
-                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [5]},
+                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [5, 10]},
                                       {   'parameter': 'Use Advanced Absorption Chiller',
                                           'operator': 'in',
                                           'values': [True]}],
@@ -386,7 +386,7 @@ class SurfacePlantAbsorptionChiller(SurfacePlant):
                 "dependency": {   'effect': 'enable',
                     'match': 'all',
                     'conditions': [   {'parameter': 'End-Use Option', 'operator': 'in', 'values': [2]},
-                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [5]},
+                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [5, 10]},
                                       {   'parameter': 'Use Advanced Absorption Chiller',
                                           'operator': 'in',
                                           'values': [True]}],
@@ -411,7 +411,7 @@ class SurfacePlantAbsorptionChiller(SurfacePlant):
                 "dependency": {   'effect': 'enable',
                     'match': 'all',
                     'conditions': [   {'parameter': 'End-Use Option', 'operator': 'in', 'values': [2]},
-                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [5]},
+                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [5, 10]},
                                       {   'parameter': 'Use Advanced Absorption Chiller',
                                           'operator': 'in',
                                           'values': [True]},
@@ -439,7 +439,7 @@ class SurfacePlantAbsorptionChiller(SurfacePlant):
                 "dependency": {   'effect': 'enable',
                     'match': 'all',
                     'conditions': [   {'parameter': 'End-Use Option', 'operator': 'in', 'values': [2]},
-                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [5]},
+                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [5, 10]},
                                       {   'parameter': 'Use Advanced Absorption Chiller',
                                           'operator': 'in',
                                           'values': [True]},
@@ -467,7 +467,7 @@ class SurfacePlantAbsorptionChiller(SurfacePlant):
                 "dependency": {   'effect': 'enable',
                     'match': 'all',
                     'conditions': [   {'parameter': 'End-Use Option', 'operator': 'in', 'values': [2]},
-                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [5]},
+                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [5, 10]},
                                       {   'parameter': 'Use Advanced Absorption Chiller',
                                           'operator': 'in',
                                           'values': [True]},
@@ -1032,7 +1032,12 @@ class SurfacePlantHeatingAndCooling(SurfacePlantAbsorptionChiller):
         super().__init__(model)
         name = "Heat Allocation to Chiller"
         self.chiller_allocation = self.ParameterDict[name] = floatParameter(
-            name, DefaultValue=50., Min=0., Max=100., UnitType=Units.PERCENT,
+            name,
+            UI={'tab': 'SurfacePlant', 'group': 'Absorption chiller', 'order': 805,
+                'dependency': {'effect': 'enable', 'match': 'all',
+                               'conditions': [{'parameter': 'Power Plant Type', 'operator': 'in', 'values': [10]}],
+                               'reason': 'Sets the heat split for a combined heating and cooling plant.'}},
+            DefaultValue=50., Min=0., Max=100., UnitType=Units.PERCENT,
             PreferredUnits=PercentUnit.PERCENT, CurrentUnits=PercentUnit.PERCENT,
             ToolTipText="Percentage of extracted geothermal heat sent to the absorption chiller.",
         )
@@ -1042,6 +1047,11 @@ class SurfacePlantHeatingAndCooling(SurfacePlantAbsorptionChiller):
         self.chiller_heat_input = self.OutputParameterDict["Chiller Driving Heat"] = OutputParameter(
             "Chiller Driving Heat", UnitType=Units.POWER, PreferredUnits=PowerUnit.MW, CurrentUnits=PowerUnit.MW)
         self.HeatkWhExtracted.CurrentUnits = self.HeatkWhExtracted.PreferredUnits = EnergyFrequencyUnit.KWhPERYEAR
+
+    def read_parameters(self, model):
+        super().read_parameters(model)
+        if self.chiller_allocation.Provided and not self.chiller_allocation.Valid:
+            raise ValueError("Heat Allocation to Chiller must be between 0 and 100 percent.")
 
     def _allocate_heat(self):
         if not 0 <= self.chiller_allocation.value <= 100:

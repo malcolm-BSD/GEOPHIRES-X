@@ -6,6 +6,9 @@ from io import StringIO
 from io import TextIOWrapper
 from typing import TYPE_CHECKING
 
+import numpy as np
+
+from geophires_x.GeoPHIRESUtils import quantity
 from geophires_x.Economics import Economics
 from geophires_x.OptionList import EconomicModel, EndUseOptions, PlantType
 from geophires_x.OutputsReport import field_label
@@ -321,7 +324,7 @@ def write_capital_costs(model: Model, f: TextIOWrapper, is_sam_econ_model: bool)
     f.write(f"      {capex_label}{capex_param.value:10.2f} {capex_param.CurrentUnits.value}\n")
 
     if model.economics.econmodel.value == EconomicModel.FCR:
-        f.write(f"      Annualized capital costs:                         {(model.economics.CCap.value * (1 + model.economics.inflrateconstruction.value) * model.economics.FCR.value):10.2f} " + model.economics.CCap.CurrentUnits.value + NL)
+        f.write(f"      Annualized capital costs:                         {((econ.CCap.value + econ.inflation_cost_during_construction.quantity().to(econ.CCap.CurrentUnits).magnitude) * econ.FCR.value):10.2f} " + model.economics.CCap.CurrentUnits.value + NL)
 
 
 def write_operation_and_maintenance_costs(model: Model, f: TextIOWrapper, is_sam_econ_model: bool) -> None:
@@ -364,10 +367,14 @@ def write_operation_and_maintenance_costs(model: Model, f: TextIOWrapper, is_sam
             aoc_label = field_label(model.addeconomics.AddOnOPEXTotalPerYear.display_name, 47)
             f.write(f"         {aoc_label}{model.addeconomics.AddOnOPEXTotalPerYear.value:10.2f} {model.addeconomics.AddOnOPEXTotalPerYear.CurrentUnits.value}\n")
 
-        if econ.has_royalties:
+        if econ.has_royalties and (econ.has_production_based_royalties or not is_sam_econ_model):
             royalties_label = field_label(econ.royalties_average_annual_cost.display_name, 47)
             f.write(f"         {royalties_label}{econ.royalties_average_annual_cost.value:10.2f} {econ.royalties_average_annual_cost.CurrentUnits.value}\n")
 
-        f.write(f"      {econ.Coam.display_name}:            {(econ.Coam.value + econ.averageannualpumpingcosts.value + econ.averageannualheatpumpelectricitycost.value):10.2f} {econ.Coam.CurrentUnits.value}\n")
-    else:
-        f.write(f"      {econ.Coam.display_name}:            {econ.Coam.value:10.2f} {econ.Coam.CurrentUnits.value}\n")
+    total_operating_cost = econ.Coam.value
+    if is_sam_econ_model and model.surfaceplant.plant_type.value in (PlantType.HEAT_PUMP, PlantType.DISTRICT_HEATING):
+        for annual_cost in econ.sam_economics_calculations.thermal_operating_costs_usd.values():
+            total_operating_cost += quantity(np.mean(annual_cost), 'USD/yr').to(econ.Coam.CurrentUnits).magnitude
+    elif not econ.oamtotalfixed.Valid:
+        total_operating_cost += econ.averageannualpumpingcosts.value + econ.averageannualheatpumpelectricitycost.value
+    f.write(f"      {econ.Coam.display_name}:            {total_operating_cost:10.2f} {econ.Coam.CurrentUnits.value}\n")

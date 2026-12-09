@@ -54,12 +54,22 @@ class SBTWellbores(WellBores):
                                                   f'({self.numnonverticalsections.value})')
 
         self.loop_charge_pressure = self.ParameterDict['SBT Surface Charge Pressure'] = floatParameter(
-            'SBT Surface Charge Pressure', DefaultValue=10000., Min=1., Max=100000.,
+            'SBT Surface Charge Pressure',
+            UI={'tab': 'WellBores', 'group': 'SBT hydraulics', 'order': 490,
+                'dependency': {'effect': 'enable', 'match': 'all',
+                               'conditions': [{'parameter': 'Reservoir Model', 'operator': 'in', 'values': [8]}],
+                               'reason': 'Used for SBT closed-loop hydraulics.'}},
+            DefaultValue=10000., Min=1., Max=100000.,
             UnitType=Units.PRESSURE, PreferredUnits=PressureUnit.KPASCAL, CurrentUnits=PressureUnit.KPASCAL,
             ToolTipText='Absolute surface pressure for closed-loop water properties. Subsurface properties use '
                         'this pressure plus a reference hydrostatic column of 1000 kg/m^3.')
         self.surface_equipment_drop = self.ParameterDict['SBT Surface Equipment Pressure Drop'] = floatParameter(
-            'SBT Surface Equipment Pressure Drop', DefaultValue=68.95, Min=0., Max=100000.,
+            'SBT Surface Equipment Pressure Drop',
+            UI={'tab': 'WellBores', 'group': 'SBT hydraulics', 'order': 500,
+                'dependency': {'effect': 'enable', 'match': 'all',
+                               'conditions': [{'parameter': 'Reservoir Model', 'operator': 'in', 'values': [8]}],
+                               'reason': 'Used for SBT closed-loop hydraulics.'}},
+            DefaultValue=68.95, Min=0., Max=100000.,
             UnitType=Units.PRESSURE, PreferredUnits=PressureUnit.KPASCAL, CurrentUnits=PressureUnit.KPASCAL,
             ToolTipText='Surface circuit loss per loop at the specified Production Flow Rate per Well. '
                         'Scales with the square of the flow ratio for file-supplied flows.')

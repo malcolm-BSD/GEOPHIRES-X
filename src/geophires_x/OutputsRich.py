@@ -442,6 +442,7 @@ def _new_html_console() -> Console:
         force_terminal=True,
         record=True,
         width=500,
+        height=25,
         file=io.StringIO(),
     )
 

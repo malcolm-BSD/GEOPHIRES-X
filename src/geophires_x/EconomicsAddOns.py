@@ -460,7 +460,7 @@ class EconomicsAddOns(Economics.Economics):
             for product, base_usd in base_production.items():
                 combined = project_econ.annual_royalty_components[product].value[construction:]
                 incremental += np.asarray(combined) - base_usd / 1e6
-            self.AddOnRevenue.value = (np.asarray(self.AddOnRevenue.value) - incremental).tolist()
+            self.AddOnRevenue.value[construction:] = (np.asarray(self.AddOnRevenue.value[construction:]) - incremental).tolist()
             self.AddOnCashFlow.value[construction:] = (
                 np.asarray(self.AddOnCashFlow.value[construction:]) - incremental).tolist()
 

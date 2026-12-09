@@ -2418,6 +2418,7 @@ class Economics:
 
         self.royalty_revenue_basis = self.ParameterDict['Royalty Revenue Basis'] = intParameter(
             'Royalty Revenue Basis',
+            UI={'tab': 'Economics', 'group': 'Royalty revenue basis', 'order': 10},
             DefaultValue=RoyaltyRevenueBasis.ELECTRICITY.int_value,
             AllowableRange=[basis.int_value for basis in RoyaltyRevenueBasis],
             ValuesEnum=RoyaltyRevenueBasis,
@@ -2427,6 +2428,10 @@ class Economics:
         )
         self.district_heating_royalty_basis = self.ParameterDict['District Heating Royalty Basis'] = intParameter(
             'District Heating Royalty Basis',
+            UI={'tab': 'Economics', 'group': 'Royalty revenue basis', 'order': 20,
+                'dependency': {'effect': 'enable', 'match': 'all',
+                               'conditions': [{'parameter': 'Power Plant Type', 'operator': 'in', 'values': [7]}],
+                               'reason': 'Selects eligible heat sales for district heating royalties.'}},
             DefaultValue=DistrictHeatingRoyaltyBasis.GEOTHERMAL.int_value,
             AllowableRange=[basis.int_value for basis in DistrictHeatingRoyaltyBasis],
             ValuesEnum=DistrictHeatingRoyaltyBasis,
@@ -2452,11 +2457,10 @@ class Economics:
                 "order": 1300,
                 "dependency": {   'effect': 'enable',
                     'match': 'all',
-                    'conditions': [   {'parameter': 'Economic Model', 'operator': 'in', 'values': [5]},
-                                      {   'parameter': 'Royalty Rate Schedule',
+                    'conditions': [{   'parameter': 'Royalty Rate Schedule',
                                           'operator': 'provided',
                                           'values': [False]}],
-                    'reason': 'Used by SAM when an explicit Royalty Rate Schedule is omitted.'},
+                    'reason': 'Used when an explicit Royalty Rate Schedule is omitted.'},
             },
         )
 
@@ -2480,11 +2484,10 @@ class Economics:
                 "order": 1310,
                 "dependency": {   'effect': 'enable',
                     'match': 'all',
-                    'conditions': [   {'parameter': 'Economic Model', 'operator': 'in', 'values': [5]},
-                                      {   'parameter': 'Royalty Rate Schedule',
+                    'conditions': [{   'parameter': 'Royalty Rate Schedule',
                                           'operator': 'provided',
                                           'values': [False]}],
-                    'reason': 'Used by SAM when an explicit Royalty Rate Schedule is omitted.'},
+                    'reason': 'Used when an explicit Royalty Rate Schedule is omitted.'},
             },
         )
 
@@ -2504,11 +2507,10 @@ class Economics:
                 "order": 1320,
                 "dependency": {   'effect': 'enable',
                     'match': 'all',
-                    'conditions': [   {'parameter': 'Economic Model', 'operator': 'in', 'values': [5]},
-                                      {   'parameter': 'Royalty Rate Schedule',
+                    'conditions': [{   'parameter': 'Royalty Rate Schedule',
                                           'operator': 'provided',
                                           'values': [False]}],
-                    'reason': 'Used by SAM when an explicit Royalty Rate Schedule is omitted.'},
+                    'reason': 'Used when an explicit Royalty Rate Schedule is omitted.'},
             },
         )
 
@@ -2530,11 +2532,10 @@ class Economics:
                 "order": 1330,
                 "dependency": {   'effect': 'enable',
                     'match': 'all',
-                    'conditions': [   {'parameter': 'Economic Model', 'operator': 'in', 'values': [5]},
-                                      {   'parameter': 'Royalty Rate Schedule',
+                    'conditions': [{   'parameter': 'Royalty Rate Schedule',
                                           'operator': 'provided',
                                           'values': [False]}],
-                    'reason': 'Used by SAM when an explicit Royalty Rate Schedule is omitted.'},
+                    'reason': 'Used when an explicit Royalty Rate Schedule is omitted.'},
             },
         )
 
@@ -2555,10 +2556,7 @@ class Economics:
                 "tab": "Economics",
                 "group": "SAM financing, construction, and royalties",
                 "order": 1340,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Economic Model', 'operator': 'in', 'values': [5]}],
-                    'reason': 'Supported only by the SAM single-owner PPA model.'},
+                "dependency": None,
             },
         )
 
@@ -2581,10 +2579,7 @@ class Economics:
                 "tab": "Economics",
                 "group": "SAM financing, construction, and royalties",
                 "order": 1350,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Economic Model', 'operator': 'in', 'values': [5]}],
-                    'reason': 'Supported only by the SAM single-owner PPA model.'},
+                "dependency": None,
             },
         )
 
@@ -2603,10 +2598,7 @@ class Economics:
                 "tab": "Economics",
                 "group": "SAM financing, construction, and royalties",
                 "order": 1360,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Economic Model', 'operator': 'in', 'values': [5]}],
-                    'reason': 'Supported only by the SAM single-owner PPA model.'},
+                "dependency": None,
             },
         )
 
@@ -2794,6 +2786,10 @@ class Economics:
         self.construction_start_calendar_year = self.ParameterDict[self.construction_start_calendar_year.Name] = (
             intParameter(
                 "Construction Start Calendar Year",
+                UI={'tab': 'Economics', 'group': 'Construction schedule', 'order': 10,
+                    'dependency': {'effect': 'enable', 'match': 'all',
+                                   'conditions': [{'parameter': 'Economic Model', 'operator': 'in', 'values': [5]}],
+                                   'reason': 'Sets the first calendar year in the SAM cash flow profile.'}},
                 DefaultValue=None,
                 AllowableRange=list(range(1900, 3001)),
                 UnitType=Units.NONE,
