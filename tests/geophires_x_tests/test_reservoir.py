@@ -49,7 +49,11 @@ class ReservoirTestCase(BaseTestCase):
                 with patch.object(reservoir, "Calculate_Uloop") as calculate_uloop, patch.object(
                     reservoir, "Calculate_Coaxial"
                 ) as calculate_coaxial:
-                    reservoir.Calculate(model)
+                    if expected_route is None:
+                        with self.assertRaisesRegex(ValueError, "Unsupported SBT well geometry"):
+                            reservoir.Calculate(model)
+                    else:
+                        reservoir.Calculate(model)
 
                 self.assertEqual(expected_route == "uloop", calculate_uloop.called)
                 self.assertEqual(expected_route == "coaxial", calculate_coaxial.called)
