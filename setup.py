@@ -76,6 +76,7 @@ setup(
         "mysql.connector",
         "cryptography",
         "pandas",
+        "openpyxl>=3.1.5",  # SBT operating profiles are Excel workbooks.
         "matplotlib",
         # Used by Adv*/AGS extensions; may break tox pypy jobs if those are re-enabled
         "h5py",
