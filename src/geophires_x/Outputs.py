@@ -12,6 +12,7 @@ import pandas as pd
 import geophires_x
 from geophires_x.DispatchReporting import DISPATCH_PROFILE_CATEGORY_NAME, is_dispatch_report, weather_output_rows
 import geophires_x.Model as Model
+from geophires_x.GeoPHIRESUtils import quantity
 from geophires_x.Economics import Economics
 from geophires_x.OutputsCashFlow import get_sam_cash_flow_profile_output, write_revenue_and_cashflow_profile_output
 from geophires_x.OutputsDispatch import dispatch_output_rows
@@ -480,14 +481,9 @@ class Outputs:
             if not extended_economics_header_printed:
                 self._print_extended_economics_header(f_)
 
-            for royalty_output in [
-                econ.royalty_holder_npv,
-                econ.royalty_holder_annual_revenue,
-                econ.royalty_holder_total_revenue
-            ]:
-                label = Outputs._field_label(royalty_output.display_name, 49)
-                f_.write(
-                    f'      {label}{royalty_output.value:10.2f} {royalty_output.CurrentUnits.value}\n')
+            if model.surfaceplant.plant_type.value == PlantType.DISTRICT_HEATING:
+                f_.write(f"      {econ.district_heating_royalty_basis.Name}: {econ.district_heating_royalty_basis.value.value}\n")
+            self._print_royalty_results(f_, econ)
 
     @staticmethod
     def _write_sdac_outputs(model: Model) -> tuple[pd.DataFrame, list]:
@@ -570,6 +566,21 @@ class Outputs:
     # noinspection PyMethodMayBeStatic
     def get_sam_cash_flow_profile_output(self, model):
         return get_sam_cash_flow_profile_output(model)
+
+    @staticmethod
+    def _print_royalty_results(report, econ):
+        for output in (econ.royalty_holder_npv, econ.royalty_holder_annual_revenue, econ.royalty_holder_total_revenue):
+            label = Outputs._field_label(output.display_name, 49)
+            report.write(f'      {label}{output.value:10.2f} {output.CurrentUnits.value}\n')
+
+        if econ.econmodel.value != EconomicModel.SAM_SINGLE_OWNER_PPA or econ.royalty_revenue_basis.Provided:
+            report.write('\n                    *  ROYALTY PAYMENT PROFILE  *\n')
+            report.write('Year since start   Electricity (MUSD)   Heat (MUSD)   Cooling (MUSD)   Supplemental (MUSD)   Total (MUSD)\n')
+            columns = [p.quantity().to('MUSD/yr').magnitude for p in econ.annual_royalty_components.values()]
+            columns.append(econ.annual_royalty_cost.quantity().to('MUSD/yr').magnitude)
+            for year, payments in enumerate(zip(*columns)):
+                report.write(f'{year:16d}' + ''.join(f' {payment:17.6f}' for payment in payments) + '\n')
+            report.write('\n')
 
     def _print_extended_economics_header(self, f_output_file: TextIOWrapper | None = None) -> None:
         """

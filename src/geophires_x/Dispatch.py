@@ -1185,7 +1185,7 @@ class OperatingModeStrategy(ABC):
     """Interface for model operating mode strategies."""
 
     @abstractmethod
-    def run(self, model: "Model") -> None:
+    def run(self, model: "Model", *, calculate_reservoir=None) -> None:
         """Run the model using the selected operating mode strategy."""
         raise NotImplementedError
 
@@ -1193,14 +1193,14 @@ class OperatingModeStrategy(ABC):
 class BaseloadOperatingModeStrategy(OperatingModeStrategy):
     """Baseload operating mode strategy."""
 
-    def run(self, model: "Model") -> None:
+    def run(self, model: "Model", *, calculate_reservoir=None) -> None:
         """Run the standard baseload calculation sequence."""
-        model.reserv.Calculate(model)
+        (calculate_reservoir or model.reserv.Calculate)(model)
         model.wellbores.Calculate(model)
         model.surfaceplant.Calculate(model)
 
         if model.surfaceplant.plant_type.value == PlantType.DISTRICT_HEATING:
-            model.reserv.Calculate(model)
+            (calculate_reservoir or model.reserv.Calculate)(model)
             model.wellbores.Calculate(model)
             model.surfaceplant.Calculate(model)
 
@@ -1214,7 +1214,7 @@ class DispatchableOperatingModeStrategy(OperatingModeStrategy):
         """Initialize the dispatchable strategy with a dispatch control policy."""
         self._dispatch_strategy = dispatch_strategy or DemandFollowingDispatchStrategy()
 
-    def run(self, model: "Model") -> None:
+    def run(self, model: "Model", *, calculate_reservoir=None) -> None:
         """Run dispatchable simulation and economics calculations."""
         flow_strategy = model.surfaceplant.dispatch_flow_strategy.value
         if not isinstance(flow_strategy, DispatchFlowStrategy):

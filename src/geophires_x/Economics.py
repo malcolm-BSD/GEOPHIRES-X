@@ -22,7 +22,7 @@ from geophires_x.EconomicsUtils import BuildPricingModel, end_price_or_max, wacc
 from geophires_x.ParameterUtils import expand_schedule_dsl, CALCULATED_PARAMETER_PLACEHOLDER_VALUE
 from geophires_x.GeoPHIRESUtils import quantity
 from geophires_x.OptionList import Configuration, WellDrillingCostCorrelation, EconomicModel, EndUseOptions, PlantType, \
-    _WellDrillingCostCorrelationCitation, DepreciationSchedule, VALCOCalculationMode
+    _WellDrillingCostCorrelationCitation, DepreciationSchedule, VALCOCalculationMode, RoyaltyRevenueBasis, DistrictHeatingRoyaltyBasis
 from geophires_x.Parameter import intParameter, floatParameter, OutputParameter, ReadParameter, boolParameter, \
     coerce_int_params_to_enum_values, listParameter, Parameter, strParameter
 from geophires_x.SurfacePlantUtils import MAX_CONSTRUCTION_YEARS
@@ -2416,6 +2416,24 @@ class Economics:
         royalty_rate_and_schedule_mutual_exclusivity_note = ("Note: Providing both Royalty Rate and Royalty Rate "
                                                              "Schedule is invalid and will result in an error.")
 
+        self.royalty_revenue_basis = self.ParameterDict['Royalty Revenue Basis'] = intParameter(
+            'Royalty Revenue Basis',
+            DefaultValue=RoyaltyRevenueBasis.ELECTRICITY.int_value,
+            AllowableRange=[basis.int_value for basis in RoyaltyRevenueBasis],
+            ValuesEnum=RoyaltyRevenueBasis,
+            UnitType=Units.NONE,
+            ToolTipText='Energy sales subject to the production royalty, valued at the sale tariff before '
+                        'production tax credits. ' + '; '.join(f'{b.int_value}: {b.value}' for b in RoyaltyRevenueBasis)
+        )
+        self.district_heating_royalty_basis = self.ParameterDict['District Heating Royalty Basis'] = intParameter(
+            'District Heating Royalty Basis',
+            DefaultValue=DistrictHeatingRoyaltyBasis.GEOTHERMAL.int_value,
+            AllowableRange=[basis.int_value for basis in DistrictHeatingRoyaltyBasis],
+            ValuesEnum=DistrictHeatingRoyaltyBasis,
+            UnitType=Units.NONE,
+            ToolTipText='District heating sales covered when the production royalty includes heat. '
+                        '1 = Geothermal heat (default). 2 = All customer heat, including auxiliary boiler deliveries.',
+        )
         self.royalty_rate = self.ParameterDict[self.royalty_rate.Name] = floatParameter(
             'Royalty Rate',
             DefaultValue=0.,
@@ -2424,7 +2442,7 @@ class Economics:
             UnitType=Units.PERCENT,
             PreferredUnits=PercentUnit.TENTH,
             CurrentUnits=PercentUnit.TENTH,
-            ToolTipText="The fraction of the project's gross annual revenue paid to the royalty holder. "
+            ToolTipText="The fraction of eligible gross energy sales paid to the royalty holder. "
                         "This is modeled as a variable production-based operating expense, reducing the developer's "
                         "taxable income. It is calculated in addition to any scheduled Royalty Supplemental Payments. "
                         f"{royalty_rate_and_schedule_mutual_exclusivity_note}",
@@ -3594,6 +3612,7 @@ class Economics:
 
         self.HeatStartPrice = self.ParameterDict[self.HeatStartPrice.Name] = floatParameter(
             "Starting Heat Sale Price",
+            AllowFormulaInput=True,
             DefaultValue=0.025,
             Min=0,
             Max=100,
@@ -3617,6 +3636,7 @@ class Economics:
         )
         self.HeatEndPrice = self.ParameterDict[self.HeatEndPrice.Name] = floatParameter(
             "Ending Heat Sale Price",
+            AllowFormulaInput=True,
             DefaultValue=0.025,
             Min=0,
             Max=100,
@@ -3689,6 +3709,7 @@ class Economics:
         )
         self.ElecStartPrice = self.ParameterDict[self.ElecStartPrice.Name] = floatParameter(
             "Starting Electricity Sale Price",
+            AllowFormulaInput=True,
             DefaultValue=0.055,
             Min=0,
             Max=100,
@@ -3709,6 +3730,7 @@ class Economics:
         )
         self.ElecEndPrice = self.ParameterDict[self.ElecEndPrice.Name] = floatParameter(
             "Ending Electricity Sale Price",
+            AllowFormulaInput=True,
             DefaultValue=0.055,
             Min=0,
             Max=100,
@@ -5032,6 +5054,17 @@ class Economics:
         )
 
         # Results for the Royalty Holder
+        self.annual_royalty_cost = self.OutputParameterDict['Annual Royalty Cost'] = OutputParameter(
+            'Annual Royalty Cost', value=[], UnitType=Units.CURRENCYFREQUENCY,
+            PreferredUnits=CurrencyFrequencyUnit.MDOLLARSPERYEAR, CurrentUnits=CurrencyFrequencyUnit.MDOLLARSPERYEAR,
+            ToolTipText='Developer payments and gross holder receipts for each construction and operating year.')
+        self.annual_royalty_components = {}
+        for component in ('Electricity', 'Heat', 'Cooling', 'Supplemental'):
+            name = f'Annual {component} Royalty Payments'
+            self.annual_royalty_components[component] = self.OutputParameterDict[name] = OutputParameter(
+                name, value=[], UnitType=Units.CURRENCYFREQUENCY,
+                PreferredUnits=CurrencyFrequencyUnit.MDOLLARSPERYEAR, CurrentUnits=CurrencyFrequencyUnit.MDOLLARSPERYEAR,
+                ToolTipText=f'{component} royalty payments from the first construction year through final operations.')
         self.royalty_holder_npv = self.OutputParameterDict[self.royalty_holder_npv.Name] = OutputParameter(
             'Royalty Holder NPV',
             UnitType=Units.CURRENCY,
@@ -5125,6 +5158,11 @@ class Economics:
                 ParameterToModify = item[1]
                 if input_key in model.InputParameters:
                     ParameterReadIn = model.InputParameters[input_key]
+
+                    if ParameterToModify is self.royalty_revenue_basis or ParameterToModify is self.district_heating_royalty_basis:
+                        ParameterToModify.value = ParameterToModify.ValuesEnum.from_input_string(ParameterReadIn.sValue)
+                        ParameterToModify.Provided = True
+                        continue
 
                     # this should handle all the non-special cases
                     ReadParameter(ParameterReadIn, ParameterToModify, model)
@@ -5353,13 +5391,8 @@ class Economics:
             if self.econmodel.value == EconomicModel.SAM_SINGLE_OWNER_PPA:
                 EconomicsSam.validate_read_parameters(model)
             else:
+                self.validate_royalty_parameters(model)
                 sam_em_only_params: list[Parameter] = [
-                    self.royalty_rate,
-                    self.royalty_escalation_rate,
-                    self.royalty_escalation_rate_start_year,
-                    self.maximum_royalty_rate,
-                    self.royalty_rate_schedule,
-                    self.royalty_supplemental_payments,
                     self.construction_capex_schedule,
                     self.bond_financing_start_year,
                     self.ritc_state_amount,
@@ -5516,35 +5549,9 @@ class Economics:
 
         self.build_price_models(model)
 
-        # do the additional economic calculations first, if needed, so the summaries below work.
-        if self.DoAddOnCalculations.value:
-            model.addeconomics.Calculate(model)
-
-        if self.DoSDACGTCalculations.value:
-            model.sdacgteconomics.Calculate(model)
-
-            # Consolidate S-DAC-GT CAPEX and OPEX into the main plant ledgers
-            max_carbon_capacity_tonnes = np.max(model.sdacgteconomics.CarbonExtractedAnnually.value)
-            sdac_overnight_capex_musd = (
-                                                    model.sdacgteconomics.CAPEX.value * model.sdacgteconomics.CAPEX_mult.value * max_carbon_capacity_tonnes) / 1_000_000.0
-            self.CCap.value += sdac_overnight_capex_musd
-
-            avg_carbon_extracted_tonnes = np.average(model.sdacgteconomics.CarbonExtractedAnnually.value)
-            sdac_annual_opex_usd = (
-                                               model.sdacgteconomics.OPEX.value + model.sdacgteconomics.storage.value + model.sdacgteconomics.transport.value) * avg_carbon_extracted_tonnes
-
-            if model.sdacgteconomics.sorbent_replacement_frequency.value > 0:
-                max_carbon_capacity_tonnes = np.max(model.sdacgteconomics.CarbonExtractedAnnually.value)
-                replacements_per_lifetime = int(
-                    model.surfaceplant.plant_lifetime.value / model.sdacgteconomics.sorbent_replacement_frequency.value)
-                annualized_replacement_usd = (
-                                                         max_carbon_capacity_tonnes * model.sdacgteconomics.sorbent_replacement_cost.value * replacements_per_lifetime) / model.surfaceplant.plant_lifetime.value
-                sdac_annual_opex_usd += annualized_replacement_usd
-
-            sdac_annual_opex_musd = sdac_annual_opex_usd / 1_000_000.0
-            self.Coam.value += sdac_annual_opex_musd
-
+        self.calculate_additional_economics(model)
         self.calculate_cashflow(model)
+        self.apply_cashflow_royalties(model)
 
         # Calculate more financial values using numpy financials
         self.ProjectNPV.value, self.ProjectIRR.value, self.ProjectVIR.value, self.ProjectMOIC.value = \
@@ -5871,7 +5878,7 @@ class Economics:
         )
         # plant costs
         if (model.surfaceplant.enduse_option.value == EndUseOptions.HEAT
-            and model.surfaceplant.plant_type.value not in [PlantType.ABSORPTION_CHILLER, PlantType.HEAT_PUMP, PlantType.DISTRICT_HEATING]):  # direct-use
+            and model.surfaceplant.plant_type.value not in [PlantType.ABSORPTION_CHILLER, PlantType.HEAT_PUMP, PlantType.DISTRICT_HEATING, PlantType.HEATING_AND_COOLING]):  # direct-use
             if self.ccplantfixed.Valid:
                 self.Cplant.value = self.ccplantfixed.value
             else:
@@ -5883,7 +5890,18 @@ class Economics:
                                      * 1000.)
 
         # absorption chiller
-        elif model.surfaceplant.enduse_option.value == EndUseOptions.HEAT and model.surfaceplant.plant_type.value == PlantType.ABSORPTION_CHILLER:  # absorption chiller
+        elif model.surfaceplant.enduse_option.value == EndUseOptions.HEAT and model.surfaceplant.plant_type.value in (PlantType.ABSORPTION_CHILLER, PlantType.HEATING_AND_COOLING):  # absorption chiller
+            if not self.chillercapex.Provided and (not self.ccplantfixed.Valid or
+                    model.surfaceplant.plant_type.value == PlantType.HEATING_AND_COOLING):  # no value provided by user, use built-in correlation ($2500/ton)
+                cooling_default_cost_usd_per_ton = 2500  # $2,500/ton of cooling. TODO parameterize
+
+                self.chillercapex.value = (
+                    self._indirect_cost_factor
+                    * self._contingency_factor
+                    * np.max(model.surfaceplant.cooling_produced.value)
+                    * 1000 / 3.517 * cooling_default_cost_usd_per_ton / 1e6
+                )
+
             if self.ccplantfixed.Valid:
                 self.Cplant.value = self.ccplantfixed.value
             else:
@@ -5894,16 +5912,6 @@ class Economics:
                                      * direct_use_heat_default_cost_musd_per_kwth
                                      * design_heat_extracted_mw
                                      * 1000.)
-
-                if self.chillercapex.value == -1:  # no value provided by user, use built-in correlation ($2500/ton)
-                    cooling_default_cost_usd_per_ton = 2500  # $2,500/ton of cooling. TODO parameterize
-
-                    self.chillercapex.value = (
-                        self._indirect_cost_factor
-                        * self._contingency_factor
-                        * np.max(model.surfaceplant.cooling_produced.value)
-                        * 1000 / 3.517 * cooling_default_cost_usd_per_ton / 1e6
-                    )
 
                 # now add chiller cost to surface plant cost
                 self.Cplant.value += self.chillercapex.value
@@ -6302,7 +6310,7 @@ class Economics:
             self.averageannualngcost.value = np.average(self.annualngcost.value)
 
         # calculate average annual pumping costs in case no electricity is provided
-        if model.surfaceplant.plant_type.value in [PlantType.INDUSTRIAL, PlantType.ABSORPTION_CHILLER,
+        if model.surfaceplant.plant_type.value in [PlantType.INDUSTRIAL, PlantType.ABSORPTION_CHILLER, PlantType.HEATING_AND_COOLING,
                                                    PlantType.HEAT_PUMP, PlantType.DISTRICT_HEATING]:
             self.averageannualpumpingcosts.value = (np.average(
                 model.surfaceplant.PumpingkWh.quantity()) * model.surfaceplant.electricity_cost_to_buy.quantity()).to(
@@ -6362,8 +6370,9 @@ class Economics:
                                                                        365. * 24. * 3600. / 1E6 * 925. / 1E6)
 
             # additional O&M cost for absorption chiller if used
-            if model.surfaceplant.plant_type.value == PlantType.ABSORPTION_CHILLER:  # absorption chiller:
-                if self.chilleropex.value == -1:
+            if model.surfaceplant.plant_type.value in (PlantType.ABSORPTION_CHILLER, PlantType.HEATING_AND_COOLING):  # absorption chiller:
+                if self.chilleropex.value == -1 or (model.surfaceplant.plant_type.value == PlantType.HEATING_AND_COOLING
+                                                    and not self.chilleropex.Provided):
                     self.chilleropex.value = self.chillercapex.value * 2 / 100  # assumed annual O&M for chiller is 2% of investment cost
 
                 # correct plant O&M cost as otherwise chiller opex would be counted double (subtract chiller capex from plant cost when calculating Coandmplant)
@@ -6376,7 +6385,8 @@ class Economics:
 
             # district heating O&M cost
             if model.surfaceplant.plant_type.value == PlantType.DISTRICT_HEATING:  # district heating
-                self.annualngcost.value = model.surfaceplant.annual_ng_demand.value * self.ngprice.value / 1000  # array with annual O&M cost for peaking fuel
+                if self.econmodel.value != EconomicModel.SAM_SINGLE_OWNER_PPA:
+                    self.annualngcost.value = model.surfaceplant.annual_ng_demand.value * self.ngprice.value / 1000
 
                 if self.dhoandmcost.Provided:
                     self.dhdistrictoandmcost.value = self.dhoandmcost.value  # M$/yr
@@ -6452,6 +6462,8 @@ class Economics:
                                                  self.PTCInflationAdjusted.value,
                                                  self.RINFL.value)
 
+        # New SAM thermal applications report the eligible heat credit separately
+        # from metered customer sales, which may include auxiliary-boiler deliveries.
         # build the price models
         self.ElecPrice.value = BuildPricingModel(model.surfaceplant.plant_lifetime.value,
                                                  self.ElecStartPrice.value, end_price_or_max(self.ElecEndPrice),
@@ -6460,7 +6472,7 @@ class Economics:
         self.HeatPrice.value = BuildPricingModel(model.surfaceplant.plant_lifetime.value,
                                                  self.HeatStartPrice.value, end_price_or_max(self.HeatEndPrice),
                                                  self.HeatEscalationStart.value, self.HeatEscalationRate.value,
-                                                 self.PTCHeatPrice)
+                                                 [0.] * model.surfaceplant.plant_lifetime.value if self.uses_metered_sam_heat_sales(model) else self.PTCHeatPrice)
         self.CoolingPrice.value = BuildPricingModel(model.surfaceplant.plant_lifetime.value,
                                                     self.CoolingStartPrice.value, end_price_or_max(self.CoolingEndPrice),
                                                     self.CoolingEscalationStart.value, self.CoolingEscalationRate.value,
@@ -6469,6 +6481,140 @@ class Economics:
                                                    self.CarbonStartPrice.value, end_price_or_max(self.CarbonEndPrice),
                                                    self.CarbonEscalationStart.value, self.CarbonEscalationRate.value,
                                                    self.PTCCarbonPrice)
+
+    def validate_royalty_parameters(self, model):
+        if self.royalty_rate.Provided and self.royalty_rate_schedule.Provided:
+            raise ValueError(f'Only one of {self.royalty_rate.Name} and {self.royalty_rate_schedule.Name} may be provided.')
+
+        if self.royalty_rate_schedule.Provided:
+            ignored_rate_modifiers = [
+                self.royalty_escalation_rate,
+                self.royalty_escalation_rate_start_year,
+                self.maximum_royalty_rate,
+            ]
+            for modifier in ignored_rate_modifiers:
+                if modifier.Provided:
+                    model.logger.warning(
+                        f'{modifier.Name} provided value ({modifier.value}) will be ignored. '
+                        f'This parameter is not currently applied when {self.royalty_rate_schedule.Name} is used.'
+                    )
+                    # Note that logging a warning over raising an exception is an intentional design decision to make
+                    # temporarily switching/testing and/or migrating between schedule-based and rate-based more user
+                    # friendly by only requiring enabling/disabling 2 parameters rather than up to 6.
+
+    def royalty_electricity_kwh(self, model):
+        return model.surfaceplant.NetkWhProduced.value[:model.surfaceplant.plant_lifetime.value]
+
+    def customer_heat_kwh(self, model):
+        plant = model.surfaceplant
+        if plant.plant_type.value == PlantType.DISTRICT_HEATING:
+            demand = plant.annual_heating_demand.quantity().to('kWh/yr').magnitude
+            return np.full(plant.plant_lifetime.value, demand)
+        return plant.HeatkWhProduced.value
+
+    def uses_metered_sam_heat_sales(self, model):
+        return (self.econmodel.value == EconomicModel.SAM_SINGLE_OWNER_PPA and
+                model.surfaceplant.plant_type.value in (PlantType.HEAT_PUMP, PlantType.DISTRICT_HEATING, PlantType.RTES))
+
+    def geothermal_heat_delivered_kwh(self, model):
+        plant = model.surfaceplant
+        if plant.plant_type.value == PlantType.DISTRICT_HEATING:
+            # The daily dispatch splits metered customer demand between the two sources.
+            return self.customer_heat_kwh(model) - plant.annual_ng_demand.quantity().to('kWh/yr').magnitude
+        return plant.HeatkWhProduced.value
+
+    def royalty_heat_kwh(self, model):
+        if (model.surfaceplant.plant_type.value == PlantType.DISTRICT_HEATING and
+                self.district_heating_royalty_basis.value == DistrictHeatingRoyaltyBasis.ALL_CUSTOMER_HEAT):
+            return self.customer_heat_kwh(model)
+        return self.geothermal_heat_delivered_kwh(model)
+
+    def production_royalties_usd(self, model: Model, *, include_electricity: bool) -> dict[str, np.ndarray]:
+        """Operating-year royalties by saleable product. SAM prices electricity through its PPA."""
+        royalties = {}
+        if not self.has_production_based_royalties:
+            return royalties
+
+        plant = model.surfaceplant
+        basis = self.royalty_revenue_basis.value
+        rates = self.get_royalty_rate_schedule(model)
+
+        def add(product, energy_kwh, start, end, escalation_start, escalation_rate):
+            prices = BuildPricingModel(len(rates), start.value, end_price_or_max(end), escalation_start.value,
+                                       escalation_rate.value, [0.] * len(rates))
+            deliveries = np.asarray(energy_kwh, dtype=float)
+            if deliveries.shape != (len(rates),):
+                raise ValueError(f'{product.value} royalty requires one delivery quantity per operating year.')
+            royalties[product.value] = np.maximum(deliveries, 0.) * prices * np.asarray(rates)
+
+        if (include_electricity and plant.enduse_option.value.has_electricity_component
+                and basis.includes(RoyaltyRevenueBasis.ELECTRICITY)):
+            add(RoyaltyRevenueBasis.ELECTRICITY, self.royalty_electricity_kwh(model), self.ElecStartPrice,
+                self.ElecEndPrice, self.ElecEscalationStart, self.ElecEscalationRate)
+
+        if plant.enduse_option.value.has_direct_use_heat_component:
+            cooling = getattr(plant, 'cooling_kWh_Produced', None)
+            if cooling is not None and basis.includes(RoyaltyRevenueBasis.COOLING):
+                add(RoyaltyRevenueBasis.COOLING, cooling.value, self.CoolingStartPrice,
+                    self.CoolingEndPrice, self.CoolingEscalationStart, self.CoolingEscalationRate)
+            # In a cooling-only plant the reported heat drives the chiller and is never sold.
+            if plant.plant_type.value != PlantType.ABSORPTION_CHILLER and basis.includes(RoyaltyRevenueBasis.HEAT):
+                add(RoyaltyRevenueBasis.HEAT, self.royalty_heat_kwh(model), self.HeatStartPrice,
+                    self.HeatEndPrice, self.HeatEscalationStart, self.HeatEscalationRate)
+        return royalties
+
+    def _record_royalties(self, model, annual_receipts_usd, production):
+        """Summarize a single stream, beginning with the first construction year."""
+        construction = model.surfaceplant.construction_years.value
+        receipts = np.asarray(annual_receipts_usd, dtype=float) / 1e6
+        self.royalties_average_annual_cost.value = np.mean(receipts[construction:])
+        self.royalty_holder_annual_revenue.value = np.mean(receipts)
+        self.royalty_holder_total_revenue.value = np.sum(receipts)
+        self.royalty_holder_npv.value = calculate_npv(
+            self.royalty_holder_discount_rate.value, receipts, self.discount_initial_year_cashflow.value)
+        self.royalty_supplemental_payments_cost_during_construction.value = np.sum(receipts[:construction])
+        self.annual_royalty_cost.value = receipts.tolist()
+        for component, output in self.annual_royalty_components.items():
+            if component == 'Supplemental':
+                amounts = self.get_royalty_supplemental_payments_schedule_usd(model)
+            else:
+                amounts = np.zeros(len(receipts))
+                if component in production:
+                    amounts[construction:] = production[component]
+            output.value = (np.asarray(amounts) / 1e6).tolist()
+
+    def total_royalty_payments_usd(self, model, production):
+        """Combine full-timeline supplemental payments and operating-year sales royalties."""
+        payments = np.asarray(self.get_royalty_supplemental_payments_schedule_usd(model), dtype=float)
+        for amounts in production.values():
+            payments[model.surfaceplant.construction_years.value:] += amounts
+        return payments
+
+    def calculate_royalty_payments(self, model):
+        production = self.production_royalties_usd(model, include_electricity=True)
+        self._record_royalties(model, self.total_royalty_payments_usd(model, production), production)
+
+    @property
+    def royalty_outputs(self):
+        return (self.royalties_average_annual_cost, self.royalty_holder_annual_revenue,
+                self.royalty_holder_total_revenue, self.royalty_holder_npv,
+                self.royalty_supplemental_payments_cost_during_construction, self.annual_royalty_cost,
+                *self.annual_royalty_components.values())
+
+    def clear_royalty_results(self):
+        for output in self.royalty_outputs:
+            output.value = [] if isinstance(output.value, list) else 0.
+            output.CurrentUnits = output.PreferredUnits
+
+    def apply_cashflow_royalties(self, model):
+        """Deduct actual annual payments before calculating project return and levelized costs."""
+        if not self.has_royalties or self.econmodel.value == EconomicModel.SAM_SINGLE_OWNER_PPA:
+            return
+        self.calculate_royalty_payments(model)
+        self.TotalRevenue.value = (np.asarray(self.TotalRevenue.value) - self.annual_royalty_cost.value).tolist()
+        self.TotalCummRevenue.value = np.cumsum(self.TotalRevenue.value).tolist()
+        self.CCap.value += self.royalty_supplemental_payments_cost_during_construction.value
+        self.Coam.value += self.royalties_average_annual_cost.value
 
     def get_royalty_rate_schedule(self, model: Model) -> list[float]:
         """
@@ -6511,6 +6657,9 @@ class Economics:
         construction_years: int = model.surfaceplant.construction_years.value
         operational_years: int = model.surfaceplant.plant_lifetime.value
 
+        if not self.royalty_supplemental_payments.Provided:
+            return [0.] * (construction_years + operational_years)
+
         royalty_supplemental_payments_schedule_expanded = expand_schedule_dsl(
             self.royalty_supplemental_payments.value, construction_years + operational_years)
 
@@ -6521,6 +6670,35 @@ class Economics:
 
         return royalty_supplemental_payments_schedule_usd
 
+
+    def calculate_additional_economics(self, model: Model) -> None:
+        """Include optional project costs before calculating revenue and royalties."""
+        if self.DoAddOnCalculations.value:
+            model.addeconomics.Calculate(model)
+
+        if self.DoSDACGTCalculations.value:
+            model.sdacgteconomics.Calculate(model)
+
+            # Consolidate S-DAC-GT CAPEX and OPEX into the main plant ledgers
+            max_carbon_capacity_tonnes = np.max(model.sdacgteconomics.CarbonExtractedAnnually.value)
+            sdac_overnight_capex_musd = (
+                                                    model.sdacgteconomics.CAPEX.value * model.sdacgteconomics.CAPEX_mult.value * max_carbon_capacity_tonnes) / 1_000_000.0
+            self.CCap.value += sdac_overnight_capex_musd
+
+            avg_carbon_extracted_tonnes = np.average(model.sdacgteconomics.CarbonExtractedAnnually.value)
+            sdac_annual_opex_usd = (
+                                               model.sdacgteconomics.OPEX.value + model.sdacgteconomics.storage.value + model.sdacgteconomics.transport.value) * avg_carbon_extracted_tonnes
+
+            if model.sdacgteconomics.sorbent_replacement_frequency.value > 0:
+                max_carbon_capacity_tonnes = np.max(model.sdacgteconomics.CarbonExtractedAnnually.value)
+                replacements_per_lifetime = int(
+                    model.surfaceplant.plant_lifetime.value / model.sdacgteconomics.sorbent_replacement_frequency.value)
+                annualized_replacement_usd = (
+                                                         max_carbon_capacity_tonnes * model.sdacgteconomics.sorbent_replacement_cost.value * replacements_per_lifetime) / model.surfaceplant.plant_lifetime.value
+                sdac_annual_opex_usd += annualized_replacement_usd
+
+            sdac_annual_opex_musd = sdac_annual_opex_usd / 1_000_000.0
+            self.Coam.value += sdac_annual_opex_musd
 
     def calculate_cashflow(self, model: Model) -> None:
             """
@@ -6554,18 +6732,23 @@ class Economics:
                     model.surfaceplant.NetkWhProduced.value, self.ElecPrice.value)
                 self.TotalRevenue.value = self.ElecRevenue.value.copy()
                 #self.TotalCummRevenue.value = self.ElecCummRevenue.value
-            elif model.surfaceplant.enduse_option.value == EndUseOptions.HEAT and model.surfaceplant.plant_type.value not in [PlantType.ABSORPTION_CHILLER]:
+            elif model.surfaceplant.enduse_option.value == EndUseOptions.HEAT and model.surfaceplant.plant_type.value not in [PlantType.ABSORPTION_CHILLER, PlantType.HEATING_AND_COOLING]:
                 self.HeatRevenue.value, self.HeatCummRevenue.value = CalculateRevenue(
                     model.surfaceplant.plant_lifetime.value, model.surfaceplant.construction_years.value,
-                    model.surfaceplant.HeatkWhProduced.value, self.HeatPrice.value)
+                    self.customer_heat_kwh(model) if self.econmodel.value == EconomicModel.SAM_SINGLE_OWNER_PPA
+                    else model.surfaceplant.HeatkWhProduced.value, self.HeatPrice.value)
                 self.TotalRevenue.value = self.HeatRevenue.value.copy()
                 #self.TotalCummRevenue.value = self.HeatCummRevenue.value
-            elif model.surfaceplant.enduse_option.value == EndUseOptions.HEAT and model.surfaceplant.plant_type.value in [PlantType.ABSORPTION_CHILLER]:
+            elif model.surfaceplant.enduse_option.value == EndUseOptions.HEAT and model.surfaceplant.plant_type.value in [PlantType.ABSORPTION_CHILLER, PlantType.HEATING_AND_COOLING]:
                 self.CoolingRevenue.value, self.CoolingCummRevenue.value = CalculateRevenue(
                     model.surfaceplant.plant_lifetime.value, model.surfaceplant.construction_years.value,
                     model.surfaceplant.cooling_kWh_Produced.value, self.CoolingPrice.value)
                 self.TotalRevenue.value = self.CoolingRevenue.value.copy()
-                #self.TotalCummRevenue.value = self.CoolingCummRevenue.value
+                if model.surfaceplant.plant_type.value == PlantType.HEATING_AND_COOLING:
+                    self.HeatRevenue.value, self.HeatCummRevenue.value = CalculateRevenue(
+                        model.surfaceplant.plant_lifetime.value, model.surfaceplant.construction_years.value,
+                        model.surfaceplant.HeatkWhProduced.value, self.HeatPrice.value)
+                    self.TotalRevenue.value = [h + c for h, c in zip(self.HeatRevenue.value, self.CoolingRevenue.value)]
             elif model.surfaceplant.enduse_option.value in [EndUseOptions.COGENERATION_TOPPING_EXTRA_HEAT,
                                                             EndUseOptions.COGENERATION_TOPPING_EXTRA_ELECTRICITY,
                                                             EndUseOptions.COGENERATION_BOTTOMING_EXTRA_ELECTRICITY,
@@ -6590,7 +6773,8 @@ class Economics:
                  self.CarbonThatWouldHaveBeenProducedTotal.value = CalculateCarbonRevenue(model,
                       model.surfaceplant.plant_lifetime.value, model.surfaceplant.construction_years.value,
                       self.CarbonPrice.value, self.GridCO2Intensity.value, self.NaturalGasCO2Intensity.value,
-                      model.surfaceplant.NetkWhProduced.value, model.surfaceplant.HeatkWhProduced.value)
+                      model.surfaceplant.NetkWhProduced.value, self.geothermal_heat_delivered_kwh(model)
+                      if self.econmodel.value == EconomicModel.SAM_SINGLE_OWNER_PPA else model.surfaceplant.HeatkWhProduced.value)
                 for i in range(model.surfaceplant.construction_years.value, model.surfaceplant.plant_lifetime.value + model.surfaceplant.construction_years.value, 1):
                     self.TotalRevenue.value[i] = self.TotalRevenue.value[i] + self.CarbonRevenue.value[i]
                     #self.TotalCummRevenue.value[i] = self.TotalCummRevenue.value[i] + self.CarbonCummCashFlow.value[i]
@@ -6624,6 +6808,10 @@ class Economics:
             for i in range(model.surfaceplant.construction_years.value,
                            model.surfaceplant.plant_lifetime.value + model.surfaceplant.construction_years.value, 1):
                 self.TotalRevenue.value[i] = self.TotalRevenue.value[i] - self.Coam.value
+                if model.surfaceplant.plant_type.value == PlantType.HEATING_AND_COOLING:
+                    year = i - model.surfaceplant.construction_years.value
+                    self.TotalRevenue.value[i] -= (model.surfaceplant.PumpingkWh.value[year]
+                                                   * model.surfaceplant.electricity_cost_to_buy.value / 1e6)
 
             # Now do a one-time calculation that calculates the cumulative cash flow after everything else has been accounted for
             for i in range(1, model.surfaceplant.plant_lifetime.value + model.surfaceplant.construction_years.value, 1):
@@ -6631,7 +6819,7 @@ class Economics:
 
     def _calculate_sam_economics(self, model: Model) -> None:
         non_calculated_output_placeholder_val = -1
-        self.sam_economics_calculations: SamEconomicsCalculations = calculate_sam_economics(model)
+        self.sam_economics_calculations: SamEconomicsCalculations = calculate_sam_economics(model, recalculate=True)
 
         # Setting capex_total distinguishes capex from CCap's display name of 'Total capital costs',
         # since SAM Economic Model doesn't subtract ITC from this value.
@@ -6683,54 +6871,14 @@ class Economics:
 
 
         if self.has_royalties:
-            # ignore pre-revenue year(s) (e.g. Year 0)
-            pre_revenue_years_slice_index = model.surfaceplant.construction_years.value
+            self._record_royalties(model, self.sam_economics_calculations.royalties_opex.value,
+                                   self.sam_economics_calculations.production_royalties_usd)
+            self.Coam.value += self.royalties_average_annual_cost.quantity().to(self.Coam.CurrentUnits).magnitude
 
-            average_annual_royalties = np.average(
-                self.sam_economics_calculations.royalties_opex.value[pre_revenue_years_slice_index:]
-            )
-
-            self.royalties_average_annual_cost.value = (quantity(
-                average_annual_royalties,
-                self.sam_economics_calculations.royalties_opex.CurrentUnits
-            ).to(self.royalties_average_annual_cost.CurrentUnits).magnitude)
-
-            self.Coam.value += (self.royalties_average_annual_cost.quantity()
-                                .to(self.Coam.CurrentUnits.value).magnitude)
-            # Note that updating Coam's value here does not affect already-calculated cash flow/result OPEX;
-            #   ideally this would be avoided by definition of a separate OPEX output parameter (possible future work).
-
-            self.royalty_holder_npv.value = quantity(
-                calculate_npv(
-                    self.royalty_holder_discount_rate.value,
-                    self.sam_economics_calculations.royalties_opex.value,   # Includes construction years
-                    self.discount_initial_year_cashflow.value
-                ),
-                self.sam_economics_calculations.royalties_opex.CurrentUnits.get_currency_unit_str()
-            ).to(self.royalty_holder_npv.CurrentUnits).magnitude
-
-
-            self.royalty_holder_annual_revenue.value = (quantity(
-                np.average(
-                    self.sam_economics_calculations.royalties_opex.value  # Includes construction years
-                ),
-                self.sam_economics_calculations.royalties_opex.CurrentUnits
-            ).to(self.royalty_holder_annual_revenue.CurrentUnits).magnitude)
-
-            self.royalty_holder_total_revenue.value = quantity(
-                np.sum(
-                    self.sam_economics_calculations.royalties_opex.value  # Includes construction years
-                ),
-                self.sam_economics_calculations.royalties_opex.CurrentUnits.get_currency_unit_str()
-            ).to(self.royalty_holder_total_revenue.CurrentUnits).magnitude
-
-            self.royalty_supplemental_payments_cost_during_construction.value = quantity(
-                np.sum(
-                    self.sam_economics_calculations.royalties_opex.value[:pre_revenue_years_slice_index]
-                ),
-                self.sam_economics_calculations.royalties_opex.CurrentUnits.get_currency_unit_str()
-            ).to(self.royalty_supplemental_payments_cost_during_construction.CurrentUnits).magnitude
-
+        if self.uses_metered_sam_heat_sales(model):
+            project_cashflow = np.asarray(self.sam_economics_calculations.after_tax_cash_flow_usd) / 1e6
+            self.TotalRevenue.value = project_cashflow.tolist()
+            self.TotalCummRevenue.value = np.cumsum(project_cashflow).tolist()
 
         self.wacc.value = self.sam_economics_calculations.wacc.value
         self.nominal_discount_rate.value = self.sam_economics_calculations.nominal_discount_rate.value

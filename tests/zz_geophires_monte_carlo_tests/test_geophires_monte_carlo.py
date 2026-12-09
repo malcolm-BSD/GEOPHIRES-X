@@ -1,4 +1,5 @@
 import json
+import multiprocessing
 import os
 import re
 import tempfile
@@ -159,8 +160,9 @@ class GeophiresMonteCarloTestCase(BaseTestCase):
 
             self.assertDictEqual(result_json_obj, result.result["output"])
 
-    @unittest.skip("FIXME TODO https://github.com/NREL/GEOPHIRES-X/issues/192")
     def test_geophires_monte_carlo_single_input(self):
+        if multiprocessing.get_start_method() != "spawn":
+            self.skipTest("Forked workers can inherit identical NumPy random state (GEOPHIRES-X #192).")
         client = GeophiresMonteCarloClient()
         num_iterations = 3
 

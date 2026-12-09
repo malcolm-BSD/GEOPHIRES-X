@@ -99,7 +99,7 @@ def write_summary_of_results(
         f.write(f"      Annual District Heating Demand:                   {np.average(model.surfaceplant.annual_heating_demand.value):10.2f} " + model.surfaceplant.annual_heating_demand.CurrentUnits.value + NL)
         f.write(f"      Average Annual Geothermal Heat Production:        {sum(model.surfaceplant.dh_geothermal_heating.value * 24) / model.surfaceplant.plant_lifetime.value / 1e3:10.2f} " + model.surfaceplant.annual_heating_demand.CurrentUnits.value + NL)
         f.write(f"      Average Annual Peaking Fuel Heat Production:      {sum(model.surfaceplant.dh_natural_gas_heating.value * 24) / model.surfaceplant.plant_lifetime.value / 1e3:10.2f} " + model.surfaceplant.annual_heating_demand.CurrentUnits.value + NL)
-    if not dispatch_report and model.surfaceplant.plant_type.value == PlantType.ABSORPTION_CHILLER:
+    if not dispatch_report and model.surfaceplant.plant_type.value in (PlantType.ABSORPTION_CHILLER, PlantType.HEATING_AND_COOLING):
         f.write(f"      Average Cooling Production:                       {np.average(model.surfaceplant.cooling_produced.value):10.2f} " + model.surfaceplant.cooling_produced.CurrentUnits.value + NL)
 
     if not dispatch_report and model.surfaceplant.enduse_option.value in [EndUseOptions.ELECTRICITY]:
@@ -125,7 +125,7 @@ def write_summary_of_results(
             f.write(f"      {model.economics.VALCOH_EnergyAdjustment.display_name}: {format_heat_price(model.economics.VALCOH_EnergyAdjustment.value)} {model.economics.VALCOH_EnergyAdjustment.CurrentUnits.value}\n")
             f.write(f"      {model.economics.VALCOH_CapacityAdjustment.display_name}: {format_heat_price(model.economics.VALCOH_CapacityAdjustment.value)} {model.economics.VALCOH_CapacityAdjustment.CurrentUnits.value}\n")
             f.write(f"      {model.economics.VALCOH_FlexibilityAdjustment.display_name}: {format_heat_price(model.economics.VALCOH_FlexibilityAdjustment.value)} {model.economics.VALCOH_FlexibilityAdjustment.CurrentUnits.value}\n")
-    elif not dispatch_report and model.surfaceplant.enduse_option.value in [EndUseOptions.HEAT] and model.surfaceplant.plant_type.value == PlantType.ABSORPTION_CHILLER:
+    if not dispatch_report and model.surfaceplant.enduse_option.value in [EndUseOptions.HEAT] and model.surfaceplant.plant_type.value in (PlantType.ABSORPTION_CHILLER, PlantType.HEATING_AND_COOLING):
         f.write(f"      {model.economics.LCOC.display_name}:         {model.economics.LCOC.value:10.2f} {model.economics.LCOC.CurrentUnits.value}\n")
         if model.economics.DoXLCOCalculations.value:
             f.write(f"      {model.economics.XLCOC_Market.display_name}: {model.economics.XLCOC_Market.value:10.2f} {model.economics.XLCOC_Market.CurrentUnits.value}\n")

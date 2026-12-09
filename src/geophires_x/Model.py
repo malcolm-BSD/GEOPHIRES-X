@@ -11,6 +11,7 @@ from geophires_x.OutputsS_DAC_GT import OutputsS_DAC_GT
 from geophires_x.TDPReservoir import TDPReservoir
 from geophires_x.WellBores import WellBores
 from geophires_x.SurfacePlant import SurfacePlant
+from geophires_x.formula_evaluator import resolve_model_parameter_formulas
 from geophires_x.SBTEconomics import SBTEconomics
 from geophires_x.SBTWellbores import SBTWellbores
 from geophires_x.SBTReservoir import SBTReservoir
@@ -19,7 +20,7 @@ from geophires_x.SurfacePlantSubcriticalORC import SurfacePlantSubcriticalOrc
 from geophires_x.SurfacePlantSupercriticalORC import SurfacePlantSupercriticalOrc
 from geophires_x.SurfacePlantSingleFlash import SurfacePlantSingleFlash
 from geophires_x.SurfacePlantDoubleFlash import SurfacePlantDoubleFlash
-from geophires_x.SurfacePlantAbsorptionChiller import SurfacePlantAbsorptionChiller
+from geophires_x.SurfacePlantAbsorptionChiller import SurfacePlantAbsorptionChiller, SurfacePlantHeatingAndCooling
 from geophires_x.SurfacePlantDistrictHeating import SurfacePlantDistrictHeating
 from geophires_x.SurfacePlantHeatPump import SurfacePlantHeatPump
 from geophires_x.Economics import Economics
@@ -178,6 +179,8 @@ class Model(object):
             # Heat applications
             elif self.InputParameters['Power Plant Type'].sValue in ['5', 'Absorption Chiller']:
                 self.surfaceplant = SurfacePlantAbsorptionChiller(self)
+            elif self.InputParameters['Power Plant Type'].sValue in ['10', PlantType.HEATING_AND_COOLING.value]:
+                self.surfaceplant = SurfacePlantHeatingAndCooling(self)
             elif self.InputParameters['Power Plant Type'].sValue in ['6', 'Heat Pump']:
                 self.surfaceplant = SurfacePlantHeatPump(self)
             elif self.InputParameters['Power Plant Type'].sValue in ['7', 'District Heating']:
@@ -219,6 +222,9 @@ class Model(object):
         self.reserv.read_parameters(self)
         self.wellbores.read_parameters(self)
         self.surfaceplant.read_parameters(self)
+        if (self.surfaceplant.plant_type.value == PlantType.HEATING_AND_COOLING
+                and self.surfaceplant.enduse_option.value != EndUseOptions.HEAT):
+            raise ValueError("Combined Heating and Cooling requires End-Use Option 2 (Direct-Use Heat).")
         self.economics.read_parameters(self)
         self.outputs.read_parameters(self, default_output_path=default_output_path)
 
@@ -229,14 +235,20 @@ class Model(object):
             self.addoutputs.read_parameters(self, default_output_path=default_output_path)
         # if we find out we have an S-DAC-GT calculation, read for the parameters
         if self.economics.DoSDACGTCalculations.value:
+            if self.surfaceplant.enduse_option.value == EndUseOptions.HEAT:
+                raise ValueError("S-DAC-GT requires on-site electricity generation to power capture. "
+                                 "Disable S-DAC-GT for a thermal-only plant.")
             self.sdacgteconomics.read_parameters(self)
             self.sdacgtoutputs.read_parameters(self, default_output_path=default_output_path)
 
         # Once we are done reading and processing parameters,
         # we reset the objects to more specific objects based on user choices
-        # Handle the special case where the user defines it as AGS, but sets the temperature too high or the laterals > 1
-        # in that case, we revert to the classical version of the surfaceplant
-        if self.wellbores.IsAGS.value and self.wellbores.Tini < 375.0 and self.wellbores.numnonverticalsections.value == 1:
+        # Only the tabulated AGS wells use the CLGS surface plant. SBT uses the requested end use.
+        if (isinstance(self.wellbores, AGSWellBores) and self.wellbores.IsAGS.value
+                and self.wellbores.Tini < 375.0 and self.wellbores.numnonverticalsections.value == 1):
+            if self.surfaceplant.plant_type.value == PlantType.HEATING_AND_COOLING:
+                raise ValueError("The tabulated AGS surface plant does not support Combined Heating and Cooling "
+                                 "(Power Plant Type 10).")
             self.surfaceplant = SurfacePlantAGS(self)
         elif self.surfaceplant.enduse_option.value not in [EndUseOptions.HEAT]:
             # if we are any doing power generation (only power, or CHP),
@@ -253,6 +265,8 @@ class Model(object):
         else:   # direct use heat only style physical plant
             if self.surfaceplant.plant_type.value == PlantType.ABSORPTION_CHILLER:
                 self.surfaceplant = SurfacePlantAbsorptionChiller(self)
+            elif self.surfaceplant.plant_type.value == PlantType.HEATING_AND_COOLING:
+                self.surfaceplant = SurfacePlantHeatingAndCooling(self)
             elif self.surfaceplant.plant_type.value == PlantType.HEAT_PUMP:
                 self.surfaceplant = SurfacePlantHeatPump(self)
             elif self.surfaceplant.plant_type.value == PlantType.DISTRICT_HEATING:
@@ -268,6 +282,9 @@ class Model(object):
         self._apply_weather_data_if_requested()
         self.wellbores._set_well_counts_from_parameters(self)
         self.operating_mode_strategy = create_operating_mode_strategy(self.surfaceplant.operating_mode.value)
+
+        if any(str(entry.sValue).lstrip().startswith('=') for entry in self.InputParameters.values()):
+            resolve_model_parameter_formulas(self)
 
         # if end-use option is 8 (district heating), some calculations are required prior to the reservoir and wellbore simulations
         if (
@@ -318,7 +335,7 @@ class Model(object):
             self.reserv.Tsurf.value = annual_average_temperature
             self.reserv.Tsurf.Valid = True
 
-    def Calculate(self):
+    def Calculate(self, *, calculate_reservoir=None):
         """
         The Calculate function is where all the calculations are made.  This is handled on a class-by-class basis.
         The Calculate function does not return anything, but it does store the results in self.reserv, self.wellbores
@@ -329,6 +346,11 @@ class Model(object):
         # calculate the results
         self.logger.info("Run calculations for the elements of the Model")
 
-        self.operating_mode_strategy.run(self)
+        if len(self.economics.annual_royalty_cost.value):
+            self.economics.clear_royalty_results()
+        if calculate_reservoir is None:
+            self.operating_mode_strategy.run(self)
+        else:
+            self.operating_mode_strategy.run(self, calculate_reservoir=calculate_reservoir)
 
         self.logger.info(f'complete {__class__}: {__name__}')

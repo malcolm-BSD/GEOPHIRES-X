@@ -8,10 +8,12 @@ from pathlib import Path
 from typing import Any
 from unittest.mock import patch
 
+from mpmath import mp
 from pint.facets.plain import PlainQuantity
 
 from geophires_x.GeoPHIRESUtils import static_pressure_MPa
 from geophires_x.Model import Model
+from geophires_x.MPFReservoir import _TrajectoryStehfest
 from geophires_x.OptionList import Configuration
 from geophires_x.Parameter import ParameterEntry
 
@@ -77,6 +79,20 @@ class ReservoirTestCase(BaseTestCase):
                 self.assertTrue(
                     any(f'"{name}" is deprecated and ignored' in message for message in captured_logs.output)
                 )
+
+    def test_stehfest_matches_reference_across_times_and_precisions(self):
+        ctx = mp.clone()
+        rule = _TrajectoryStehfest(ctx)
+        for precision in (8, 15, 24):
+            with ctx.workdps(precision):
+                for time in (1, 3):
+
+                    def transform(s):
+                        return 1 / (s + 2)
+
+                    expected = ctx.invertlaplace(transform, time, method="stehfest")
+                    actual = ctx.invertlaplace(transform, time, method=lambda context: rule)
+                    self.assertEqual(actual, expected)
 
     def test_lithostatic_pressure(self):
         p = static_pressure_MPa(2700, 3000)

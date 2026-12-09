@@ -4,6 +4,7 @@ import sys
 import math
 from collections.abc import Sequence
 import pandas as pd
+from geophires_x.OptionList import PlantType
 from geophires_x.Outputs import Outputs
 from geophires_x.OutputsUtils import OutputTableItem, format_heat_price
 
@@ -44,7 +45,13 @@ class OutputsAddOns(Outputs):
                 if model.economics.LCOE.value > -999.0:
                     f.write(f"      Adjusted Project LCOE (after incentives, grants, AddOns,etc):     {model.economics.LCOE.value:10.2f} " + model.economics.LCOE.PreferredUnits.value + NL)
                     addon_results.append(OutputTableItem('Adjusted Project LCOE (after incentives, grants, AddOns,etc)', '{0:10.2f}'.format(model.economics.LCOE.value), model.economics.LCOE.PreferredUnits.value))
-                if math.isnan(model.economics.LCOH.value) or model.economics.LCOH.value > -999.0:
+                combined = model.surfaceplant.plant_type.value == PlantType.HEATING_AND_COOLING
+                if combined:
+                    for name, cost in [('LCOH', model.addeconomics.LCOH), ('LCOC', model.addeconomics.LCOC)]:
+                        label = f'Adjusted Project {name} (after incentives, grants, AddOns,etc)'
+                        f.write(f'      {label}:     {cost.value:10.2f} {cost.CurrentUnits.value}{NL}')
+                        addon_results.append(OutputTableItem(label, f'{cost.value:10.2f}', cost.CurrentUnits.value))
+                elif math.isnan(model.economics.LCOH.value) or model.economics.LCOH.value > -999.0:
                     f.write(f"      Adjusted Project LCOH (after incentives, grants, AddOns,etc):     {format_heat_price(model.economics.LCOH.value)} " + model.economics.LCOH.PreferredUnits.value + NL)
                     addon_results.append(OutputTableItem('Adjusted Project LCOH (after incentives, grants, AddOns,etc)', format_heat_price(model.economics.LCOH.value), model.economics.LCOH.PreferredUnits.value))
                 f.write(f"      Adjusted Project CAPEX (after incentives, grants, AddOns, etc):   {model.addeconomics.AdjustedProjectCAPEX.value:10.2f} " + model.addeconomics.AdjustedProjectCAPEX.PreferredUnits.value + NL)
@@ -59,7 +66,8 @@ class OutputsAddOns(Outputs):
                 addon_results.append(OutputTableItem('Project VIR=PI=PIR (including AddOns)', '{0:10.2f}'.format(model.addeconomics.ProjectVIR.value), ''))
                 f.write(f"      Project MOIC  (including AddOns):                                 {model.addeconomics.ProjectMOIC.value:10.2f}" + NL)
                 addon_results.append(OutputTableItem('Project MOIC (including AddOns)', '{0:10.2f}'.format(model.addeconomics.ProjectMOIC.value), ''))
-                if model.addeconomics.AddOnCAPEXTotal.value + model.addeconomics.AddOnOPEXTotalPerYear.value != 0:
+                addon_df = pd.DataFrame()
+                if combined or model.addeconomics.AddOnCAPEXTotal.value + model.addeconomics.AddOnOPEXTotalPerYear.value != 0:
                     f.write(f"      Total Add-on CAPEX:                                               {model.addeconomics.AddOnCAPEXTotal.value:10.2f} " + model.addeconomics.AddOnCAPEXTotal.PreferredUnits.value + NL)
                     addon_results.append(OutputTableItem('Total Add-on CAPEX', '{0:10.2f}'.format(model.addeconomics.AddOnCAPEXTotal.value), model.addeconomics.AddOnCAPEXTotal.PreferredUnits.value))
                     f.write(f"      Total Add-on OPEX:                                                {model.addeconomics.AddOnOPEXTotalPerYear.value:10.2f} " + model.addeconomics.AddOnOPEXTotalPerYear.PreferredUnits.value + NL)
@@ -80,8 +88,6 @@ class OutputsAddOns(Outputs):
                     elec_price_profile = self._build_price_profile(ae.ElecPrice.value, construction_years, plant_lifetime)
                     heat_price_profile = self._build_price_profile(ae.HeatPrice.value, construction_years, plant_lifetime)
 
-                    # Build the data frame to hold the SDAC result profile
-                    addon_df = pd.DataFrame()
                     # add the columns as needed based on the output.
                     # Note that the correct format for that column is stashed in the title of that column
                     # so that it can be used in the write statement.

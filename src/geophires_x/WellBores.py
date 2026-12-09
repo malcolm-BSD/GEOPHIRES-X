@@ -941,13 +941,13 @@ class WellBores:
         )
         self.prodwellflowrate = self.ParameterDict[self.prodwellflowrate.Name] = floatParameter(
             "Production Flow Rate per Well",
+            AllowFormulaInput=True,
             DefaultValue=50.0,
             Min=1.,
             Max=500.,
             UnitType=Units.FLOWRATE,
             PreferredUnits=FlowRateUnit.KGPERSEC,
             CurrentUnits=FlowRateUnit.KGPERSEC,
-            AllowFormulaInput=True,
             ErrMessage="assume default flow rate per production well (50 kg/s)",
             ToolTipText="Geofluid flow rate per production well.",
             UI={
@@ -1887,6 +1887,16 @@ class WellBores:
     def lateral_cased(self) -> bool:
         """Return True when lateral sections are modeled as cased."""
         return bool(self.NonverticalsCased.value)
+
+    @property
+    def operating_flow_rate(self):
+        """Production flow per well (kg/s) supplied to the surface plant."""
+        return self.prodwellflowrate.value
+
+    @property
+    def operating_injection_temperature(self):
+        """Injection temperature (degC) used to calculate heat extraction."""
+        return self.Tinj.value
 
     def __str__(self):
         return "WellBores"

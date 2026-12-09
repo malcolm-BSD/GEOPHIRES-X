@@ -667,7 +667,8 @@ def Plot_Twin_Graph(title: str, html_path: str, x: pd.array, y1: pd.array, y2: p
     short_names: set = set()
     file_stem = _graph_file_stem(title, filename_prefix)
     save_path = Path(Path(html_path).parent, f'{file_stem}.png')
-    plt.savefig(save_path)
+    fig.savefig(save_path)
+    plt.close(fig)
     short_names.add(file_stem)
     full_names.add(save_path)
     plt.close(fig)
@@ -710,7 +711,8 @@ def Plot_Single_Graph(title: str, html_path: str, x: pd.array, y: pd.array, x_la
     short_names: set = set()
     file_stem = _graph_file_stem(title, filename_prefix)
     save_path = Path(Path(html_path).parent, f'{file_stem}.png')
-    plt.savefig(save_path)
+    fig.savefig(save_path)
+    plt.close(fig)
     short_names.add(file_stem)
     full_names.add(save_path)
     plt.close(fig)
@@ -882,6 +884,9 @@ def Plot_Tables_Into_HTML(enduse_option: intParameter, plant_type: intParameter,
     """
 
     # HEATING, COOLING AND/OR ELECTRICITY PRODUCTION PROFILES
+    hce = hce.drop(columns='index')
+    ahce = ahce.drop(columns='index')
+    cashflow = cashflow.drop(columns='index')
     # Plot the three that appear for all end uses
     Plot_Single_Graph('HEATING, COOLING AND/OR ELECTRICITY PRODUCTION PROFILES: Thermal Drawdown',
                       html_path, hce.values[0:, 0], hce.values[0:, 1], hce.columns[0].split('|')[0], hce.columns[1].split('|')[0])
@@ -895,6 +900,10 @@ def Plot_Tables_Into_HTML(enduse_option: intParameter, plant_type: intParameter,
                         html_path, hce.values[0:, 0], hce.values[0:, 5], hce.columns[0].split('|')[0], hce.columns[5].split('|')[0])
         Plot_Single_Graph('HEATING, COOLING AND/OR ELECTRICITY PRODUCTION PROFILES: Net Power',
                         html_path, hce.values[0:, 0], hce.values[0:, 4], hce.columns[0].split('|')[0], hce.columns[4].split('|')[0])
+    elif plant_type.value == PlantType.HEATING_AND_COOLING:
+        Plot_Twin_Graph('HEATING, COOLING AND/OR ELECTRICITY PRODUCTION PROFILES: Useful Heating & Cooling',
+                        html_path, hce['Year|:2.0f'], hce['Useful Heating (MW)|:8.4f'], hce['Useful Cooling (MW)|:8.4f'],
+                        'Year', 'Useful Heating (MW)', 'Useful Cooling (MW)')
     elif enduse_option.value == EndUseOptions.HEAT and plant_type.value not in [PlantType.HEAT_PUMP, PlantType.DISTRICT_HEATING, PlantType.ABSORPTION_CHILLER]:
         # only direct-use
         Plot_Single_Graph('HEATING, COOLING AND/OR ELECTRICITY PRODUCTION PROFILES: Net Heat',
@@ -925,21 +934,24 @@ def Plot_Tables_Into_HTML(enduse_option: intParameter, plant_type: intParameter,
 
     # ANNUAL HEATING, COOLING AND/OR ELECTRICITY PRODUCTION PROFILE
     # plot the common graphs
+    extracted = next(col for col in ahce if col.startswith(('Heat Extracted(', 'Geothermal Extracted (')))
+    content = next(col for col in ahce if col.startswith('Reservoir Heat Content ('))
+    mined = next(col for col in ahce if col.startswith('Percentage of Total Heat Mined ('))
     Plot_Twin_Graph('ANNUAL HEATING, COOLING AND/OR ELECTRICITY PRODUCTION PROFILE: Heat Extracted & Reservoir Heat Content',
-                    html_path, ahce.values[0:, 0], ahce.values[0:, 2], ahce.values[0:, 3],
-                    ahce.columns[0].split('|')[0], ahce.columns[2].split('|')[0], ahce.columns[3].split('|')[0])
-    if plant_type.value in [PlantType.DISTRICT_HEATING]:
-        # columns are in a different place for district heating
-        Plot_Single_Graph('ANNUAL HEATING, COOLING AND/OR ELECTRICITY PRODUCTION PROFILE: Percentage of Total Heat Mined',
-                          html_path, ahce.values[0:, 0], ahce.values[0:, 5], ahce.columns[0].split('|')[0], ahce.columns[5].split('|')[0])
-    else:
-        Plot_Single_Graph('ANNUAL HEATING, COOLING AND/OR ELECTRICITY PRODUCTION PROFILE: Percentage of Total Heat Mined',
-                          html_path, ahce.values[0:, 0], ahce.values[0:, 4], ahce.columns[0].split('|')[0], ahce.columns[4].split('|')[0])
+                    html_path, ahce['Year|:2.0f'], ahce[extracted], ahce[content], 'Year',
+                    extracted.split('|')[0], content.split('|')[0])
+    Plot_Single_Graph('ANNUAL HEATING, COOLING AND/OR ELECTRICITY PRODUCTION PROFILE: Percentage of Total Heat Mined',
+                      html_path, ahce['Year|:2.0f'], ahce[mined], 'Year', mined.split('|')[0])
 
     if enduse_option.value == EndUseOptions.ELECTRICITY:
         # only electricity
         Plot_Single_Graph('ANNUAL HEATING, COOLING AND/OR ELECTRICITY PRODUCTION PROFILE: Electricity Provided',
                           html_path, ahce.values[0:, 0], ahce.values[0:, 1], ahce.columns[0].split('|')[0], ahce.columns[1].split('|')[0])
+    elif plant_type.value == PlantType.HEATING_AND_COOLING:
+        Plot_Twin_Graph('ANNUAL HEATING, COOLING AND/OR ELECTRICITY PRODUCTION PROFILE: Useful Heating & Cooling',
+                        html_path, ahce['Year|:2.0f'], ahce['Useful Heating (GWh/year)|:8.4f'],
+                        ahce['Useful Cooling (GWh/year)|:8.4f'], 'Year', 'Useful Heating (GWh/year)',
+                        'Useful Cooling (GWh/year)')
     elif plant_type.value == PlantType.ABSORPTION_CHILLER:
         # absorption chiller
         Plot_Single_Graph('ANNUAL HEATING, COOLING AND/OR ELECTRICITY PRODUCTION PROFILE: Cooling Provided',

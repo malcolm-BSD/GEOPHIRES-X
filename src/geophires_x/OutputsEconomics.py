@@ -229,7 +229,7 @@ def write_capital_costs(model: Model, f: TextIOWrapper, is_sam_econ_model: bool)
                 f"            {econ.CAPEX_cost_heat_plant.display_name}:"
                 f"                      {econ.CAPEX_cost_heat_plant.value:10.2f} {econ.CAPEX_cost_heat_plant.CurrentUnits.value}\n"
             )
-        if model.surfaceplant.plant_type.value == PlantType.ABSORPTION_CHILLER:
+        if model.surfaceplant.plant_type.value in (PlantType.ABSORPTION_CHILLER, PlantType.HEATING_AND_COOLING):
             f.write(f"            of which Absorption Chiller Cost:           {model.economics.chillercapex.value:10.2f} " + model.economics.Cplant.CurrentUnits.value + NL)
         if model.surfaceplant.plant_type.value == PlantType.HEAT_PUMP:
             f.write(f"            of which Heat Pump Cost:                    {model.economics.heatpumpcapex.value:10.2f} " + model.economics.Cplant.CurrentUnits.value + NL)
@@ -335,9 +335,9 @@ def write_operation_and_maintenance_costs(model: Model, f: TextIOWrapper, is_sam
         f.write(f"         {model.economics.Coamwell.display_name}:                   {model.economics.Coamwell.value:10.2f} {model.economics.Coamwell.CurrentUnits.value}\n")
         f.write(f"         {model.economics.Coamplant.display_name}:                 {model.economics.Coamplant.value:10.2f} {model.economics.Coamplant.CurrentUnits.value}\n")
         f.write(f"         {model.economics.Coamwater.display_name}:                                   {model.economics.Coamwater.value:10.2f} {model.economics.Coamwater.CurrentUnits.value}\n")
-        if model.surfaceplant.plant_type.value in [PlantType.INDUSTRIAL, PlantType.ABSORPTION_CHILLER, PlantType.HEAT_PUMP, PlantType.DISTRICT_HEATING]:
+        if model.surfaceplant.plant_type.value in [PlantType.INDUSTRIAL, PlantType.HEATING_AND_COOLING, PlantType.ABSORPTION_CHILLER, PlantType.HEAT_PUMP, PlantType.DISTRICT_HEATING]:
             f.write(f"         Average Reservoir Pumping Cost:                {model.economics.averageannualpumpingcosts.value:10.2f} {model.economics.averageannualpumpingcosts.CurrentUnits.value}\n")
-        if model.surfaceplant.plant_type.value == PlantType.ABSORPTION_CHILLER:
+        if model.surfaceplant.plant_type.value in (PlantType.ABSORPTION_CHILLER, PlantType.HEATING_AND_COOLING):
             f.write(f"         Absorption Chiller O&M Cost:                   {model.economics.chilleropex.value:10.2f} {model.economics.chilleropex.CurrentUnits.value}\n")
         if Economics._tess_enabled(model):
             f.write(
@@ -364,7 +364,7 @@ def write_operation_and_maintenance_costs(model: Model, f: TextIOWrapper, is_sam
             aoc_label = field_label(model.addeconomics.AddOnOPEXTotalPerYear.display_name, 47)
             f.write(f"         {aoc_label}{model.addeconomics.AddOnOPEXTotalPerYear.value:10.2f} {model.addeconomics.AddOnOPEXTotalPerYear.CurrentUnits.value}\n")
 
-        if econ.has_production_based_royalties:
+        if econ.has_royalties:
             royalties_label = field_label(econ.royalties_average_annual_cost.display_name, 47)
             f.write(f"         {royalties_label}{econ.royalties_average_annual_cost.value:10.2f} {econ.royalties_average_annual_cost.CurrentUnits.value}\n")
 

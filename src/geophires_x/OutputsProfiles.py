@@ -8,6 +8,8 @@ import pandas as pd
 
 from geophires_x.OptionList import EndUseOptions, PlantType
 
+from geophires_x.OutputsUtils import heat_allocation_profile
+
 if TYPE_CHECKING:
     from geophires_x.Model import Model
 
@@ -106,7 +108,11 @@ def production_profile_table(model: Model, dispatch_report: bool) -> pd.DataFram
         model.economics.timestepsperyear.value,
     )
 
-    if model.surfaceplant.enduse_option.value == EndUseOptions.ELECTRICITY:
+    if model.surfaceplant.plant_type.value == PlantType.HEATING_AND_COOLING:
+        unit, columns = heat_allocation_profile(model, False)
+        for words, values in columns.items():
+            hce[f"{' '.join(words).title()} ({unit})|:8.4f"] = values
+    elif model.surfaceplant.enduse_option.value == EndUseOptions.ELECTRICITY:
         hce[
             f"Net Power ({model.surfaceplant.NetElectricityProduced.CurrentUnits.value})|:8.4f"
         ] = shorten_array_to_annual(
@@ -201,7 +207,11 @@ def annual_production_profile_table(model: Model, dispatch_report: bool) -> pd.D
     ahce = pd.DataFrame()
     ahce[f"Year|:2.0f"] = [i for i in range(1, (model.surfaceplant.plant_lifetime.value + 1))]
 
-    if model.surfaceplant.enduse_option.value == EndUseOptions.ELECTRICITY:
+    if model.surfaceplant.plant_type.value == PlantType.HEATING_AND_COOLING:
+        unit, columns = heat_allocation_profile(model, True)
+        for words, values in columns.items():
+            ahce[f"{' '.join(words).title()} ({unit})|:8.4f"] = values
+    elif model.surfaceplant.enduse_option.value == EndUseOptions.ELECTRICITY:
         ahce[f"Electricity Provided ({model.surfaceplant.NetkWhProduced.CurrentUnits.value})|:8.1f"] = (
             model.surfaceplant.NetkWhProduced.value / 1E6
         )
@@ -312,7 +322,9 @@ def write_production_profile(model: Model, f: TextIOWrapper, dispatch_report: bo
     f.write("                            *  HEATING, COOLING AND/OR ELECTRICITY PRODUCTION PROFILE  *\n")
     f.write("                            ************************************************************\n")
 
-    if model.surfaceplant.enduse_option.value == EndUseOptions.ELECTRICITY:
+    if model.surfaceplant.plant_type.value == PlantType.HEATING_AND_COOLING:
+        _write_heat_allocation_profile(model, f, False, profile_year_count)
+    elif model.surfaceplant.enduse_option.value == EndUseOptions.ELECTRICITY:
         _write_electricity_production_profile(model, f, profile_year_count)
     elif (
         model.surfaceplant.enduse_option.value == EndUseOptions.HEAT
@@ -480,7 +492,9 @@ def write_annual_production_profile(model: Model, f: TextIOWrapper, dispatch_rep
     f.write("                              *  ANNUAL HEATING, COOLING AND/OR ELECTRICITY PRODUCTION PROFILE  *\n")
     f.write("                              *******************************************************************\n")
 
-    if model.surfaceplant.enduse_option.value == EndUseOptions.ELECTRICITY:
+    if model.surfaceplant.plant_type.value == PlantType.HEATING_AND_COOLING:
+        _write_heat_allocation_profile(model, f, True, profile_year_count)
+    elif model.surfaceplant.enduse_option.value == EndUseOptions.ELECTRICITY:
         _write_electricity_annual_production_profile(model, f, profile_year_count)
     elif model.surfaceplant.plant_type.value == PlantType.ABSORPTION_CHILLER:
         _write_absorption_chiller_annual_production_profile(model, f, profile_year_count)
@@ -611,3 +625,12 @@ def _write_direct_use_annual_production_profile(model: Model, f: TextIOWrapper, 
             )
             + NL
         )
+
+
+def _write_heat_allocation_profile(model, f, annual, years):
+    unit, columns = heat_allocation_profile(model, annual)
+    f.write("  YEAR" + "".join(f"{title:>16}" for title, _ in columns) + "\n")
+    f.write("      " + "".join(f"{subtitle:>16}" for _, subtitle in columns) + "\n")
+    f.write("      " + f"({unit})".rjust(16) * len(columns) + "\n")
+    for year in range(years):
+        f.write(f"  {year + int(annual):4d}" + "".join(f"{values[year]:16.4f}" for values in columns.values()) + "\n")
