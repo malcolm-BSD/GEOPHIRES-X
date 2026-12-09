@@ -799,7 +799,8 @@ Print Output to Console, 1"""
             output_text = f.read()
 
         self.assertRegex(output_text, r"Transmission/pipeline Costs?:\s+5\.00 MUSD")
-        self.assertRegex(output_text, r"Total Capital Costs:\s+7\.48 MUSD")
+        # The SUTRA reference case costs 2.35 MUSD before adding the 5 MUSD pipeline.
+        self.assertRegex(output_text, r"Total Capital Costs:\s+7\.35 MUSD")
 
     def test_well_drilling_and_completion_capital_cost_adjustment_factor(self):
         base_file = self._get_test_file_path("geophires_x_tests/generic-egs-case.txt")
