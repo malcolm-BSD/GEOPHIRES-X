@@ -569,7 +569,7 @@ class TimeSeriesParameter(listParameter):
     YMax: float = 1.8e30
     YMin: float = -1.8e30
 
-def ReadParameter(ParameterReadIn: ParameterEntry, ParamToModify, model) -> None:
+def ReadParameter(ParameterReadIn: ParameterEntry, ParamToModify, model, *, preserve_period=False) -> None:
     """
     ReadParameter: A method to take a single ParameterEntry object and use it to update the associated Parameter.
     Does validation as well as Unit and Currency conversion
@@ -766,7 +766,18 @@ def ReadParameter(ParameterReadIn: ParameterEntry, ParamToModify, model) -> None
         # if this is a Time Series, and the length of the series is reuired to be the same as the number of hours in a year,
         # then check that and interpolate it if not
         if isinstance(ParamToModify, TimeSeriesParameter) and ParamToModify.ResampleToHourlyYear:
-            if len(ParamToModify.value) != 8760:
+            if preserve_period and np.ndim(pair_vector) == 2:
+                # Dispatch cycles start at the first observation. The last observation
+                # covers one sampling interval, including for a single-hour profile.
+                times, values = np.asarray(pair_vector, dtype=float).T
+                intervals = np.diff(times)
+                if not np.all(np.isfinite(times)) or np.any(intervals <= 0):
+                    raise ValueError(f"{ParamToModify.Name} timestamps must be finite and strictly increasing.")
+                if intervals.size and not np.allclose(intervals, 1.0):
+                    offsets = times - times[0]
+                    hours = np.arange(int(np.ceil(offsets[-1] + np.median(intervals))))
+                    ParamToModify.value = list(zip(hours, np.interp(hours, offsets, values)))
+            elif not preserve_period and len(ParamToModify.value) != 8760:
                 data = list(map(list, ParamToModify.value))
                 x, y = zip(*data)
                 x,y,notes = resample_to_hourly_year(x,y)

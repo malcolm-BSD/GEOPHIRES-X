@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass, field
 from math import isnan
-from typing import Any
+from typing import Any, Sequence
 
 import numpy_financial as npf
 
@@ -63,6 +63,9 @@ class SamEconomicsCalculations:
     capex: OutputParameter = field(default_factory=total_capex_parameter_output_parameter)
 
     _royalties_rate_schedule: list[float] | None = None
+    thermal_energy_kwh: dict[str, Sequence[float]] = field(default_factory=dict)
+    thermal_operating_costs_usd: dict[str, Sequence[float]] = field(default_factory=dict)
+    production_royalties_usd: dict[str, Sequence[float]] = field(default_factory=dict)
     royalties_opex: OutputParameter = field(default_factory=royalty_cost_output_parameter)
 
     project_npv: OutputParameter = field(
@@ -85,6 +88,11 @@ class SamEconomicsCalculations:
     capacity_payment_revenue_sources: list[CapacityPaymentRevenueSource] = field(default_factory=list)
 
     construction_start_calendar_year: int | None = None
+    cooling_share_of_thermal_cost: float | None = None
+
+    @property
+    def after_tax_cash_flow_usd(self):
+        return _after_tax_net_cash_flow_all_years(self.sam_cash_flow_profile, self._pre_revenue_years_count)
 
     @property
     def _pre_revenue_years_count(self) -> int:
@@ -172,7 +180,33 @@ class SamEconomicsCalculations:
         if self._royalties_rate_schedule is not None:
             ret = self._insert_royalties_rate_schedule(ret)
 
+        for label, costs in self.thermal_operating_costs_usd.items():
+            ret.insert(
+                _get_row_index('O&M fixed expense ($)'),
+                [
+                    f'{label} included in fixed O&M ($)',
+                    *([''] * self._pre_revenue_years_count),
+                    *[round(cost) for cost in costs],
+                ],
+            )
+        for product, amounts in self.production_royalties_usd.items():
+            if product == 'Electricity':  # Already reported in the production-based expense row.
+                continue
+            ret.insert(
+                _get_row_index('O&M fixed expense ($)'),
+                [
+                    f'{product} royalty included in fixed O&M ($)',
+                    *([''] * self._pre_revenue_years_count),
+                    *[round(amount) for amount in amounts],
+                ],
+            )
+
         ret = self._insert_capacity_payment_line_items(ret)
+        for label, energy in self.thermal_energy_kwh.items():
+            ret.insert(
+                _get_row_index('Heat provided (kWh)'),
+                [f'{label} (kWh)', *([''] * self._pre_revenue_years_count), *[round(amount) for amount in energy]],
+            )
 
         ret = self._insert_calculated_levelized_metrics_line_items(ret)
 
@@ -458,6 +492,7 @@ class SamEconomicsCalculations:
 
         # --- Non-electricity levelized metrics (LCOH, LCOC) ---
         def insert_non_electricity_levelized_metrics(
+            thermal_cost_share: float,
             amount_provided_kwh_row_name: str,  # e.g. 'Heat provided (kWh)'
             amount_provided_unit: str,  # e.g. 'MMBTU'
             levelized_cost_nominal_row_base_name: str,  # e.g. 'LCOH Levelized cost of heating nominal'
@@ -487,7 +522,7 @@ class SamEconomicsCalculations:
             pv_amount_provided_year_0_kwh = _calculate_pv_year_0(amount_provided_backfilled)
 
             # Thermal portion of PV of annual costs at Year 0
-            pv_non_elec_costs_year_0_usd = pv_costs_year_0 * (1.0 - self.electricity_plant_frac_of_capex)
+            pv_non_elec_costs_year_0_usd = pv_costs_year_0 * (1.0 - self.electricity_plant_frac_of_capex) * thermal_cost_share
 
             # Levelized cost = thermal costs / amount provided (converted to target unit)
             levelized_cost_nominal_entry: float | str = 'NaN'
@@ -564,6 +599,7 @@ class SamEconomicsCalculations:
 
         def insert_lcoh_metrics():
             insert_non_electricity_levelized_metrics(
+                thermal_cost_share=1.0 if self.cooling_share_of_thermal_cost is None else 1.0 - self.cooling_share_of_thermal_cost,
                 amount_provided_kwh_row_name='Heat provided (kWh)',
                 amount_provided_unit='MMBTU',  # TODO maybe should be derived from LCOH preferred units
                 levelized_cost_nominal_row_base_name=f'LCOH Levelized cost of heating nominal',
@@ -576,6 +612,7 @@ class SamEconomicsCalculations:
         def insert_lcoc_metrics():
             insert_non_electricity_levelized_metrics(
                 # See relevant TODO in geophires_x.EconomicsSam._get_capacity_payment_revenue_sources re: unit
+                thermal_cost_share=1.0 if self.cooling_share_of_thermal_cost is None else self.cooling_share_of_thermal_cost,
                 amount_provided_kwh_row_name='Cooling provided (kWh)',
                 amount_provided_unit='MMBTU',  # TODO maybe should be derived from LCOC preferred units
                 levelized_cost_nominal_row_base_name=f'LCOC Levelized cost of cooling nominal',

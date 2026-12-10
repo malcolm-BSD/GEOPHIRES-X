@@ -206,9 +206,9 @@ class SurfacePlant:
         ElectricityProduced = availability * etau * nprod * prodwellflowrate
         if np.any(ElectricityProduced < 0):
             # We can't produce negative electricity in any case, so it is likely just an artifact of our calculation method
-            # if the sum of its element are very small, then it is definitely just an artifact, so set it all to 0
+            # Remove negative numerical artifacts while retaining intervals with positive generation.
             if abs(np.sum(ElectricityProduced)) < 0.1:
-                ElectricityProduced = np.zeros_like(ElectricityProduced)
+                ElectricityProduced = _clamp_electricity(ElectricityProduced)
             else:
                 # if it is negative and large, then we have a problem
             # TODO: make message more informative (possibly by hinting that maximum temperature may be too high)
@@ -241,6 +241,12 @@ class SurfacePlant:
             HeatExtractedTowardsElectricity = (1. - chp_fraction) * nprod * prodwellflowrate * cpwater * (ProducedTemperature - Tinj) / 1E6
 
         return ElectricityProduced, HeatExtracted, HeatProduced, HeatExtractedTowardsElectricity
+
+    @staticmethod
+    def first_law_efficiency(net_power, heat_towards_electricity):
+        """Return zero at shut-in when there is no heat input."""
+        return np.divide(net_power, heat_towards_electricity, out=np.zeros_like(net_power),
+                         where=heat_towards_electricity != 0)
 
     def annual_electricity_pumping_power(self, plant_lifetime: int,enduse_option: EndUseOptions, HeatExtracted: np.ndarray,
                                          time_steps_per_year: int, utilization_factor: float, PumpingPower: np.ndarray,
@@ -342,7 +348,7 @@ class SurfacePlant:
         self.plant_type = self.ParameterDict[self.plant_type.Name] = intParameter(
             "Power Plant Type",
             DefaultValue=PlantType.SUB_CRITICAL_ORC.int_value,
-            AllowableRange=[1, 2, 3, 4, 5, 6, 7, 8, 9],
+            AllowableRange=[plant.int_value for plant in PlantType],
             ValuesEnum=PlantType,
             UnitType=Units.NONE,
             ErrMessage="assume default power plant type (1: subcritical ORC)",
@@ -1333,6 +1339,7 @@ class SurfacePlant:
             CurrentUnits=EnergyUnit.KWH,
             PreferredXUnits="hr",
             PreferredYUnits="kWh",
+            CurrentYUnits=EnergyUnit.KWH,
             ResampleToHourlyYear=True,
             ErrMessage="assume default annual heat demand profile (none)",
             ToolTipText="Historical annual heating demand profile",
@@ -1362,6 +1369,7 @@ class SurfacePlant:
             CurrentUnits=EnergyUnit.KWH,
             PreferredXUnits="hr",
             PreferredYUnits="kWh",
+            CurrentYUnits=EnergyUnit.KWH,
             ResampleToHourlyYear=True,
             ErrMessage="assume default annual cooling demand profile (none)",
             ToolTipText="Historical annual cooling demand profile",
@@ -1390,6 +1398,7 @@ class SurfacePlant:
             CurrentUnits=EnergyUnit.KWH,
             PreferredXUnits="hr",
             PreferredYUnits="kWh",
+            CurrentYUnits=EnergyUnit.KWH,
             ResampleToHourlyYear=True,
             ErrMessage="assume default annual electricity demand profile (none)",
             ToolTipText="Historical annual electricity demand profile",
@@ -1736,11 +1745,7 @@ class SurfacePlant:
                 "or time-value pairs."
             )
 
-        if len(series) != 8760:
-            raise ValueError(
-                f"`TESS Maximum Discharge Power` auto-sizing requires an hourly one-year {parameter_name} profile "
-                f"with 8760 timesteps; received {len(series)}."
-            )
+        series = series[:self.plant_lifetime.value * 8760]
 
         units = getattr(parameter, "CurrentYUnits", EnergyUnit.KWH)
         return self._series_to_mw(series, units, time_step_hours=1.0)
@@ -1873,7 +1878,10 @@ class SurfacePlant:
                         continue
 
                     # this should handle all the non-special cases
-                    ReadParameter(ParameterReadIn, ParameterToModify, model)
+                    preserve_period = self.operating_mode.value == OperatingMode.DISPATCHABLE and key in (
+                        "Annual Heat Demand", "Annual Cooling Demand", "Annual Electricity Demand"
+                    )
+                    ReadParameter(ParameterReadIn, ParameterToModify, model, preserve_period=preserve_period)
 
                     # handle special cases
                     if ParameterToModify.Name == 'End-Use Option':
@@ -1977,6 +1985,9 @@ class SurfacePlant:
             if self.enduse_option.value == EndUseOptions.HEAT:
                 if self.plant_type.value == PlantType.ABSORPTION_CHILLER:
                     allowed_demand_sources = (DispatchDemandSource.ANNUAL_COOLING_DEMAND,)
+                elif self.plant_type.value == PlantType.HEATING_AND_COOLING:
+                    allowed_demand_sources = (DispatchDemandSource.ANNUAL_HEAT_DEMAND,
+                                              DispatchDemandSource.ANNUAL_COOLING_DEMAND)
                 else:
                     allowed_demand_sources = (DispatchDemandSource.ANNUAL_HEAT_DEMAND,)
             elif self.enduse_option.value == EndUseOptions.ELECTRICITY:

@@ -5,7 +5,7 @@ import numpy as np
 import numpy_financial as npf
 import geophires_x.Economics as Economics
 import geophires_x.Model as Model
-from geophires_x.OptionList import EndUseOptions, EconomicModel
+from geophires_x.OptionList import EndUseOptions, EconomicModel, PlantType
 from geophires_x.Parameter import listParameter, OutputParameter
 from geophires_x.Units import *
 from geophires_x.valco import calculate_and_assign_value_adjusted_levelized_cost_outputs
@@ -328,6 +328,20 @@ class EconomicsAddOns(Economics.Economics):
                 self.AddOnProfitGainedPerYear.value.append(val)  # this assumes they put the values in the file in consecutive fashion
         model.logger.info(f"complete {__class__!s}: {sys._getframe().f_code.co_name}")
 
+    def calculate_totals(self):
+        # sum all the AddOn values together, so we can treat all AddOns together. If an AddOn slot is not used,
+        # it has zeros for the values, so this won't create problems
+        if len(self.AddOnCAPEX.value) > 0:
+            self.AddOnCAPEXTotal.value = np.sum(self.AddOnCAPEX.value)
+        if len(self.AddOnOPEXPerYear.value) > 0:
+            self.AddOnOPEXTotalPerYear.value = np.sum(self.AddOnOPEXPerYear.value)
+        if len(self.AddOnElecGainedPerYear.value) > 0:
+            self.AddOnElecGainedTotalPerYear.value = np.sum(self.AddOnElecGainedPerYear.value)
+        if len(self.AddOnHeatGainedPerYear.value) > 0:
+            self.AddOnHeatGainedTotalPerYear.value = np.sum(self.AddOnHeatGainedPerYear.value)
+        if len(self.AddOnProfitGainedPerYear.value) > 0:
+            self.AddOnProfitGainedTotalPerYear.value = np.sum(self.AddOnProfitGainedPerYear.value)
+
     def Calculate(self, model: Model) -> None:
         """
         The Calculate function is where all the calculations are done.
@@ -348,18 +362,12 @@ class EconomicsAddOns(Economics.Economics):
 
         is_sam_em = model.economics.econmodel.value == EconomicModel.SAM_SINGLE_OWNER_PPA
 
-        # sum all the AddOn values together, so we can treat all AddOns together. If an AddOn slot is not used,
-        # it has zeros for the values, so this won't create problems
-        if len(self.AddOnCAPEX.value) > 0:
-            self.AddOnCAPEXTotal.value = np.sum(self.AddOnCAPEX.value)
-        if len(self.AddOnOPEXPerYear.value) > 0:
-            self.AddOnOPEXTotalPerYear.value = np.sum(self.AddOnOPEXPerYear.value)
-        if len(self.AddOnElecGainedPerYear.value) > 0:
-            self.AddOnElecGainedTotalPerYear.value = np.sum(self.AddOnElecGainedPerYear.value)
-        if len(self.AddOnHeatGainedPerYear.value) > 0:
-            self.AddOnHeatGainedTotalPerYear.value = np.sum(self.AddOnHeatGainedPerYear.value)
-        if len(self.AddOnProfitGainedPerYear.value) > 0:
-            self.AddOnProfitGainedTotalPerYear.value = np.sum(self.AddOnProfitGainedPerYear.value)
+        self.calculate_totals()
+
+        project_econ = model.economics
+        apply_royalties = project_econ.has_royalties and not is_sam_em
+        if apply_royalties:
+            base_production = project_econ.production_royalties_usd(model, include_electricity=True)
 
         # The amount of electricity and/or heat have for the project already been calculated in SurfacePlant,
         # so we need to update them here so when they get used in the final economic calculation (below),
@@ -421,15 +429,40 @@ class EconomicsAddOns(Economics.Economics):
             self.AddOnRevenue.value[project_year_index] = self.AddOnElecRevenue.value[project_year_index] + self.AddOnHeatRevenue.value[
                 project_year_index] + self.AddOnProfitGainedTotalPerYear.value - self.AddOnOPEXTotalPerYear.value
             self.AddOnCashFlow.value[project_year_index] = self.AddOnRevenue.value[project_year_index]
-            self.ProjectCashFlow.value[project_year_index] = self.AddOnRevenue.value[project_year_index] + (((ProjectElectricalEnergy *
-                                            model.economics.ElecPrice.value[i]) + (ProjectHeatEnergy *
-                                            model.economics.HeatPrice.value[i])) / 1_000_000.0) - model.economics.Coam.value  # MUSD
+            if model.surfaceplant.plant_type.value == PlantType.HEATING_AND_COOLING:
+                # The delivered heat already includes the add-on's production.
+                project_sales = (ProjectHeatEnergy * model.economics.HeatPrice.value[i]
+                                 + model.surfaceplant.cooling_kWh_Produced.value[i] * model.economics.CoolingPrice.value[i])
+                pumping_cost = model.surfaceplant.PumpingkWh.value[i] * model.surfaceplant.electricity_cost_to_buy.value
+                self.ProjectCashFlow.value[project_year_index] = ((project_sales - pumping_cost) / 1e6
+                                                 + self.AddOnProfitGainedTotalPerYear.value
+                                                 - self.AdjustedProjectOPEX.value)
+            else:
+                self.ProjectCashFlow.value[project_year_index] = self.AddOnRevenue.value[project_year_index] + (((ProjectElectricalEnergy *
+                                                model.economics.ElecPrice.value[i]) + (ProjectHeatEnergy *
+                                                model.economics.HeatPrice.value[i])) / 1_000_000.0) - model.economics.Coam.value  # MUSD
 
         # now insert the cost of construction into the front of the array that will be used to calculate
         # NPV = the convention is that the upfront CAPEX is negative
         for i in range(0, construction_years, 1):
             self.AddOnCashFlow.value[i] = -1.0 * AddOnCapCostPerYear
             self.ProjectCashFlow.value[i] = -1.0 * ProjectCapCostPerYear
+
+        if apply_royalties:
+            project_econ.calculate_royalty_payments(model)
+            annual_cost = np.asarray(project_econ.annual_royalty_cost.value)
+            construction = model.surfaceplant.construction_years.value
+            self.ProjectCashFlow.value = (np.asarray(self.ProjectCashFlow.value) - annual_cost).tolist()
+            self.AdjustedProjectCAPEX.value += sum(annual_cost[:construction])
+            self.AdjustedProjectOPEX.value += np.mean(annual_cost[construction:])
+            # Only additional energy sales create an incremental add-on royalty.
+            incremental = np.zeros(model.surfaceplant.plant_lifetime.value)
+            for product, base_usd in base_production.items():
+                combined = project_econ.annual_royalty_components[product].value[construction:]
+                incremental += np.asarray(combined) - base_usd / 1e6
+            self.AddOnRevenue.value[construction:] = (np.asarray(self.AddOnRevenue.value[construction:]) - incremental).tolist()
+            self.AddOnCashFlow.value[construction:] = (
+                np.asarray(self.AddOnCashFlow.value[construction:]) - incremental).tolist()
 
         # Now calculate a new "NPV", "IRR", "VIR", "Payback Period", and "MOIC"
         # Calculate more financial values using numpy financials
@@ -474,6 +507,16 @@ class EconomicsAddOns(Economics.Economics):
 
         if not is_sam_em:
             # recalculate LCOE/LCOH
+            combined = model.surfaceplant.plant_type.value == PlantType.HEATING_AND_COOLING
+            if apply_royalties or combined:
+                self.CCap.value = self.AdjustedProjectCAPEX.value
+                self.Coam.value = self.AdjustedProjectOPEX.value
+            if apply_royalties:
+                self.annual_royalty_cost.value = project_econ.annual_royalty_cost.value
+                self.royalty_supplemental_payments_cost_during_construction.value = sum(annual_cost[:construction])
+                self.CAPEX_heat_electricity_plant_ratio.value = project_econ.CAPEX_heat_electricity_plant_ratio.value
+            if combined:
+                self.averageannualpumpingcosts.value = project_econ.averageannualpumpingcosts.value
             self.LCOE.value, self.LCOH.value, self.LCOC.value = Economics.CalculateLCOELCOHLCOC(self, model)
 
         assign_extended_levelized_cost_outputs(self, model)

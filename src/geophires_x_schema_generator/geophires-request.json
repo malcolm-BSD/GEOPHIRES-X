@@ -1400,7 +1400,7 @@
       }
     },
     "Flowrate Model": {
-      "description": "Must be 1 or 2. '1' means the user provides a constant mass flow rate. '1' means the user provides an excel file with a mass flow rate profile.",
+      "description": "Must be 1 or 2. '1' means the user provides a constant mass flow rate. '2' means the user provides an Excel file with a mass flow rate profile.",
       "type": "integer",
       "units": null,
       "category": "Reservoir",
@@ -1539,7 +1539,7 @@
       }
     },
     "Injection Temperature Model": {
-      "description": "Must be 1 or 2. '1' means the user provides a constant injection temperature. '1' means the user provides an excel file with an injection temperature profile.",
+      "description": "Must be 1 or 2. '1' means the user provides a constant injection temperature. '2' means the user provides an Excel file with an injection temperature profile.",
       "type": "integer",
       "units": null,
       "category": "Reservoir",
@@ -4421,6 +4421,96 @@
         }
       }
     },
+    "SBT Surface Charge Pressure": {
+      "description": "Absolute surface pressure for closed-loop water properties. Subsurface properties use this pressure plus a reference hydrostatic column of 1000 kg/m^3.",
+      "type": "number",
+      "units": "kPa",
+      "category": "Well Bores",
+      "default": 10000.0,
+      "minimum": 1.0,
+      "maximum": 100000.0,
+      "x-dependencies": {
+        "effect": "enable",
+        "match": "all",
+        "conditions": [
+          {
+            "parameter": "Reservoir Model",
+            "operator": "in",
+            "values": [
+              8
+            ]
+          }
+        ],
+        "reason": "Used for SBT closed-loop hydraulics.",
+        "depends_on": [
+          "Reservoir Model"
+        ]
+      },
+      "x-ui": {
+        "tab": "wellbores",
+        "group": "SBT hydraulics",
+        "order": 490,
+        "dependency": {
+          "effect": "enable",
+          "match": "all",
+          "conditions": [
+            {
+              "parameter": "Reservoir Model",
+              "operator": "in",
+              "values": [
+                8
+              ]
+            }
+          ],
+          "reason": "Used for SBT closed-loop hydraulics."
+        }
+      }
+    },
+    "SBT Surface Equipment Pressure Drop": {
+      "description": "Surface circuit loss per loop at the specified Production Flow Rate per Well. Scales with the square of the flow ratio for file-supplied flows.",
+      "type": "number",
+      "units": "kPa",
+      "category": "Well Bores",
+      "default": 68.95,
+      "minimum": 0.0,
+      "maximum": 100000.0,
+      "x-dependencies": {
+        "effect": "enable",
+        "match": "all",
+        "conditions": [
+          {
+            "parameter": "Reservoir Model",
+            "operator": "in",
+            "values": [
+              8
+            ]
+          }
+        ],
+        "reason": "Used for SBT closed-loop hydraulics.",
+        "depends_on": [
+          "Reservoir Model"
+        ]
+      },
+      "x-ui": {
+        "tab": "wellbores",
+        "group": "SBT hydraulics",
+        "order": 500,
+        "dependency": {
+          "effect": "enable",
+          "match": "all",
+          "conditions": [
+            {
+              "parameter": "Reservoir Model",
+              "operator": "in",
+              "values": [
+                8
+              ]
+            }
+          ],
+          "reason": "Used for SBT closed-loop hydraulics."
+        }
+      }
+    },
     "Vertical Section Length": {
       "description": "length/depth to the bottom of the vertical wellbores",
       "type": "number",
@@ -4913,13 +5003,13 @@
       }
     },
     "Power Plant Type": {
-      "description": "Specify the type of physical plant. 1: Subcritical ORC; 2: Supercritical ORC; 3: Single-Flash; 4: Double-Flash; 5: Absorption Chiller; 6: Heat Pump; 7: District Heating; 8: Reservoir Thermal Energy Storage; 9: Industrial",
+      "description": "Specify the type of physical plant. 1: Subcritical ORC; 2: Supercritical ORC; 3: Single-Flash; 4: Double-Flash; 5: Absorption Chiller; 6: Heat Pump; 7: District Heating; 8: Reservoir Thermal Energy Storage; 9: Industrial; 10: Combined Heating and Cooling",
       "type": "integer",
       "units": null,
       "category": "Surface Plant",
       "default": 1,
       "minimum": 1,
-      "maximum": 9,
+      "maximum": 10,
       "enum_values": [
         {
           "name": "SUB_CRITICAL_ORC",
@@ -4965,6 +5055,11 @@
           "name": "INDUSTRIAL",
           "value": "Industrial",
           "int_value": 9
+        },
+        {
+          "name": "HEATING_AND_COOLING",
+          "value": "Combined Heating and Cooling",
+          "int_value": 10
         }
       ],
       "x-ui": {
@@ -7585,6 +7680,1591 @@
         }
       }
     },
+    "Absorption Chiller COP": {
+      "description": "Specify the coefficient of performance (COP) of the absorption chiller",
+      "type": "number",
+      "units": "",
+      "category": "Surface Plant",
+      "default": 0.7,
+      "minimum": 0.1,
+      "maximum": 1.5,
+      "x-dependencies": {
+        "effect": "enable",
+        "match": "all",
+        "conditions": [
+          {
+            "parameter": "End-Use Option",
+            "operator": "in",
+            "values": [
+              2
+            ]
+          },
+          {
+            "parameter": "Power Plant Type",
+            "operator": "in",
+            "values": [
+              5,
+              10
+            ]
+          }
+        ],
+        "reason": "Used by surface plants with an absorption chiller.",
+        "depends_on": [
+          "End-Use Option",
+          "Power Plant Type"
+        ]
+      },
+      "x-ui": {
+        "tab": "surface-plant",
+        "group": "Absorption chiller",
+        "order": 800,
+        "dependency": {
+          "effect": "enable",
+          "match": "all",
+          "conditions": [
+            {
+              "parameter": "End-Use Option",
+              "operator": "in",
+              "values": [
+                2
+              ]
+            },
+            {
+              "parameter": "Power Plant Type",
+              "operator": "in",
+              "values": [
+                5,
+                10
+              ]
+            }
+          ],
+          "reason": "Used by surface plants with an absorption chiller."
+        }
+      }
+    },
+    "Use Advanced Absorption Chiller": {
+      "description": "If True use the advanced AbsorptionChiller subsystem (opt-in).",
+      "type": "boolean",
+      "units": null,
+      "category": "Surface Plant",
+      "default": false,
+      "minimum": null,
+      "maximum": null,
+      "x-dependencies": {
+        "effect": "enable",
+        "match": "all",
+        "conditions": [
+          {
+            "parameter": "End-Use Option",
+            "operator": "in",
+            "values": [
+              2
+            ]
+          },
+          {
+            "parameter": "Power Plant Type",
+            "operator": "in",
+            "values": [
+              5,
+              10
+            ]
+          }
+        ],
+        "reason": "Used by surface plants with an absorption chiller.",
+        "depends_on": [
+          "End-Use Option",
+          "Power Plant Type"
+        ]
+      },
+      "x-ui": {
+        "tab": "surface-plant",
+        "group": "Absorption chiller",
+        "order": 3,
+        "dependency": {
+          "effect": "enable",
+          "match": "all",
+          "conditions": [
+            {
+              "parameter": "End-Use Option",
+              "operator": "in",
+              "values": [
+                2
+              ]
+            },
+            {
+              "parameter": "Power Plant Type",
+              "operator": "in",
+              "values": [
+                5,
+                10
+              ]
+            }
+          ],
+          "reason": "Used by surface plants with an absorption chiller."
+        }
+      }
+    },
+    "Absorption Chiller Use Pint": {
+      "description": "Enable Pint units handling for the Absorption Chiller (recommended).",
+      "type": "boolean",
+      "units": null,
+      "category": "Surface Plant",
+      "default": true,
+      "minimum": null,
+      "maximum": null,
+      "x-dependencies": {
+        "effect": "enable",
+        "match": "all",
+        "conditions": [
+          {
+            "parameter": "End-Use Option",
+            "operator": "in",
+            "values": [
+              2
+            ]
+          },
+          {
+            "parameter": "Power Plant Type",
+            "operator": "in",
+            "values": [
+              5,
+              10
+            ]
+          },
+          {
+            "parameter": "Use Advanced Absorption Chiller",
+            "operator": "in",
+            "values": [
+              true
+            ]
+          }
+        ],
+        "reason": "Used only by the advanced absorption-chiller model.",
+        "depends_on": [
+          "End-Use Option",
+          "Power Plant Type",
+          "Use Advanced Absorption Chiller"
+        ]
+      },
+      "x-ui": {
+        "tab": "surface-plant",
+        "group": "Advanced chiller model",
+        "order": 820,
+        "dependency": {
+          "effect": "enable",
+          "match": "all",
+          "conditions": [
+            {
+              "parameter": "End-Use Option",
+              "operator": "in",
+              "values": [
+                2
+              ]
+            },
+            {
+              "parameter": "Power Plant Type",
+              "operator": "in",
+              "values": [
+                5,
+                10
+              ]
+            },
+            {
+              "parameter": "Use Advanced Absorption Chiller",
+              "operator": "in",
+              "values": [
+                true
+              ]
+            }
+          ],
+          "reason": "Used only by the advanced absorption-chiller model."
+        }
+      }
+    },
+    "Absorption Chiller Use CoolProp": {
+      "description": "Enable CoolProp for fluid properties used by the Absorption Chiller (best-effort).",
+      "type": "boolean",
+      "units": null,
+      "category": "Surface Plant",
+      "default": true,
+      "minimum": null,
+      "maximum": null,
+      "x-dependencies": {
+        "effect": "enable",
+        "match": "all",
+        "conditions": [
+          {
+            "parameter": "End-Use Option",
+            "operator": "in",
+            "values": [
+              2
+            ]
+          },
+          {
+            "parameter": "Power Plant Type",
+            "operator": "in",
+            "values": [
+              5,
+              10
+            ]
+          },
+          {
+            "parameter": "Use Advanced Absorption Chiller",
+            "operator": "in",
+            "values": [
+              true
+            ]
+          }
+        ],
+        "reason": "Used only by the advanced absorption-chiller model.",
+        "depends_on": [
+          "End-Use Option",
+          "Power Plant Type",
+          "Use Advanced Absorption Chiller"
+        ]
+      },
+      "x-ui": {
+        "tab": "surface-plant",
+        "group": "Advanced chiller model",
+        "order": 830,
+        "dependency": {
+          "effect": "enable",
+          "match": "all",
+          "conditions": [
+            {
+              "parameter": "End-Use Option",
+              "operator": "in",
+              "values": [
+                2
+              ]
+            },
+            {
+              "parameter": "Power Plant Type",
+              "operator": "in",
+              "values": [
+                5,
+                10
+              ]
+            },
+            {
+              "parameter": "Use Advanced Absorption Chiller",
+              "operator": "in",
+              "values": [
+                true
+              ]
+            }
+          ],
+          "reason": "Used only by the advanced absorption-chiller model."
+        }
+      }
+    },
+    "Absorption Chiller Refrigerant Family": {
+      "description": "Refrigerant family for Absorption Chiller (e.g., 'LiBr-water' or 'NH3-water').",
+      "type": "string",
+      "units": null,
+      "category": "Surface Plant",
+      "default": "LiBr-water",
+      "minimum": null,
+      "maximum": null,
+      "x-dependencies": {
+        "effect": "enable",
+        "match": "all",
+        "conditions": [
+          {
+            "parameter": "End-Use Option",
+            "operator": "in",
+            "values": [
+              2
+            ]
+          },
+          {
+            "parameter": "Power Plant Type",
+            "operator": "in",
+            "values": [
+              5,
+              10
+            ]
+          },
+          {
+            "parameter": "Use Advanced Absorption Chiller",
+            "operator": "in",
+            "values": [
+              true
+            ]
+          }
+        ],
+        "reason": "Used only by the advanced absorption-chiller model.",
+        "depends_on": [
+          "End-Use Option",
+          "Power Plant Type",
+          "Use Advanced Absorption Chiller"
+        ]
+      },
+      "x-ui": {
+        "tab": "surface-plant",
+        "group": "Advanced chiller model",
+        "order": 840,
+        "dependency": {
+          "effect": "enable",
+          "match": "all",
+          "conditions": [
+            {
+              "parameter": "End-Use Option",
+              "operator": "in",
+              "values": [
+                2
+              ]
+            },
+            {
+              "parameter": "Power Plant Type",
+              "operator": "in",
+              "values": [
+                5,
+                10
+              ]
+            },
+            {
+              "parameter": "Use Advanced Absorption Chiller",
+              "operator": "in",
+              "values": [
+                true
+              ]
+            }
+          ],
+          "reason": "Used only by the advanced absorption-chiller model."
+        }
+      }
+    },
+    "Absorption Chiller Effect Type": {
+      "description": "Absorption chiller effect type: 'single' | 'double' | 'triple'.",
+      "type": "string",
+      "units": null,
+      "category": "Surface Plant",
+      "default": "single",
+      "minimum": null,
+      "maximum": null,
+      "x-dependencies": {
+        "effect": "enable",
+        "match": "all",
+        "conditions": [
+          {
+            "parameter": "End-Use Option",
+            "operator": "in",
+            "values": [
+              2
+            ]
+          },
+          {
+            "parameter": "Power Plant Type",
+            "operator": "in",
+            "values": [
+              5,
+              10
+            ]
+          },
+          {
+            "parameter": "Use Advanced Absorption Chiller",
+            "operator": "in",
+            "values": [
+              true
+            ]
+          }
+        ],
+        "reason": "Used only by the advanced absorption-chiller model.",
+        "depends_on": [
+          "End-Use Option",
+          "Power Plant Type",
+          "Use Advanced Absorption Chiller"
+        ]
+      },
+      "x-ui": {
+        "tab": "surface-plant",
+        "group": "Advanced chiller model",
+        "order": 850,
+        "dependency": {
+          "effect": "enable",
+          "match": "all",
+          "conditions": [
+            {
+              "parameter": "End-Use Option",
+              "operator": "in",
+              "values": [
+                2
+              ]
+            },
+            {
+              "parameter": "Power Plant Type",
+              "operator": "in",
+              "values": [
+                5,
+                10
+              ]
+            },
+            {
+              "parameter": "Use Advanced Absorption Chiller",
+              "operator": "in",
+              "values": [
+                true
+              ]
+            }
+          ],
+          "reason": "Used only by the advanced absorption-chiller model."
+        }
+      }
+    },
+    "Absorption Chiller Effect Multiplier Override": {
+      "description": "Optional override of the effect multiplier used to scale COPs.",
+      "type": "number",
+      "units": null,
+      "category": "Surface Plant",
+      "default": null,
+      "minimum": -1.8e+30,
+      "maximum": 1.8e+30,
+      "x-dependencies": {
+        "effect": "enable",
+        "match": "all",
+        "conditions": [
+          {
+            "parameter": "End-Use Option",
+            "operator": "in",
+            "values": [
+              2
+            ]
+          },
+          {
+            "parameter": "Power Plant Type",
+            "operator": "in",
+            "values": [
+              5,
+              10
+            ]
+          },
+          {
+            "parameter": "Use Advanced Absorption Chiller",
+            "operator": "in",
+            "values": [
+              true
+            ]
+          }
+        ],
+        "reason": "Used only by the advanced absorption-chiller model.",
+        "depends_on": [
+          "End-Use Option",
+          "Power Plant Type",
+          "Use Advanced Absorption Chiller"
+        ]
+      },
+      "x-ui": {
+        "tab": "surface-plant",
+        "group": "Advanced chiller model",
+        "order": 860,
+        "dependency": {
+          "effect": "enable",
+          "match": "all",
+          "conditions": [
+            {
+              "parameter": "End-Use Option",
+              "operator": "in",
+              "values": [
+                2
+              ]
+            },
+            {
+              "parameter": "Power Plant Type",
+              "operator": "in",
+              "values": [
+                5,
+                10
+              ]
+            },
+            {
+              "parameter": "Use Advanced Absorption Chiller",
+              "operator": "in",
+              "values": [
+                true
+              ]
+            }
+          ],
+          "reason": "Used only by the advanced absorption-chiller model."
+        }
+      }
+    },
+    "Absorption Chiller Min Part Load Ratio": {
+      "description": "Minimum part-load ratio for Absorption Chiller operation.",
+      "type": "number",
+      "units": null,
+      "category": "Surface Plant",
+      "default": 0.2,
+      "minimum": 0.0,
+      "maximum": 1.0,
+      "x-dependencies": {
+        "effect": "enable",
+        "match": "all",
+        "conditions": [
+          {
+            "parameter": "End-Use Option",
+            "operator": "in",
+            "values": [
+              2
+            ]
+          },
+          {
+            "parameter": "Power Plant Type",
+            "operator": "in",
+            "values": [
+              5,
+              10
+            ]
+          },
+          {
+            "parameter": "Use Advanced Absorption Chiller",
+            "operator": "in",
+            "values": [
+              true
+            ]
+          }
+        ],
+        "reason": "Used only by the advanced absorption-chiller model.",
+        "depends_on": [
+          "End-Use Option",
+          "Power Plant Type",
+          "Use Advanced Absorption Chiller"
+        ]
+      },
+      "x-ui": {
+        "tab": "surface-plant",
+        "group": "Chiller part-load and dispatch",
+        "order": 910,
+        "dependency": {
+          "effect": "enable",
+          "match": "all",
+          "conditions": [
+            {
+              "parameter": "End-Use Option",
+              "operator": "in",
+              "values": [
+                2
+              ]
+            },
+            {
+              "parameter": "Power Plant Type",
+              "operator": "in",
+              "values": [
+                5,
+                10
+              ]
+            },
+            {
+              "parameter": "Use Advanced Absorption Chiller",
+              "operator": "in",
+              "values": [
+                true
+              ]
+            }
+          ],
+          "reason": "Used only by the advanced absorption-chiller model."
+        }
+      }
+    },
+    "Absorption Chiller Turndown Ratio": {
+      "description": "Turndown ratio for Absorption Chiller (max/min PLR ratio).",
+      "type": "number",
+      "units": null,
+      "category": "Surface Plant",
+      "default": 3.0,
+      "minimum": 1.0,
+      "maximum": 1.8e+30,
+      "x-dependencies": {
+        "effect": "enable",
+        "match": "all",
+        "conditions": [
+          {
+            "parameter": "End-Use Option",
+            "operator": "in",
+            "values": [
+              2
+            ]
+          },
+          {
+            "parameter": "Power Plant Type",
+            "operator": "in",
+            "values": [
+              5,
+              10
+            ]
+          },
+          {
+            "parameter": "Use Advanced Absorption Chiller",
+            "operator": "in",
+            "values": [
+              true
+            ]
+          }
+        ],
+        "reason": "Used only by the advanced absorption-chiller model.",
+        "depends_on": [
+          "End-Use Option",
+          "Power Plant Type",
+          "Use Advanced Absorption Chiller"
+        ]
+      },
+      "x-ui": {
+        "tab": "surface-plant",
+        "group": "Chiller part-load and dispatch",
+        "order": 920,
+        "dependency": {
+          "effect": "enable",
+          "match": "all",
+          "conditions": [
+            {
+              "parameter": "End-Use Option",
+              "operator": "in",
+              "values": [
+                2
+              ]
+            },
+            {
+              "parameter": "Power Plant Type",
+              "operator": "in",
+              "values": [
+                5,
+                10
+              ]
+            },
+            {
+              "parameter": "Use Advanced Absorption Chiller",
+              "operator": "in",
+              "values": [
+                true
+              ]
+            }
+          ],
+          "reason": "Used only by the advanced absorption-chiller model."
+        }
+      }
+    },
+    "Absorption Chiller Chilled DeltaT": {
+      "description": "Design chilled-water delta-T used to compute chilled mass flow.",
+      "type": "number",
+      "units": null,
+      "category": "Surface Plant",
+      "default": 5.0,
+      "minimum": 0.1,
+      "maximum": 1.8e+30,
+      "x-dependencies": {
+        "effect": "enable",
+        "match": "all",
+        "conditions": [
+          {
+            "parameter": "End-Use Option",
+            "operator": "in",
+            "values": [
+              2
+            ]
+          },
+          {
+            "parameter": "Power Plant Type",
+            "operator": "in",
+            "values": [
+              5,
+              10
+            ]
+          },
+          {
+            "parameter": "Use Advanced Absorption Chiller",
+            "operator": "in",
+            "values": [
+              true
+            ]
+          }
+        ],
+        "reason": "Used only by the advanced absorption-chiller model.",
+        "depends_on": [
+          "End-Use Option",
+          "Power Plant Type",
+          "Use Advanced Absorption Chiller"
+        ]
+      },
+      "x-ui": {
+        "tab": "surface-plant",
+        "group": "Chiller hydraulics",
+        "order": 880,
+        "dependency": {
+          "effect": "enable",
+          "match": "all",
+          "conditions": [
+            {
+              "parameter": "End-Use Option",
+              "operator": "in",
+              "values": [
+                2
+              ]
+            },
+            {
+              "parameter": "Power Plant Type",
+              "operator": "in",
+              "values": [
+                5,
+                10
+              ]
+            },
+            {
+              "parameter": "Use Advanced Absorption Chiller",
+              "operator": "in",
+              "values": [
+                true
+              ]
+            }
+          ],
+          "reason": "Used only by the advanced absorption-chiller model."
+        }
+      }
+    },
+    "Absorption Chiller Pump Head": {
+      "description": "Pump head used for auxiliary pumping power estimates.",
+      "type": "number",
+      "units": null,
+      "category": "Surface Plant",
+      "default": 30.0,
+      "minimum": 0.0,
+      "maximum": 1.8e+30,
+      "x-dependencies": {
+        "effect": "enable",
+        "match": "all",
+        "conditions": [
+          {
+            "parameter": "End-Use Option",
+            "operator": "in",
+            "values": [
+              2
+            ]
+          },
+          {
+            "parameter": "Power Plant Type",
+            "operator": "in",
+            "values": [
+              5,
+              10
+            ]
+          },
+          {
+            "parameter": "Use Advanced Absorption Chiller",
+            "operator": "in",
+            "values": [
+              true
+            ]
+          }
+        ],
+        "reason": "Used only by the advanced absorption-chiller model.",
+        "depends_on": [
+          "End-Use Option",
+          "Power Plant Type",
+          "Use Advanced Absorption Chiller"
+        ]
+      },
+      "x-ui": {
+        "tab": "surface-plant",
+        "group": "Chiller hydraulics",
+        "order": 890,
+        "dependency": {
+          "effect": "enable",
+          "match": "all",
+          "conditions": [
+            {
+              "parameter": "End-Use Option",
+              "operator": "in",
+              "values": [
+                2
+              ]
+            },
+            {
+              "parameter": "Power Plant Type",
+              "operator": "in",
+              "values": [
+                5,
+                10
+              ]
+            },
+            {
+              "parameter": "Use Advanced Absorption Chiller",
+              "operator": "in",
+              "values": [
+                true
+              ]
+            }
+          ],
+          "reason": "Used only by the advanced absorption-chiller model."
+        }
+      }
+    },
+    "Absorption Chiller Pump Efficiency": {
+      "description": "Pump efficiency used for auxiliary power estimates.",
+      "type": "number",
+      "units": null,
+      "category": "Surface Plant",
+      "default": 0.7,
+      "minimum": 0.0,
+      "maximum": 1.0,
+      "x-dependencies": {
+        "effect": "enable",
+        "match": "all",
+        "conditions": [
+          {
+            "parameter": "End-Use Option",
+            "operator": "in",
+            "values": [
+              2
+            ]
+          },
+          {
+            "parameter": "Power Plant Type",
+            "operator": "in",
+            "values": [
+              5,
+              10
+            ]
+          },
+          {
+            "parameter": "Use Advanced Absorption Chiller",
+            "operator": "in",
+            "values": [
+              true
+            ]
+          }
+        ],
+        "reason": "Used only by the advanced absorption-chiller model.",
+        "depends_on": [
+          "End-Use Option",
+          "Power Plant Type",
+          "Use Advanced Absorption Chiller"
+        ]
+      },
+      "x-ui": {
+        "tab": "surface-plant",
+        "group": "Chiller hydraulics",
+        "order": 900,
+        "dependency": {
+          "effect": "enable",
+          "match": "all",
+          "conditions": [
+            {
+              "parameter": "End-Use Option",
+              "operator": "in",
+              "values": [
+                2
+              ]
+            },
+            {
+              "parameter": "Power Plant Type",
+              "operator": "in",
+              "values": [
+                5,
+                10
+              ]
+            },
+            {
+              "parameter": "Use Advanced Absorption Chiller",
+              "operator": "in",
+              "values": [
+                true
+              ]
+            }
+          ],
+          "reason": "Used only by the advanced absorption-chiller model."
+        }
+      }
+    },
+    "Absorption Chiller Catalog Path": {
+      "description": "Path to user-supplied absorption chiller catalog CSV (optional).",
+      "type": "string",
+      "units": null,
+      "category": "Surface Plant",
+      "default": "data/absorption_chiller_catalog_default.csv",
+      "minimum": null,
+      "maximum": null,
+      "x-dependencies": {
+        "effect": "enable",
+        "match": "all",
+        "conditions": [
+          {
+            "parameter": "End-Use Option",
+            "operator": "in",
+            "values": [
+              2
+            ]
+          },
+          {
+            "parameter": "Power Plant Type",
+            "operator": "in",
+            "values": [
+              5,
+              10
+            ]
+          },
+          {
+            "parameter": "Use Advanced Absorption Chiller",
+            "operator": "in",
+            "values": [
+              true
+            ]
+          }
+        ],
+        "reason": "Used only by the advanced absorption-chiller model.",
+        "depends_on": [
+          "End-Use Option",
+          "Power Plant Type",
+          "Use Advanced Absorption Chiller"
+        ]
+      },
+      "x-ui": {
+        "tab": "surface-plant",
+        "group": "Advanced chiller model",
+        "order": 870,
+        "dependency": {
+          "effect": "enable",
+          "match": "all",
+          "conditions": [
+            {
+              "parameter": "End-Use Option",
+              "operator": "in",
+              "values": [
+                2
+              ]
+            },
+            {
+              "parameter": "Power Plant Type",
+              "operator": "in",
+              "values": [
+                5,
+                10
+              ]
+            },
+            {
+              "parameter": "Use Advanced Absorption Chiller",
+              "operator": "in",
+              "values": [
+                true
+              ]
+            }
+          ],
+          "reason": "Used only by the advanced absorption-chiller model."
+        }
+      }
+    },
+    "Absorption Chiller Dispatch Strategy": {
+      "description": "Absorption chiller dispatch strategy: 'min_cost' | 'min_units' | 'follow_heat'.",
+      "type": "string",
+      "units": null,
+      "category": "Surface Plant",
+      "default": "min_cost",
+      "minimum": null,
+      "maximum": null,
+      "x-dependencies": {
+        "effect": "enable",
+        "match": "all",
+        "conditions": [
+          {
+            "parameter": "End-Use Option",
+            "operator": "in",
+            "values": [
+              2
+            ]
+          },
+          {
+            "parameter": "Power Plant Type",
+            "operator": "in",
+            "values": [
+              5,
+              10
+            ]
+          },
+          {
+            "parameter": "Use Advanced Absorption Chiller",
+            "operator": "in",
+            "values": [
+              true
+            ]
+          }
+        ],
+        "reason": "Used only by the advanced absorption-chiller model.",
+        "depends_on": [
+          "End-Use Option",
+          "Power Plant Type",
+          "Use Advanced Absorption Chiller"
+        ]
+      },
+      "x-ui": {
+        "tab": "surface-plant",
+        "group": "Chiller part-load and dispatch",
+        "order": 930,
+        "dependency": {
+          "effect": "enable",
+          "match": "all",
+          "conditions": [
+            {
+              "parameter": "End-Use Option",
+              "operator": "in",
+              "values": [
+                2
+              ]
+            },
+            {
+              "parameter": "Power Plant Type",
+              "operator": "in",
+              "values": [
+                5,
+                10
+              ]
+            },
+            {
+              "parameter": "Use Advanced Absorption Chiller",
+              "operator": "in",
+              "values": [
+                true
+              ]
+            }
+          ],
+          "reason": "Used only by the advanced absorption-chiller model."
+        }
+      }
+    },
+    "Absorption Chiller PLR Segments": {
+      "description": "Number of PLR segments used for piecewise-linear COP approximation in MILP dispatch (default 5)",
+      "type": "integer",
+      "units": null,
+      "category": "Surface Plant",
+      "default": 5,
+      "minimum": 1,
+      "maximum": 20,
+      "x-dependencies": {
+        "effect": "enable",
+        "match": "all",
+        "conditions": [
+          {
+            "parameter": "End-Use Option",
+            "operator": "in",
+            "values": [
+              2
+            ]
+          },
+          {
+            "parameter": "Power Plant Type",
+            "operator": "in",
+            "values": [
+              5,
+              10
+            ]
+          },
+          {
+            "parameter": "Use Advanced Absorption Chiller",
+            "operator": "in",
+            "values": [
+              true
+            ]
+          }
+        ],
+        "reason": "Used only by the advanced absorption-chiller model.",
+        "depends_on": [
+          "End-Use Option",
+          "Power Plant Type",
+          "Use Advanced Absorption Chiller"
+        ]
+      },
+      "x-ui": {
+        "tab": "surface-plant",
+        "group": "Chiller part-load and dispatch",
+        "order": 940,
+        "dependency": {
+          "effect": "enable",
+          "match": "all",
+          "conditions": [
+            {
+              "parameter": "End-Use Option",
+              "operator": "in",
+              "values": [
+                2
+              ]
+            },
+            {
+              "parameter": "Power Plant Type",
+              "operator": "in",
+              "values": [
+                5,
+                10
+              ]
+            },
+            {
+              "parameter": "Use Advanced Absorption Chiller",
+              "operator": "in",
+              "values": [
+                true
+              ]
+            }
+          ],
+          "reason": "Used only by the advanced absorption-chiller model."
+        }
+      }
+    },
+    "Absorption Chiller Use Hourly Temperatures": {
+      "description": "When True, the MILP will evaluate COP segments using the absorption chiller hourly temperature profile parameters.",
+      "type": "boolean",
+      "units": null,
+      "category": "Surface Plant",
+      "default": false,
+      "minimum": null,
+      "maximum": null,
+      "x-dependencies": {
+        "effect": "enable",
+        "match": "all",
+        "conditions": [
+          {
+            "parameter": "End-Use Option",
+            "operator": "in",
+            "values": [
+              2
+            ]
+          },
+          {
+            "parameter": "Power Plant Type",
+            "operator": "in",
+            "values": [
+              5,
+              10
+            ]
+          },
+          {
+            "parameter": "Use Advanced Absorption Chiller",
+            "operator": "in",
+            "values": [
+              true
+            ]
+          }
+        ],
+        "reason": "Used only by the advanced absorption-chiller model.",
+        "depends_on": [
+          "End-Use Option",
+          "Power Plant Type",
+          "Use Advanced Absorption Chiller"
+        ]
+      },
+      "x-ui": {
+        "tab": "surface-plant",
+        "group": "Chiller temperature profiles",
+        "order": 950,
+        "dependency": {
+          "effect": "enable",
+          "match": "all",
+          "conditions": [
+            {
+              "parameter": "End-Use Option",
+              "operator": "in",
+              "values": [
+                2
+              ]
+            },
+            {
+              "parameter": "Power Plant Type",
+              "operator": "in",
+              "values": [
+                5,
+                10
+              ]
+            },
+            {
+              "parameter": "Use Advanced Absorption Chiller",
+              "operator": "in",
+              "values": [
+                true
+              ]
+            }
+          ],
+          "reason": "Used only by the advanced absorption-chiller model."
+        }
+      }
+    },
+    "Absorption Chiller Generator Temperature Profile": {
+      "description": "Hourly absorption chiller generator inlet temperature profile.",
+      "type": "array",
+      "units": "degC",
+      "category": "Surface Plant",
+      "default": [],
+      "minimum": null,
+      "maximum": null,
+      "x-dependencies": {
+        "effect": "enable",
+        "match": "all",
+        "conditions": [
+          {
+            "parameter": "End-Use Option",
+            "operator": "in",
+            "values": [
+              2
+            ]
+          },
+          {
+            "parameter": "Power Plant Type",
+            "operator": "in",
+            "values": [
+              5,
+              10
+            ]
+          },
+          {
+            "parameter": "Use Advanced Absorption Chiller",
+            "operator": "in",
+            "values": [
+              true
+            ]
+          },
+          {
+            "parameter": "Absorption Chiller Use Hourly Temperatures",
+            "operator": "in",
+            "values": [
+              true
+            ]
+          }
+        ],
+        "reason": "Used when the advanced chiller evaluates hourly temperature profiles.",
+        "depends_on": [
+          "End-Use Option",
+          "Power Plant Type",
+          "Use Advanced Absorption Chiller",
+          "Absorption Chiller Use Hourly Temperatures"
+        ]
+      },
+      "x-ui": {
+        "tab": "surface-plant",
+        "group": "Chiller temperature profiles",
+        "order": 960,
+        "dependency": {
+          "effect": "enable",
+          "match": "all",
+          "conditions": [
+            {
+              "parameter": "End-Use Option",
+              "operator": "in",
+              "values": [
+                2
+              ]
+            },
+            {
+              "parameter": "Power Plant Type",
+              "operator": "in",
+              "values": [
+                5,
+                10
+              ]
+            },
+            {
+              "parameter": "Use Advanced Absorption Chiller",
+              "operator": "in",
+              "values": [
+                true
+              ]
+            },
+            {
+              "parameter": "Absorption Chiller Use Hourly Temperatures",
+              "operator": "in",
+              "values": [
+                true
+              ]
+            }
+          ],
+          "reason": "Used when the advanced chiller evaluates hourly temperature profiles."
+        }
+      }
+    },
+    "Absorption Chiller Evaporator Temperature Profile": {
+      "description": "Hourly absorption chiller evaporator or chilled-water supply temperature profile.",
+      "type": "array",
+      "units": "degC",
+      "category": "Surface Plant",
+      "default": [],
+      "minimum": null,
+      "maximum": null,
+      "x-dependencies": {
+        "effect": "enable",
+        "match": "all",
+        "conditions": [
+          {
+            "parameter": "End-Use Option",
+            "operator": "in",
+            "values": [
+              2
+            ]
+          },
+          {
+            "parameter": "Power Plant Type",
+            "operator": "in",
+            "values": [
+              5,
+              10
+            ]
+          },
+          {
+            "parameter": "Use Advanced Absorption Chiller",
+            "operator": "in",
+            "values": [
+              true
+            ]
+          },
+          {
+            "parameter": "Absorption Chiller Use Hourly Temperatures",
+            "operator": "in",
+            "values": [
+              true
+            ]
+          }
+        ],
+        "reason": "Used when the advanced chiller evaluates hourly temperature profiles.",
+        "depends_on": [
+          "End-Use Option",
+          "Power Plant Type",
+          "Use Advanced Absorption Chiller",
+          "Absorption Chiller Use Hourly Temperatures"
+        ]
+      },
+      "x-ui": {
+        "tab": "surface-plant",
+        "group": "Chiller temperature profiles",
+        "order": 970,
+        "dependency": {
+          "effect": "enable",
+          "match": "all",
+          "conditions": [
+            {
+              "parameter": "End-Use Option",
+              "operator": "in",
+              "values": [
+                2
+              ]
+            },
+            {
+              "parameter": "Power Plant Type",
+              "operator": "in",
+              "values": [
+                5,
+                10
+              ]
+            },
+            {
+              "parameter": "Use Advanced Absorption Chiller",
+              "operator": "in",
+              "values": [
+                true
+              ]
+            },
+            {
+              "parameter": "Absorption Chiller Use Hourly Temperatures",
+              "operator": "in",
+              "values": [
+                true
+              ]
+            }
+          ],
+          "reason": "Used when the advanced chiller evaluates hourly temperature profiles."
+        }
+      }
+    },
+    "Absorption Chiller Condenser Temperature Profile": {
+      "description": "Hourly absorption chiller condenser or ambient temperature profile.",
+      "type": "array",
+      "units": "degC",
+      "category": "Surface Plant",
+      "default": [],
+      "minimum": null,
+      "maximum": null,
+      "x-dependencies": {
+        "effect": "enable",
+        "match": "all",
+        "conditions": [
+          {
+            "parameter": "End-Use Option",
+            "operator": "in",
+            "values": [
+              2
+            ]
+          },
+          {
+            "parameter": "Power Plant Type",
+            "operator": "in",
+            "values": [
+              5,
+              10
+            ]
+          },
+          {
+            "parameter": "Use Advanced Absorption Chiller",
+            "operator": "in",
+            "values": [
+              true
+            ]
+          },
+          {
+            "parameter": "Absorption Chiller Use Hourly Temperatures",
+            "operator": "in",
+            "values": [
+              true
+            ]
+          }
+        ],
+        "reason": "Used when the advanced chiller evaluates hourly temperature profiles.",
+        "depends_on": [
+          "End-Use Option",
+          "Power Plant Type",
+          "Use Advanced Absorption Chiller",
+          "Absorption Chiller Use Hourly Temperatures"
+        ]
+      },
+      "x-ui": {
+        "tab": "surface-plant",
+        "group": "Chiller temperature profiles",
+        "order": 980,
+        "dependency": {
+          "effect": "enable",
+          "match": "all",
+          "conditions": [
+            {
+              "parameter": "End-Use Option",
+              "operator": "in",
+              "values": [
+                2
+              ]
+            },
+            {
+              "parameter": "Power Plant Type",
+              "operator": "in",
+              "values": [
+                5,
+                10
+              ]
+            },
+            {
+              "parameter": "Use Advanced Absorption Chiller",
+              "operator": "in",
+              "values": [
+                true
+              ]
+            },
+            {
+              "parameter": "Absorption Chiller Use Hourly Temperatures",
+              "operator": "in",
+              "values": [
+                true
+              ]
+            }
+          ],
+          "reason": "Used when the advanced chiller evaluates hourly temperature profiles."
+        }
+      }
+    },
+    "Heat Allocation to Chiller": {
+      "description": "Percentage of extracted geothermal heat sent to the absorption chiller.",
+      "type": "number",
+      "units": "%",
+      "category": "Surface Plant",
+      "default": 50.0,
+      "minimum": 0.0,
+      "maximum": 100.0,
+      "x-dependencies": {
+        "effect": "enable",
+        "match": "all",
+        "conditions": [
+          {
+            "parameter": "Power Plant Type",
+            "operator": "in",
+            "values": [
+              10
+            ]
+          }
+        ],
+        "reason": "Sets the heat split for a combined heating and cooling plant.",
+        "depends_on": [
+          "Power Plant Type"
+        ]
+      },
+      "x-ui": {
+        "tab": "surface-plant",
+        "group": "Absorption chiller",
+        "order": 805,
+        "dependency": {
+          "effect": "enable",
+          "match": "all",
+          "conditions": [
+            {
+              "parameter": "Power Plant Type",
+              "operator": "in",
+              "values": [
+                10
+              ]
+            }
+          ],
+          "reason": "Sets the heat split for a combined heating and cooling plant."
+        }
+      }
+    },
+    "Dispatch Follow Both Thermal Demands": {
+      "description": "Adjust the geothermal heat split hourly to serve both loads. Dispatch Demand Source has priority.",
+      "type": "boolean",
+      "units": null,
+      "category": "Surface Plant",
+      "default": false,
+      "minimum": null,
+      "maximum": null,
+      "x-dependencies": {
+        "effect": "enable",
+        "match": "all",
+        "conditions": [
+          {
+            "parameter": "Operating Mode",
+            "operator": "in",
+            "values": [
+              2,
+              "Dispatchable"
+            ]
+          },
+          {
+            "parameter": "Power Plant Type",
+            "operator": "in",
+            "values": [
+              10
+            ]
+          }
+        ],
+        "reason": "Hourly allocation is available for combined heating and cooling dispatch.",
+        "depends_on": [
+          "Operating Mode",
+          "Power Plant Type"
+        ]
+      },
+      "x-ui": {
+        "tab": "surface-plant",
+        "group": "Dispatch configuration",
+        "order": 265,
+        "dependency": {
+          "effect": "enable",
+          "match": "all",
+          "conditions": [
+            {
+              "parameter": "Operating Mode",
+              "operator": "in",
+              "values": [
+                2,
+                "Dispatchable"
+              ]
+            },
+            {
+              "parameter": "Power Plant Type",
+              "operator": "in",
+              "values": [
+                10
+              ]
+            }
+          ],
+          "reason": "Hourly allocation is available for combined heating and cooling dispatch."
+        }
+      }
+    },
     "Dead-state Pressure": {
       "description": "",
       "type": "number",
@@ -8191,1446 +9871,6 @@
             }
           ],
           "reason": "Used only by the sCO2 advanced closed-loop electricity calculation."
-        }
-      }
-    },
-    "Absorption Chiller COP": {
-      "description": "Specify the coefficient of performance (COP) of the absorption chiller",
-      "type": "number",
-      "units": "",
-      "category": "Surface Plant",
-      "default": 0.0,
-      "minimum": 0.1,
-      "maximum": 1.5,
-      "x-dependencies": {
-        "effect": "enable",
-        "match": "all",
-        "conditions": [
-          {
-            "parameter": "End-Use Option",
-            "operator": "in",
-            "values": [
-              2
-            ]
-          },
-          {
-            "parameter": "Power Plant Type",
-            "operator": "in",
-            "values": [
-              5
-            ]
-          }
-        ],
-        "reason": "Used only by the absorption-chiller surface plant.",
-        "depends_on": [
-          "End-Use Option",
-          "Power Plant Type"
-        ]
-      },
-      "x-ui": {
-        "tab": "surface-plant",
-        "group": "Absorption chiller",
-        "order": 800,
-        "dependency": {
-          "effect": "enable",
-          "match": "all",
-          "conditions": [
-            {
-              "parameter": "End-Use Option",
-              "operator": "in",
-              "values": [
-                2
-              ]
-            },
-            {
-              "parameter": "Power Plant Type",
-              "operator": "in",
-              "values": [
-                5
-              ]
-            }
-          ],
-          "reason": "Used only by the absorption-chiller surface plant."
-        }
-      }
-    },
-    "Use Advanced Absorption Chiller": {
-      "description": "If True use the advanced AbsorptionChiller subsystem (opt-in).",
-      "type": "boolean",
-      "units": null,
-      "category": "Surface Plant",
-      "default": false,
-      "minimum": null,
-      "maximum": null,
-      "x-dependencies": {
-        "effect": "enable",
-        "match": "all",
-        "conditions": [
-          {
-            "parameter": "End-Use Option",
-            "operator": "in",
-            "values": [
-              2
-            ]
-          },
-          {
-            "parameter": "Power Plant Type",
-            "operator": "in",
-            "values": [
-              5
-            ]
-          }
-        ],
-        "reason": "Used only by the absorption-chiller surface plant.",
-        "depends_on": [
-          "End-Use Option",
-          "Power Plant Type"
-        ]
-      },
-      "x-ui": {
-        "tab": "surface-plant",
-        "group": "Absorption chiller",
-        "order": 3,
-        "dependency": {
-          "effect": "enable",
-          "match": "all",
-          "conditions": [
-            {
-              "parameter": "End-Use Option",
-              "operator": "in",
-              "values": [
-                2
-              ]
-            },
-            {
-              "parameter": "Power Plant Type",
-              "operator": "in",
-              "values": [
-                5
-              ]
-            }
-          ],
-          "reason": "Used only by the absorption-chiller surface plant."
-        }
-      }
-    },
-    "Absorption Chiller Use Pint": {
-      "description": "Enable Pint units handling for the Absorption Chiller (recommended).",
-      "type": "boolean",
-      "units": null,
-      "category": "Surface Plant",
-      "default": true,
-      "minimum": null,
-      "maximum": null,
-      "x-dependencies": {
-        "effect": "enable",
-        "match": "all",
-        "conditions": [
-          {
-            "parameter": "End-Use Option",
-            "operator": "in",
-            "values": [
-              2
-            ]
-          },
-          {
-            "parameter": "Power Plant Type",
-            "operator": "in",
-            "values": [
-              5
-            ]
-          },
-          {
-            "parameter": "Use Advanced Absorption Chiller",
-            "operator": "in",
-            "values": [
-              true
-            ]
-          }
-        ],
-        "reason": "Used only by the advanced absorption-chiller model.",
-        "depends_on": [
-          "End-Use Option",
-          "Power Plant Type",
-          "Use Advanced Absorption Chiller"
-        ]
-      },
-      "x-ui": {
-        "tab": "surface-plant",
-        "group": "Advanced chiller model",
-        "order": 820,
-        "dependency": {
-          "effect": "enable",
-          "match": "all",
-          "conditions": [
-            {
-              "parameter": "End-Use Option",
-              "operator": "in",
-              "values": [
-                2
-              ]
-            },
-            {
-              "parameter": "Power Plant Type",
-              "operator": "in",
-              "values": [
-                5
-              ]
-            },
-            {
-              "parameter": "Use Advanced Absorption Chiller",
-              "operator": "in",
-              "values": [
-                true
-              ]
-            }
-          ],
-          "reason": "Used only by the advanced absorption-chiller model."
-        }
-      }
-    },
-    "Absorption Chiller Use CoolProp": {
-      "description": "Enable CoolProp for fluid properties used by the Absorption Chiller (best-effort).",
-      "type": "boolean",
-      "units": null,
-      "category": "Surface Plant",
-      "default": true,
-      "minimum": null,
-      "maximum": null,
-      "x-dependencies": {
-        "effect": "enable",
-        "match": "all",
-        "conditions": [
-          {
-            "parameter": "End-Use Option",
-            "operator": "in",
-            "values": [
-              2
-            ]
-          },
-          {
-            "parameter": "Power Plant Type",
-            "operator": "in",
-            "values": [
-              5
-            ]
-          },
-          {
-            "parameter": "Use Advanced Absorption Chiller",
-            "operator": "in",
-            "values": [
-              true
-            ]
-          }
-        ],
-        "reason": "Used only by the advanced absorption-chiller model.",
-        "depends_on": [
-          "End-Use Option",
-          "Power Plant Type",
-          "Use Advanced Absorption Chiller"
-        ]
-      },
-      "x-ui": {
-        "tab": "surface-plant",
-        "group": "Advanced chiller model",
-        "order": 830,
-        "dependency": {
-          "effect": "enable",
-          "match": "all",
-          "conditions": [
-            {
-              "parameter": "End-Use Option",
-              "operator": "in",
-              "values": [
-                2
-              ]
-            },
-            {
-              "parameter": "Power Plant Type",
-              "operator": "in",
-              "values": [
-                5
-              ]
-            },
-            {
-              "parameter": "Use Advanced Absorption Chiller",
-              "operator": "in",
-              "values": [
-                true
-              ]
-            }
-          ],
-          "reason": "Used only by the advanced absorption-chiller model."
-        }
-      }
-    },
-    "Absorption Chiller Refrigerant Family": {
-      "description": "Refrigerant family for Absorption Chiller (e.g., 'LiBr-water' or 'NH3-water').",
-      "type": "string",
-      "units": null,
-      "category": "Surface Plant",
-      "default": "LiBr-water",
-      "minimum": null,
-      "maximum": null,
-      "x-dependencies": {
-        "effect": "enable",
-        "match": "all",
-        "conditions": [
-          {
-            "parameter": "End-Use Option",
-            "operator": "in",
-            "values": [
-              2
-            ]
-          },
-          {
-            "parameter": "Power Plant Type",
-            "operator": "in",
-            "values": [
-              5
-            ]
-          },
-          {
-            "parameter": "Use Advanced Absorption Chiller",
-            "operator": "in",
-            "values": [
-              true
-            ]
-          }
-        ],
-        "reason": "Used only by the advanced absorption-chiller model.",
-        "depends_on": [
-          "End-Use Option",
-          "Power Plant Type",
-          "Use Advanced Absorption Chiller"
-        ]
-      },
-      "x-ui": {
-        "tab": "surface-plant",
-        "group": "Advanced chiller model",
-        "order": 840,
-        "dependency": {
-          "effect": "enable",
-          "match": "all",
-          "conditions": [
-            {
-              "parameter": "End-Use Option",
-              "operator": "in",
-              "values": [
-                2
-              ]
-            },
-            {
-              "parameter": "Power Plant Type",
-              "operator": "in",
-              "values": [
-                5
-              ]
-            },
-            {
-              "parameter": "Use Advanced Absorption Chiller",
-              "operator": "in",
-              "values": [
-                true
-              ]
-            }
-          ],
-          "reason": "Used only by the advanced absorption-chiller model."
-        }
-      }
-    },
-    "Absorption Chiller Effect Type": {
-      "description": "Absorption chiller effect type: 'single' | 'double' | 'triple'.",
-      "type": "string",
-      "units": null,
-      "category": "Surface Plant",
-      "default": "single",
-      "minimum": null,
-      "maximum": null,
-      "x-dependencies": {
-        "effect": "enable",
-        "match": "all",
-        "conditions": [
-          {
-            "parameter": "End-Use Option",
-            "operator": "in",
-            "values": [
-              2
-            ]
-          },
-          {
-            "parameter": "Power Plant Type",
-            "operator": "in",
-            "values": [
-              5
-            ]
-          },
-          {
-            "parameter": "Use Advanced Absorption Chiller",
-            "operator": "in",
-            "values": [
-              true
-            ]
-          }
-        ],
-        "reason": "Used only by the advanced absorption-chiller model.",
-        "depends_on": [
-          "End-Use Option",
-          "Power Plant Type",
-          "Use Advanced Absorption Chiller"
-        ]
-      },
-      "x-ui": {
-        "tab": "surface-plant",
-        "group": "Advanced chiller model",
-        "order": 850,
-        "dependency": {
-          "effect": "enable",
-          "match": "all",
-          "conditions": [
-            {
-              "parameter": "End-Use Option",
-              "operator": "in",
-              "values": [
-                2
-              ]
-            },
-            {
-              "parameter": "Power Plant Type",
-              "operator": "in",
-              "values": [
-                5
-              ]
-            },
-            {
-              "parameter": "Use Advanced Absorption Chiller",
-              "operator": "in",
-              "values": [
-                true
-              ]
-            }
-          ],
-          "reason": "Used only by the advanced absorption-chiller model."
-        }
-      }
-    },
-    "Absorption Chiller Effect Multiplier Override": {
-      "description": "Optional override of the effect multiplier used to scale COPs.",
-      "type": "number",
-      "units": null,
-      "category": "Surface Plant",
-      "default": null,
-      "minimum": -1.8e+30,
-      "maximum": 1.8e+30,
-      "x-dependencies": {
-        "effect": "enable",
-        "match": "all",
-        "conditions": [
-          {
-            "parameter": "End-Use Option",
-            "operator": "in",
-            "values": [
-              2
-            ]
-          },
-          {
-            "parameter": "Power Plant Type",
-            "operator": "in",
-            "values": [
-              5
-            ]
-          },
-          {
-            "parameter": "Use Advanced Absorption Chiller",
-            "operator": "in",
-            "values": [
-              true
-            ]
-          }
-        ],
-        "reason": "Used only by the advanced absorption-chiller model.",
-        "depends_on": [
-          "End-Use Option",
-          "Power Plant Type",
-          "Use Advanced Absorption Chiller"
-        ]
-      },
-      "x-ui": {
-        "tab": "surface-plant",
-        "group": "Advanced chiller model",
-        "order": 860,
-        "dependency": {
-          "effect": "enable",
-          "match": "all",
-          "conditions": [
-            {
-              "parameter": "End-Use Option",
-              "operator": "in",
-              "values": [
-                2
-              ]
-            },
-            {
-              "parameter": "Power Plant Type",
-              "operator": "in",
-              "values": [
-                5
-              ]
-            },
-            {
-              "parameter": "Use Advanced Absorption Chiller",
-              "operator": "in",
-              "values": [
-                true
-              ]
-            }
-          ],
-          "reason": "Used only by the advanced absorption-chiller model."
-        }
-      }
-    },
-    "Absorption Chiller Min Part Load Ratio": {
-      "description": "Minimum part-load ratio for Absorption Chiller operation.",
-      "type": "number",
-      "units": null,
-      "category": "Surface Plant",
-      "default": 0.2,
-      "minimum": 0.0,
-      "maximum": 1.0,
-      "x-dependencies": {
-        "effect": "enable",
-        "match": "all",
-        "conditions": [
-          {
-            "parameter": "End-Use Option",
-            "operator": "in",
-            "values": [
-              2
-            ]
-          },
-          {
-            "parameter": "Power Plant Type",
-            "operator": "in",
-            "values": [
-              5
-            ]
-          },
-          {
-            "parameter": "Use Advanced Absorption Chiller",
-            "operator": "in",
-            "values": [
-              true
-            ]
-          }
-        ],
-        "reason": "Used only by the advanced absorption-chiller model.",
-        "depends_on": [
-          "End-Use Option",
-          "Power Plant Type",
-          "Use Advanced Absorption Chiller"
-        ]
-      },
-      "x-ui": {
-        "tab": "surface-plant",
-        "group": "Chiller part-load and dispatch",
-        "order": 910,
-        "dependency": {
-          "effect": "enable",
-          "match": "all",
-          "conditions": [
-            {
-              "parameter": "End-Use Option",
-              "operator": "in",
-              "values": [
-                2
-              ]
-            },
-            {
-              "parameter": "Power Plant Type",
-              "operator": "in",
-              "values": [
-                5
-              ]
-            },
-            {
-              "parameter": "Use Advanced Absorption Chiller",
-              "operator": "in",
-              "values": [
-                true
-              ]
-            }
-          ],
-          "reason": "Used only by the advanced absorption-chiller model."
-        }
-      }
-    },
-    "Absorption Chiller Turndown Ratio": {
-      "description": "Turndown ratio for Absorption Chiller (max/min PLR ratio).",
-      "type": "number",
-      "units": null,
-      "category": "Surface Plant",
-      "default": 3.0,
-      "minimum": 1.0,
-      "maximum": 1.8e+30,
-      "x-dependencies": {
-        "effect": "enable",
-        "match": "all",
-        "conditions": [
-          {
-            "parameter": "End-Use Option",
-            "operator": "in",
-            "values": [
-              2
-            ]
-          },
-          {
-            "parameter": "Power Plant Type",
-            "operator": "in",
-            "values": [
-              5
-            ]
-          },
-          {
-            "parameter": "Use Advanced Absorption Chiller",
-            "operator": "in",
-            "values": [
-              true
-            ]
-          }
-        ],
-        "reason": "Used only by the advanced absorption-chiller model.",
-        "depends_on": [
-          "End-Use Option",
-          "Power Plant Type",
-          "Use Advanced Absorption Chiller"
-        ]
-      },
-      "x-ui": {
-        "tab": "surface-plant",
-        "group": "Chiller part-load and dispatch",
-        "order": 920,
-        "dependency": {
-          "effect": "enable",
-          "match": "all",
-          "conditions": [
-            {
-              "parameter": "End-Use Option",
-              "operator": "in",
-              "values": [
-                2
-              ]
-            },
-            {
-              "parameter": "Power Plant Type",
-              "operator": "in",
-              "values": [
-                5
-              ]
-            },
-            {
-              "parameter": "Use Advanced Absorption Chiller",
-              "operator": "in",
-              "values": [
-                true
-              ]
-            }
-          ],
-          "reason": "Used only by the advanced absorption-chiller model."
-        }
-      }
-    },
-    "Absorption Chiller Chilled DeltaT": {
-      "description": "Design chilled-water delta-T used to compute chilled mass flow.",
-      "type": "number",
-      "units": null,
-      "category": "Surface Plant",
-      "default": 5.0,
-      "minimum": 0.1,
-      "maximum": 1.8e+30,
-      "x-dependencies": {
-        "effect": "enable",
-        "match": "all",
-        "conditions": [
-          {
-            "parameter": "End-Use Option",
-            "operator": "in",
-            "values": [
-              2
-            ]
-          },
-          {
-            "parameter": "Power Plant Type",
-            "operator": "in",
-            "values": [
-              5
-            ]
-          },
-          {
-            "parameter": "Use Advanced Absorption Chiller",
-            "operator": "in",
-            "values": [
-              true
-            ]
-          }
-        ],
-        "reason": "Used only by the advanced absorption-chiller model.",
-        "depends_on": [
-          "End-Use Option",
-          "Power Plant Type",
-          "Use Advanced Absorption Chiller"
-        ]
-      },
-      "x-ui": {
-        "tab": "surface-plant",
-        "group": "Chiller hydraulics",
-        "order": 880,
-        "dependency": {
-          "effect": "enable",
-          "match": "all",
-          "conditions": [
-            {
-              "parameter": "End-Use Option",
-              "operator": "in",
-              "values": [
-                2
-              ]
-            },
-            {
-              "parameter": "Power Plant Type",
-              "operator": "in",
-              "values": [
-                5
-              ]
-            },
-            {
-              "parameter": "Use Advanced Absorption Chiller",
-              "operator": "in",
-              "values": [
-                true
-              ]
-            }
-          ],
-          "reason": "Used only by the advanced absorption-chiller model."
-        }
-      }
-    },
-    "Absorption Chiller Pump Head": {
-      "description": "Pump head used for auxiliary pumping power estimates.",
-      "type": "number",
-      "units": null,
-      "category": "Surface Plant",
-      "default": 30.0,
-      "minimum": 0.0,
-      "maximum": 1.8e+30,
-      "x-dependencies": {
-        "effect": "enable",
-        "match": "all",
-        "conditions": [
-          {
-            "parameter": "End-Use Option",
-            "operator": "in",
-            "values": [
-              2
-            ]
-          },
-          {
-            "parameter": "Power Plant Type",
-            "operator": "in",
-            "values": [
-              5
-            ]
-          },
-          {
-            "parameter": "Use Advanced Absorption Chiller",
-            "operator": "in",
-            "values": [
-              true
-            ]
-          }
-        ],
-        "reason": "Used only by the advanced absorption-chiller model.",
-        "depends_on": [
-          "End-Use Option",
-          "Power Plant Type",
-          "Use Advanced Absorption Chiller"
-        ]
-      },
-      "x-ui": {
-        "tab": "surface-plant",
-        "group": "Chiller hydraulics",
-        "order": 890,
-        "dependency": {
-          "effect": "enable",
-          "match": "all",
-          "conditions": [
-            {
-              "parameter": "End-Use Option",
-              "operator": "in",
-              "values": [
-                2
-              ]
-            },
-            {
-              "parameter": "Power Plant Type",
-              "operator": "in",
-              "values": [
-                5
-              ]
-            },
-            {
-              "parameter": "Use Advanced Absorption Chiller",
-              "operator": "in",
-              "values": [
-                true
-              ]
-            }
-          ],
-          "reason": "Used only by the advanced absorption-chiller model."
-        }
-      }
-    },
-    "Absorption Chiller Pump Efficiency": {
-      "description": "Pump efficiency used for auxiliary power estimates.",
-      "type": "number",
-      "units": null,
-      "category": "Surface Plant",
-      "default": 0.7,
-      "minimum": 0.0,
-      "maximum": 1.0,
-      "x-dependencies": {
-        "effect": "enable",
-        "match": "all",
-        "conditions": [
-          {
-            "parameter": "End-Use Option",
-            "operator": "in",
-            "values": [
-              2
-            ]
-          },
-          {
-            "parameter": "Power Plant Type",
-            "operator": "in",
-            "values": [
-              5
-            ]
-          },
-          {
-            "parameter": "Use Advanced Absorption Chiller",
-            "operator": "in",
-            "values": [
-              true
-            ]
-          }
-        ],
-        "reason": "Used only by the advanced absorption-chiller model.",
-        "depends_on": [
-          "End-Use Option",
-          "Power Plant Type",
-          "Use Advanced Absorption Chiller"
-        ]
-      },
-      "x-ui": {
-        "tab": "surface-plant",
-        "group": "Chiller hydraulics",
-        "order": 900,
-        "dependency": {
-          "effect": "enable",
-          "match": "all",
-          "conditions": [
-            {
-              "parameter": "End-Use Option",
-              "operator": "in",
-              "values": [
-                2
-              ]
-            },
-            {
-              "parameter": "Power Plant Type",
-              "operator": "in",
-              "values": [
-                5
-              ]
-            },
-            {
-              "parameter": "Use Advanced Absorption Chiller",
-              "operator": "in",
-              "values": [
-                true
-              ]
-            }
-          ],
-          "reason": "Used only by the advanced absorption-chiller model."
-        }
-      }
-    },
-    "Absorption Chiller Catalog Path": {
-      "description": "Path to user-supplied absorption chiller catalog CSV (optional).",
-      "type": "string",
-      "units": null,
-      "category": "Surface Plant",
-      "default": "data/absorption_chiller_catalog_default.csv",
-      "minimum": null,
-      "maximum": null,
-      "x-dependencies": {
-        "effect": "enable",
-        "match": "all",
-        "conditions": [
-          {
-            "parameter": "End-Use Option",
-            "operator": "in",
-            "values": [
-              2
-            ]
-          },
-          {
-            "parameter": "Power Plant Type",
-            "operator": "in",
-            "values": [
-              5
-            ]
-          },
-          {
-            "parameter": "Use Advanced Absorption Chiller",
-            "operator": "in",
-            "values": [
-              true
-            ]
-          }
-        ],
-        "reason": "Used only by the advanced absorption-chiller model.",
-        "depends_on": [
-          "End-Use Option",
-          "Power Plant Type",
-          "Use Advanced Absorption Chiller"
-        ]
-      },
-      "x-ui": {
-        "tab": "surface-plant",
-        "group": "Advanced chiller model",
-        "order": 870,
-        "dependency": {
-          "effect": "enable",
-          "match": "all",
-          "conditions": [
-            {
-              "parameter": "End-Use Option",
-              "operator": "in",
-              "values": [
-                2
-              ]
-            },
-            {
-              "parameter": "Power Plant Type",
-              "operator": "in",
-              "values": [
-                5
-              ]
-            },
-            {
-              "parameter": "Use Advanced Absorption Chiller",
-              "operator": "in",
-              "values": [
-                true
-              ]
-            }
-          ],
-          "reason": "Used only by the advanced absorption-chiller model."
-        }
-      }
-    },
-    "Absorption Chiller Dispatch Strategy": {
-      "description": "Absorption chiller dispatch strategy: 'min_cost' | 'min_units' | 'follow_heat'.",
-      "type": "string",
-      "units": null,
-      "category": "Surface Plant",
-      "default": "min_cost",
-      "minimum": null,
-      "maximum": null,
-      "x-dependencies": {
-        "effect": "enable",
-        "match": "all",
-        "conditions": [
-          {
-            "parameter": "End-Use Option",
-            "operator": "in",
-            "values": [
-              2
-            ]
-          },
-          {
-            "parameter": "Power Plant Type",
-            "operator": "in",
-            "values": [
-              5
-            ]
-          },
-          {
-            "parameter": "Use Advanced Absorption Chiller",
-            "operator": "in",
-            "values": [
-              true
-            ]
-          }
-        ],
-        "reason": "Used only by the advanced absorption-chiller model.",
-        "depends_on": [
-          "End-Use Option",
-          "Power Plant Type",
-          "Use Advanced Absorption Chiller"
-        ]
-      },
-      "x-ui": {
-        "tab": "surface-plant",
-        "group": "Chiller part-load and dispatch",
-        "order": 930,
-        "dependency": {
-          "effect": "enable",
-          "match": "all",
-          "conditions": [
-            {
-              "parameter": "End-Use Option",
-              "operator": "in",
-              "values": [
-                2
-              ]
-            },
-            {
-              "parameter": "Power Plant Type",
-              "operator": "in",
-              "values": [
-                5
-              ]
-            },
-            {
-              "parameter": "Use Advanced Absorption Chiller",
-              "operator": "in",
-              "values": [
-                true
-              ]
-            }
-          ],
-          "reason": "Used only by the advanced absorption-chiller model."
-        }
-      }
-    },
-    "Absorption Chiller PLR Segments": {
-      "description": "Number of PLR segments used for piecewise-linear COP approximation in MILP dispatch (default 5)",
-      "type": "integer",
-      "units": null,
-      "category": "Surface Plant",
-      "default": 5,
-      "minimum": 1,
-      "maximum": 20,
-      "x-dependencies": {
-        "effect": "enable",
-        "match": "all",
-        "conditions": [
-          {
-            "parameter": "End-Use Option",
-            "operator": "in",
-            "values": [
-              2
-            ]
-          },
-          {
-            "parameter": "Power Plant Type",
-            "operator": "in",
-            "values": [
-              5
-            ]
-          },
-          {
-            "parameter": "Use Advanced Absorption Chiller",
-            "operator": "in",
-            "values": [
-              true
-            ]
-          }
-        ],
-        "reason": "Used only by the advanced absorption-chiller model.",
-        "depends_on": [
-          "End-Use Option",
-          "Power Plant Type",
-          "Use Advanced Absorption Chiller"
-        ]
-      },
-      "x-ui": {
-        "tab": "surface-plant",
-        "group": "Chiller part-load and dispatch",
-        "order": 940,
-        "dependency": {
-          "effect": "enable",
-          "match": "all",
-          "conditions": [
-            {
-              "parameter": "End-Use Option",
-              "operator": "in",
-              "values": [
-                2
-              ]
-            },
-            {
-              "parameter": "Power Plant Type",
-              "operator": "in",
-              "values": [
-                5
-              ]
-            },
-            {
-              "parameter": "Use Advanced Absorption Chiller",
-              "operator": "in",
-              "values": [
-                true
-              ]
-            }
-          ],
-          "reason": "Used only by the advanced absorption-chiller model."
-        }
-      }
-    },
-    "Absorption Chiller Use Hourly Temperatures": {
-      "description": "When True, the MILP will evaluate COP segments using the absorption chiller hourly temperature profile parameters.",
-      "type": "boolean",
-      "units": null,
-      "category": "Surface Plant",
-      "default": false,
-      "minimum": null,
-      "maximum": null,
-      "x-dependencies": {
-        "effect": "enable",
-        "match": "all",
-        "conditions": [
-          {
-            "parameter": "End-Use Option",
-            "operator": "in",
-            "values": [
-              2
-            ]
-          },
-          {
-            "parameter": "Power Plant Type",
-            "operator": "in",
-            "values": [
-              5
-            ]
-          },
-          {
-            "parameter": "Use Advanced Absorption Chiller",
-            "operator": "in",
-            "values": [
-              true
-            ]
-          }
-        ],
-        "reason": "Used only by the advanced absorption-chiller model.",
-        "depends_on": [
-          "End-Use Option",
-          "Power Plant Type",
-          "Use Advanced Absorption Chiller"
-        ]
-      },
-      "x-ui": {
-        "tab": "surface-plant",
-        "group": "Chiller temperature profiles",
-        "order": 950,
-        "dependency": {
-          "effect": "enable",
-          "match": "all",
-          "conditions": [
-            {
-              "parameter": "End-Use Option",
-              "operator": "in",
-              "values": [
-                2
-              ]
-            },
-            {
-              "parameter": "Power Plant Type",
-              "operator": "in",
-              "values": [
-                5
-              ]
-            },
-            {
-              "parameter": "Use Advanced Absorption Chiller",
-              "operator": "in",
-              "values": [
-                true
-              ]
-            }
-          ],
-          "reason": "Used only by the advanced absorption-chiller model."
-        }
-      }
-    },
-    "Absorption Chiller Generator Temperature Profile": {
-      "description": "Hourly absorption chiller generator inlet temperature profile.",
-      "type": "array",
-      "units": "degC",
-      "category": "Surface Plant",
-      "default": [],
-      "minimum": null,
-      "maximum": null,
-      "x-dependencies": {
-        "effect": "enable",
-        "match": "all",
-        "conditions": [
-          {
-            "parameter": "End-Use Option",
-            "operator": "in",
-            "values": [
-              2
-            ]
-          },
-          {
-            "parameter": "Power Plant Type",
-            "operator": "in",
-            "values": [
-              5
-            ]
-          },
-          {
-            "parameter": "Use Advanced Absorption Chiller",
-            "operator": "in",
-            "values": [
-              true
-            ]
-          },
-          {
-            "parameter": "Absorption Chiller Use Hourly Temperatures",
-            "operator": "in",
-            "values": [
-              true
-            ]
-          }
-        ],
-        "reason": "Used when the advanced chiller evaluates hourly temperature profiles.",
-        "depends_on": [
-          "End-Use Option",
-          "Power Plant Type",
-          "Use Advanced Absorption Chiller",
-          "Absorption Chiller Use Hourly Temperatures"
-        ]
-      },
-      "x-ui": {
-        "tab": "surface-plant",
-        "group": "Chiller temperature profiles",
-        "order": 960,
-        "dependency": {
-          "effect": "enable",
-          "match": "all",
-          "conditions": [
-            {
-              "parameter": "End-Use Option",
-              "operator": "in",
-              "values": [
-                2
-              ]
-            },
-            {
-              "parameter": "Power Plant Type",
-              "operator": "in",
-              "values": [
-                5
-              ]
-            },
-            {
-              "parameter": "Use Advanced Absorption Chiller",
-              "operator": "in",
-              "values": [
-                true
-              ]
-            },
-            {
-              "parameter": "Absorption Chiller Use Hourly Temperatures",
-              "operator": "in",
-              "values": [
-                true
-              ]
-            }
-          ],
-          "reason": "Used when the advanced chiller evaluates hourly temperature profiles."
-        }
-      }
-    },
-    "Absorption Chiller Evaporator Temperature Profile": {
-      "description": "Hourly absorption chiller evaporator or chilled-water supply temperature profile.",
-      "type": "array",
-      "units": "degC",
-      "category": "Surface Plant",
-      "default": [],
-      "minimum": null,
-      "maximum": null,
-      "x-dependencies": {
-        "effect": "enable",
-        "match": "all",
-        "conditions": [
-          {
-            "parameter": "End-Use Option",
-            "operator": "in",
-            "values": [
-              2
-            ]
-          },
-          {
-            "parameter": "Power Plant Type",
-            "operator": "in",
-            "values": [
-              5
-            ]
-          },
-          {
-            "parameter": "Use Advanced Absorption Chiller",
-            "operator": "in",
-            "values": [
-              true
-            ]
-          },
-          {
-            "parameter": "Absorption Chiller Use Hourly Temperatures",
-            "operator": "in",
-            "values": [
-              true
-            ]
-          }
-        ],
-        "reason": "Used when the advanced chiller evaluates hourly temperature profiles.",
-        "depends_on": [
-          "End-Use Option",
-          "Power Plant Type",
-          "Use Advanced Absorption Chiller",
-          "Absorption Chiller Use Hourly Temperatures"
-        ]
-      },
-      "x-ui": {
-        "tab": "surface-plant",
-        "group": "Chiller temperature profiles",
-        "order": 970,
-        "dependency": {
-          "effect": "enable",
-          "match": "all",
-          "conditions": [
-            {
-              "parameter": "End-Use Option",
-              "operator": "in",
-              "values": [
-                2
-              ]
-            },
-            {
-              "parameter": "Power Plant Type",
-              "operator": "in",
-              "values": [
-                5
-              ]
-            },
-            {
-              "parameter": "Use Advanced Absorption Chiller",
-              "operator": "in",
-              "values": [
-                true
-              ]
-            },
-            {
-              "parameter": "Absorption Chiller Use Hourly Temperatures",
-              "operator": "in",
-              "values": [
-                true
-              ]
-            }
-          ],
-          "reason": "Used when the advanced chiller evaluates hourly temperature profiles."
-        }
-      }
-    },
-    "Absorption Chiller Condenser Temperature Profile": {
-      "description": "Hourly absorption chiller condenser or ambient temperature profile.",
-      "type": "array",
-      "units": "degC",
-      "category": "Surface Plant",
-      "default": [],
-      "minimum": null,
-      "maximum": null,
-      "x-dependencies": {
-        "effect": "enable",
-        "match": "all",
-        "conditions": [
-          {
-            "parameter": "End-Use Option",
-            "operator": "in",
-            "values": [
-              2
-            ]
-          },
-          {
-            "parameter": "Power Plant Type",
-            "operator": "in",
-            "values": [
-              5
-            ]
-          },
-          {
-            "parameter": "Use Advanced Absorption Chiller",
-            "operator": "in",
-            "values": [
-              true
-            ]
-          },
-          {
-            "parameter": "Absorption Chiller Use Hourly Temperatures",
-            "operator": "in",
-            "values": [
-              true
-            ]
-          }
-        ],
-        "reason": "Used when the advanced chiller evaluates hourly temperature profiles.",
-        "depends_on": [
-          "End-Use Option",
-          "Power Plant Type",
-          "Use Advanced Absorption Chiller",
-          "Absorption Chiller Use Hourly Temperatures"
-        ]
-      },
-      "x-ui": {
-        "tab": "surface-plant",
-        "group": "Chiller temperature profiles",
-        "order": 980,
-        "dependency": {
-          "effect": "enable",
-          "match": "all",
-          "conditions": [
-            {
-              "parameter": "End-Use Option",
-              "operator": "in",
-              "values": [
-                2
-              ]
-            },
-            {
-              "parameter": "Power Plant Type",
-              "operator": "in",
-              "values": [
-                5
-              ]
-            },
-            {
-              "parameter": "Use Advanced Absorption Chiller",
-              "operator": "in",
-              "values": [
-                true
-              ]
-            },
-            {
-              "parameter": "Absorption Chiller Use Hourly Temperatures",
-              "operator": "in",
-              "values": [
-                true
-              ]
-            }
-          ],
-          "reason": "Used when the advanced chiller evaluates hourly temperature profiles."
         }
       }
     },
@@ -15927,8 +16167,102 @@
         }
       }
     },
+    "Royalty Revenue Basis": {
+      "description": "Energy sales subject to the production royalty, valued at the sale tariff before production tax credits. 1: Electricity; 2: Heat; 3: Cooling; 4: All energy sales",
+      "type": "integer",
+      "units": null,
+      "category": "Economics",
+      "default": 1,
+      "minimum": 1,
+      "maximum": 4,
+      "enum_values": [
+        {
+          "name": "ELECTRICITY",
+          "value": "Electricity",
+          "int_value": 1
+        },
+        {
+          "name": "HEAT",
+          "value": "Heat",
+          "int_value": 2
+        },
+        {
+          "name": "COOLING",
+          "value": "Cooling",
+          "int_value": 3
+        },
+        {
+          "name": "ALL",
+          "value": "All energy sales",
+          "int_value": 4
+        }
+      ],
+      "x-ui": {
+        "tab": "economics",
+        "group": "Royalty revenue basis",
+        "order": 10,
+        "dependency": null
+      }
+    },
+    "District Heating Royalty Basis": {
+      "description": "District heating sales covered when the production royalty includes heat. 1 = Geothermal heat (default). 2 = All customer heat, including auxiliary boiler deliveries.",
+      "type": "integer",
+      "units": null,
+      "category": "Economics",
+      "default": 1,
+      "minimum": 1,
+      "maximum": 2,
+      "enum_values": [
+        {
+          "name": "GEOTHERMAL",
+          "value": "Geothermal heat",
+          "int_value": 1
+        },
+        {
+          "name": "ALL_CUSTOMER_HEAT",
+          "value": "All customer heat",
+          "int_value": 2
+        }
+      ],
+      "x-dependencies": {
+        "effect": "enable",
+        "match": "all",
+        "conditions": [
+          {
+            "parameter": "Power Plant Type",
+            "operator": "in",
+            "values": [
+              7
+            ]
+          }
+        ],
+        "reason": "Selects eligible heat sales for district heating royalties.",
+        "depends_on": [
+          "Power Plant Type"
+        ]
+      },
+      "x-ui": {
+        "tab": "economics",
+        "group": "Royalty revenue basis",
+        "order": 20,
+        "dependency": {
+          "effect": "enable",
+          "match": "all",
+          "conditions": [
+            {
+              "parameter": "Power Plant Type",
+              "operator": "in",
+              "values": [
+                7
+              ]
+            }
+          ],
+          "reason": "Selects eligible heat sales for district heating royalties."
+        }
+      }
+    },
     "Royalty Rate": {
-      "description": "The fraction of the project's gross annual revenue paid to the royalty holder. This is modeled as a variable production-based operating expense, reducing the developer's taxable income. It is calculated in addition to any scheduled Royalty Supplemental Payments. Note: Providing both Royalty Rate and Royalty Rate Schedule is invalid and will result in an error.",
+      "description": "The fraction of eligible gross energy sales paid to the royalty holder. This is modeled as a variable production-based operating expense, reducing the developer's taxable income. It is calculated in addition to any scheduled Royalty Supplemental Payments. Note: Providing both Royalty Rate and Royalty Rate Schedule is invalid and will result in an error.",
       "type": "number",
       "units": "",
       "category": "Economics",
@@ -15940,13 +16274,6 @@
         "match": "all",
         "conditions": [
           {
-            "parameter": "Economic Model",
-            "operator": "in",
-            "values": [
-              5
-            ]
-          },
-          {
             "parameter": "Royalty Rate Schedule",
             "operator": "provided",
             "values": [
@@ -15954,9 +16281,8 @@
             ]
           }
         ],
-        "reason": "Used by SAM when an explicit Royalty Rate Schedule is omitted.",
+        "reason": "Used when an explicit Royalty Rate Schedule is omitted.",
         "depends_on": [
-          "Economic Model",
           "Royalty Rate Schedule"
         ]
       },
@@ -15969,13 +16295,6 @@
           "match": "all",
           "conditions": [
             {
-              "parameter": "Economic Model",
-              "operator": "in",
-              "values": [
-                5
-              ]
-            },
-            {
               "parameter": "Royalty Rate Schedule",
               "operator": "provided",
               "values": [
@@ -15983,7 +16302,7 @@
               ]
             }
           ],
-          "reason": "Used by SAM when an explicit Royalty Rate Schedule is omitted."
+          "reason": "Used when an explicit Royalty Rate Schedule is omitted."
         }
       }
     },
@@ -16000,13 +16319,6 @@
         "match": "all",
         "conditions": [
           {
-            "parameter": "Economic Model",
-            "operator": "in",
-            "values": [
-              5
-            ]
-          },
-          {
             "parameter": "Royalty Rate Schedule",
             "operator": "provided",
             "values": [
@@ -16014,9 +16326,8 @@
             ]
           }
         ],
-        "reason": "Used by SAM when an explicit Royalty Rate Schedule is omitted.",
+        "reason": "Used when an explicit Royalty Rate Schedule is omitted.",
         "depends_on": [
-          "Economic Model",
           "Royalty Rate Schedule"
         ]
       },
@@ -16029,13 +16340,6 @@
           "match": "all",
           "conditions": [
             {
-              "parameter": "Economic Model",
-              "operator": "in",
-              "values": [
-                5
-              ]
-            },
-            {
               "parameter": "Royalty Rate Schedule",
               "operator": "provided",
               "values": [
@@ -16043,7 +16347,7 @@
               ]
             }
           ],
-          "reason": "Used by SAM when an explicit Royalty Rate Schedule is omitted."
+          "reason": "Used when an explicit Royalty Rate Schedule is omitted."
         }
       }
     },
@@ -16060,13 +16364,6 @@
         "match": "all",
         "conditions": [
           {
-            "parameter": "Economic Model",
-            "operator": "in",
-            "values": [
-              5
-            ]
-          },
-          {
             "parameter": "Royalty Rate Schedule",
             "operator": "provided",
             "values": [
@@ -16074,9 +16371,8 @@
             ]
           }
         ],
-        "reason": "Used by SAM when an explicit Royalty Rate Schedule is omitted.",
+        "reason": "Used when an explicit Royalty Rate Schedule is omitted.",
         "depends_on": [
-          "Economic Model",
           "Royalty Rate Schedule"
         ]
       },
@@ -16089,13 +16385,6 @@
           "match": "all",
           "conditions": [
             {
-              "parameter": "Economic Model",
-              "operator": "in",
-              "values": [
-                5
-              ]
-            },
-            {
               "parameter": "Royalty Rate Schedule",
               "operator": "provided",
               "values": [
@@ -16103,7 +16392,7 @@
               ]
             }
           ],
-          "reason": "Used by SAM when an explicit Royalty Rate Schedule is omitted."
+          "reason": "Used when an explicit Royalty Rate Schedule is omitted."
         }
       }
     },
@@ -16120,13 +16409,6 @@
         "match": "all",
         "conditions": [
           {
-            "parameter": "Economic Model",
-            "operator": "in",
-            "values": [
-              5
-            ]
-          },
-          {
             "parameter": "Royalty Rate Schedule",
             "operator": "provided",
             "values": [
@@ -16134,9 +16416,8 @@
             ]
           }
         ],
-        "reason": "Used by SAM when an explicit Royalty Rate Schedule is omitted.",
+        "reason": "Used when an explicit Royalty Rate Schedule is omitted.",
         "depends_on": [
-          "Economic Model",
           "Royalty Rate Schedule"
         ]
       },
@@ -16149,13 +16430,6 @@
           "match": "all",
           "conditions": [
             {
-              "parameter": "Economic Model",
-              "operator": "in",
-              "values": [
-                5
-              ]
-            },
-            {
               "parameter": "Royalty Rate Schedule",
               "operator": "provided",
               "values": [
@@ -16163,7 +16437,7 @@
               ]
             }
           ],
-          "reason": "Used by SAM when an explicit Royalty Rate Schedule is omitted."
+          "reason": "Used when an explicit Royalty Rate Schedule is omitted."
         }
       }
     },
@@ -16175,41 +16449,11 @@
       "default": [],
       "minimum": 0.0,
       "maximum": 1.0,
-      "x-dependencies": {
-        "effect": "enable",
-        "match": "all",
-        "conditions": [
-          {
-            "parameter": "Economic Model",
-            "operator": "in",
-            "values": [
-              5
-            ]
-          }
-        ],
-        "reason": "Supported only by the SAM single-owner PPA model.",
-        "depends_on": [
-          "Economic Model"
-        ]
-      },
       "x-ui": {
         "tab": "economics",
         "group": "SAM financing, construction, and royalties",
         "order": 1340,
-        "dependency": {
-          "effect": "enable",
-          "match": "all",
-          "conditions": [
-            {
-              "parameter": "Economic Model",
-              "operator": "in",
-              "values": [
-                5
-              ]
-            }
-          ],
-          "reason": "Supported only by the SAM single-owner PPA model."
-        }
+        "dependency": null
       }
     },
     "Royalty Supplemental Payments": {
@@ -16220,41 +16464,11 @@
       "default": [],
       "minimum": 0.0,
       "maximum": 100000.0,
-      "x-dependencies": {
-        "effect": "enable",
-        "match": "all",
-        "conditions": [
-          {
-            "parameter": "Economic Model",
-            "operator": "in",
-            "values": [
-              5
-            ]
-          }
-        ],
-        "reason": "Supported only by the SAM single-owner PPA model.",
-        "depends_on": [
-          "Economic Model"
-        ]
-      },
       "x-ui": {
         "tab": "economics",
         "group": "SAM financing, construction, and royalties",
         "order": 1350,
-        "dependency": {
-          "effect": "enable",
-          "match": "all",
-          "conditions": [
-            {
-              "parameter": "Economic Model",
-              "operator": "in",
-              "values": [
-                5
-              ]
-            }
-          ],
-          "reason": "Supported only by the SAM single-owner PPA model."
-        }
+        "dependency": null
       }
     },
     "Royalty Holder Discount Rate": {
@@ -16265,41 +16479,11 @@
       "default": 0.05,
       "minimum": 0.0,
       "maximum": 1.0,
-      "x-dependencies": {
-        "effect": "enable",
-        "match": "all",
-        "conditions": [
-          {
-            "parameter": "Economic Model",
-            "operator": "in",
-            "values": [
-              5
-            ]
-          }
-        ],
-        "reason": "Supported only by the SAM single-owner PPA model.",
-        "depends_on": [
-          "Economic Model"
-        ]
-      },
       "x-ui": {
         "tab": "economics",
         "group": "SAM financing, construction, and royalties",
         "order": 1360,
-        "dependency": {
-          "effect": "enable",
-          "match": "all",
-          "conditions": [
-            {
-              "parameter": "Economic Model",
-              "operator": "in",
-              "values": [
-                5
-              ]
-            }
-          ],
-          "reason": "Supported only by the SAM single-owner PPA model."
-        }
+        "dependency": null
       }
     },
     "Discount Initial Year Cashflow": {
@@ -16656,11 +16840,41 @@
       "default": null,
       "minimum": 1900,
       "maximum": 3000,
+      "x-dependencies": {
+        "effect": "enable",
+        "match": "all",
+        "conditions": [
+          {
+            "parameter": "Economic Model",
+            "operator": "in",
+            "values": [
+              5
+            ]
+          }
+        ],
+        "reason": "Sets the first calendar year in the SAM cash flow profile.",
+        "depends_on": [
+          "Economic Model"
+        ]
+      },
       "x-ui": {
-        "tab": "project",
-        "group": "",
-        "order": 0,
-        "dependency": null
+        "tab": "economics",
+        "group": "Construction schedule",
+        "order": 10,
+        "dependency": {
+          "effect": "enable",
+          "match": "all",
+          "conditions": [
+            {
+              "parameter": "Economic Model",
+              "operator": "in",
+              "values": [
+                5
+              ]
+            }
+          ],
+          "reason": "Sets the first calendar year in the SAM cash flow profile."
+        }
       }
     },
     "Inflated Equity Interest Rate": {
@@ -18711,11 +18925,12 @@
               6,
               7,
               8,
-              9
+              9,
+              10
             ]
           }
         ],
-        "reason": "Used only when saleable heat, rather than cooling, is produced.",
+        "reason": "Used when the plant delivers saleable heat.",
         "depends_on": [
           "End-Use Option",
           "Power Plant Type"
@@ -18753,11 +18968,12 @@
                 6,
                 7,
                 8,
-                9
+                9,
+                10
               ]
             }
           ],
-          "reason": "Used only when saleable heat, rather than cooling, is produced."
+          "reason": "Used when the plant delivers saleable heat."
         }
       }
     },
@@ -18797,11 +19013,12 @@
               6,
               7,
               8,
-              9
+              9,
+              10
             ]
           }
         ],
-        "reason": "Used only when saleable heat, rather than cooling, is produced.",
+        "reason": "Used when the plant delivers saleable heat.",
         "depends_on": [
           "End-Use Option",
           "Power Plant Type"
@@ -18839,11 +19056,12 @@
                 6,
                 7,
                 8,
-                9
+                9,
+                10
               ]
             }
           ],
-          "reason": "Used only when saleable heat, rather than cooling, is produced."
+          "reason": "Used when the plant delivers saleable heat."
         }
       }
     },
@@ -18883,11 +19101,12 @@
               6,
               7,
               8,
-              9
+              9,
+              10
             ]
           }
         ],
-        "reason": "Used only when saleable heat, rather than cooling, is produced.",
+        "reason": "Used when the plant delivers saleable heat.",
         "depends_on": [
           "End-Use Option",
           "Power Plant Type"
@@ -18925,11 +19144,12 @@
                 6,
                 7,
                 8,
-                9
+                9,
+                10
               ]
             }
           ],
-          "reason": "Used only when saleable heat, rather than cooling, is produced."
+          "reason": "Used when the plant delivers saleable heat."
         }
       }
     },
@@ -18969,11 +19189,12 @@
               6,
               7,
               8,
-              9
+              9,
+              10
             ]
           }
         ],
-        "reason": "Used only when saleable heat, rather than cooling, is produced.",
+        "reason": "Used when the plant delivers saleable heat.",
         "depends_on": [
           "End-Use Option",
           "Power Plant Type"
@@ -19011,11 +19232,12 @@
                 6,
                 7,
                 8,
-                9
+                9,
+                10
               ]
             }
           ],
-          "reason": "Used only when saleable heat, rather than cooling, is produced."
+          "reason": "Used when the plant delivers saleable heat."
         }
       }
     },
@@ -19270,11 +19492,12 @@
             "parameter": "Power Plant Type",
             "operator": "in",
             "values": [
-              5
+              5,
+              10
             ]
           }
         ],
-        "reason": "Used only when cooling is produced.",
+        "reason": "Used when the plant delivers cooling.",
         "depends_on": [
           "End-Use Option",
           "Power Plant Type"
@@ -19299,11 +19522,12 @@
               "parameter": "Power Plant Type",
               "operator": "in",
               "values": [
-                5
+                5,
+                10
               ]
             }
           ],
-          "reason": "Used only when cooling is produced."
+          "reason": "Used when the plant delivers cooling."
         }
       }
     },
@@ -19330,11 +19554,12 @@
             "parameter": "Power Plant Type",
             "operator": "in",
             "values": [
-              5
+              5,
+              10
             ]
           }
         ],
-        "reason": "Used only when cooling is produced.",
+        "reason": "Used when the plant delivers cooling.",
         "depends_on": [
           "End-Use Option",
           "Power Plant Type"
@@ -19359,11 +19584,12 @@
               "parameter": "Power Plant Type",
               "operator": "in",
               "values": [
-                5
+                5,
+                10
               ]
             }
           ],
-          "reason": "Used only when cooling is produced."
+          "reason": "Used when the plant delivers cooling."
         }
       }
     },
@@ -19390,11 +19616,12 @@
             "parameter": "Power Plant Type",
             "operator": "in",
             "values": [
-              5
+              5,
+              10
             ]
           }
         ],
-        "reason": "Used only when cooling is produced.",
+        "reason": "Used when the plant delivers cooling.",
         "depends_on": [
           "End-Use Option",
           "Power Plant Type"
@@ -19419,11 +19646,12 @@
               "parameter": "Power Plant Type",
               "operator": "in",
               "values": [
-                5
+                5,
+                10
               ]
             }
           ],
-          "reason": "Used only when cooling is produced."
+          "reason": "Used when the plant delivers cooling."
         }
       }
     },
@@ -19450,11 +19678,12 @@
             "parameter": "Power Plant Type",
             "operator": "in",
             "values": [
-              5
+              5,
+              10
             ]
           }
         ],
-        "reason": "Used only when cooling is produced.",
+        "reason": "Used when the plant delivers cooling.",
         "depends_on": [
           "End-Use Option",
           "Power Plant Type"
@@ -19479,11 +19708,12 @@
               "parameter": "Power Plant Type",
               "operator": "in",
               "values": [
-                5
+                5,
+                10
               ]
             }
           ],
-          "reason": "Used only when cooling is produced."
+          "reason": "Used when the plant delivers cooling."
         }
       }
     },
@@ -20049,11 +20279,12 @@
               6,
               7,
               8,
-              9
+              9,
+              10
             ]
           }
         ],
-        "reason": "Used only when saleable heat, rather than cooling, is produced.",
+        "reason": "Used when the plant delivers saleable heat.",
         "depends_on": [
           "End-Use Option",
           "Power Plant Type"
@@ -20091,11 +20322,12 @@
                 6,
                 7,
                 8,
-                9
+                9,
+                10
               ]
             }
           ],
-          "reason": "Used only when saleable heat, rather than cooling, is produced."
+          "reason": "Used when the plant delivers saleable heat."
         }
       }
     },
@@ -20122,11 +20354,12 @@
             "parameter": "Power Plant Type",
             "operator": "in",
             "values": [
-              5
+              5,
+              10
             ]
           }
         ],
-        "reason": "Used only when cooling is produced.",
+        "reason": "Used when the plant delivers cooling.",
         "depends_on": [
           "End-Use Option",
           "Power Plant Type"
@@ -20151,11 +20384,12 @@
               "parameter": "Power Plant Type",
               "operator": "in",
               "values": [
-                5
+                5,
+                10
               ]
             }
           ],
-          "reason": "Used only when cooling is produced."
+          "reason": "Used when the plant delivers cooling."
         }
       }
     },
@@ -20556,6 +20790,51 @@
             }
           ],
           "reason": "Used only by the CLGS direct-use heat calculation, but not by SBT."
+        }
+      }
+    },
+    "Storage Charging Heat Price": {
+      "description": "Purchase price per kWh of heat injected into SUTRA storage. Defaults to free charging heat.",
+      "type": "number",
+      "units": "USD/kWh",
+      "category": "Economics",
+      "default": 0.0,
+      "minimum": 0.0,
+      "maximum": 1.8e+30,
+      "x-dependencies": {
+        "effect": "enable",
+        "match": "all",
+        "conditions": [
+          {
+            "parameter": "Reservoir Model",
+            "operator": "in",
+            "values": [
+              7
+            ]
+          }
+        ],
+        "reason": "Prices heat injected into SUTRA storage.",
+        "depends_on": [
+          "Reservoir Model"
+        ]
+      },
+      "x-ui": {
+        "tab": "economics",
+        "group": "Storage charging costs",
+        "order": 10,
+        "dependency": {
+          "effect": "enable",
+          "match": "all",
+          "conditions": [
+            {
+              "parameter": "Reservoir Model",
+              "operator": "in",
+              "values": [
+                7
+              ]
+            }
+          ],
+          "reason": "Prices heat injected into SUTRA storage."
         }
       }
     },

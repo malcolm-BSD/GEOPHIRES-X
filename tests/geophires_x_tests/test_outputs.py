@@ -701,9 +701,11 @@ class OutputsTestCase(BaseTestCase):
         self.assertGreater(dispatch_results["Peak hourly demand"]["value"], 0.0)
         annual_cooling = model.surfaceplant.cooling_kWh_Produced.value
         report_end_index = model.surfaceplant.dispatch_analysis_end_year.value
-        self.assertTrue(all(value > 0.0 for value in annual_cooling[:report_end_index]))
-        self.assertTrue(all(value == 0.0 for value in annual_cooling[report_end_index:]))
-        self.assertTrue(all(value > 0.0 for value in annual_cooling[analysis_start_index:analysis_end_index]))
+        self.assertEqual(model.surfaceplant.plant_lifetime.value, len(annual_cooling))
+        self.assertTrue(all(value > 0.0 for value in annual_cooling))
+        self.assertEqual(
+            (analysis_end_index - analysis_start_index) * 8760, len(model.dispatch_results.hourly_cooling_output)
+        )
         reported_temperatures = model.wellbores.ProducedTemperature.value[: report_end_index * 8760]
         self.assertGreater(max(reported_temperatures), min(reported_temperatures))
         first_report_year_temperatures = reported_temperatures[:8760]

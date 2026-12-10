@@ -70,6 +70,8 @@ def dispatch_profile_columns(dispatch_results: Any) -> list[str]:
     else:
         demand_column = "Thermal Demand (MW)"
         output_column = "Geothermal Thermal Output (MW)"
+    if dispatch_results.hourly_allocation_mw and dispatch_results.summary_metrics.get("tess_enabled"):
+        output_column = "Plant Cooling Output (MW)" if demand_type == "cooling" else "Plant Heat Output (MW)"
     return [
         "Year",
         "Hour of Year",
@@ -83,6 +85,8 @@ def dispatch_profile_columns(dispatch_results: Any) -> list[str]:
         "Flow Rate (kg/s)",
         "Runtime Fraction",
         "Pumping Power (MW)",
+        *(f"{product.capitalize()} Delivered (MW)" for product in dispatch_results.hourly_product_sales_mw),
+        *dispatch_results.hourly_allocation_mw,
         *dispatch_profile_tess_columns(dispatch_results),
     ]
 
@@ -112,6 +116,8 @@ def dispatch_profile_row(dispatch_results: Any, timestep_index: int) -> list[int
         float(dispatch_results.hourly_flow[timestep_index]),
         float(dispatch_results.hourly_runtime_fraction[timestep_index]),
         float(dispatch_results.hourly_pumping_power[timestep_index]),
+        *(float(series[timestep_index]) for series in dispatch_results.hourly_product_sales_mw.values()),
+        *(float(series[timestep_index]) for series in dispatch_results.hourly_allocation_mw.values()),
         *dispatch_profile_tess_row(dispatch_results, timestep_index),
     ]
 

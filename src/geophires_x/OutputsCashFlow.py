@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 import pandas as pd
 
+from geophires_x.OptionList import EconomicModel, PlantType
 from geophires_x.EconomicsSam import get_sam_cash_flow_profile_tabulated_output
 
 if TYPE_CHECKING:
@@ -45,7 +46,10 @@ def _carbon_revenue_outputs(model: Model):
 
 def _dispatch_report_year_count(model: Model, default: int | None = None) -> int | None:
     dispatch_results = getattr(model, "dispatch_results", None)
-    if dispatch_results is None:
+    # Financial reports for royalty contracts and two-product projects include
+    # construction payments and all operating years, independent of the hourly window.
+    if (dispatch_results is None or model.economics.has_royalties
+            or model.surfaceplant.plant_type.value == PlantType.HEATING_AND_COOLING):
         return default
 
     analysis_end_year = int(
@@ -69,12 +73,22 @@ def _filter_dispatch_cashflow_rows(table: pd.DataFrame, model: Model) -> pd.Data
     return filtered_table
 
 
+def _annual_operating_costs(model, cost):
+    econ = model.economics
+    construction = model.surfaceplant.construction_years.value
+    costs = np.full(construction + model.surfaceplant.plant_lifetime.value, float(cost.value))
+    costs[:construction] = 0
+    if econ.has_royalties and econ.econmodel.value != EconomicModel.SAM_SINGLE_OWNER_PPA:
+        costs[construction:] += (econ.annual_royalty_cost.quantity().to(cost.CurrentUnits).magnitude[construction:]
+                                 - econ.royalties_average_annual_cost.quantity().to(cost.CurrentUnits).magnitude)
+    costs[construction:] += econ.annual_variable_energy_cost(model, cost.CurrentUnits.value)
+    return costs
+
+
 def revenue_and_cashflow_profile_table(model: Model) -> pd.DataFrame:
     econ = model.economics
     carbon_price, carbon_revenue, cumulative_carbon_revenue = _carbon_revenue_outputs(model)
-    coam = np.zeros(model.surfaceplant.construction_years.value + model.surfaceplant.plant_lifetime.value)
-    for ii in range(model.surfaceplant.construction_years.value, model.surfaceplant.plant_lifetime.value + 1):
-        coam[ii] = econ.Coam.value
+    coam = _annual_operating_costs(model, econ.Coam)
 
     cashflow = pd.DataFrame()
     cashflow[f"Year|:3.0f"] = [
@@ -190,12 +204,9 @@ def write_revenue_and_cashflow_profile_output(model: Model, f: TextIOWrapper) ->
         construction_years = model.surfaceplant.construction_years.value
         cashflow_indices = range(construction_years, construction_years + dispatch_report_year_count)
 
-    # running years...
+    costs = _annual_operating_costs(model, o(econ.Coam))
     for ii in cashflow_indices:
-        if ii < model.surfaceplant.construction_years.value:
-            opex = 0.0  # zero out the OPEX during construction years
-        else:
-            opex = o(econ.Coam).value
+        opex = costs[ii]
         display_year = (
             ii
             if dispatch_report_year_count is None

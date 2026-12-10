@@ -107,6 +107,15 @@ def main(enable_geophires_logging_config=True):
     if dispatch_profile is not None:
         json_merged["Dispatch Profile"] = dispatch_profile
 
+    # Extensions inherit the main economics outputs. Keep the project royalty ledger
+    # when merging their separate results into the flat CLI JSON report.
+    if (
+        model.economics.DoAddOnCalculations.value or model.economics.DoSDACGTCalculations.value
+    ) and model.economics.has_royalties:
+        project_results = json.loads(json_economics)
+        for output in model.economics.royalty_outputs:
+            json_merged[output.Name] = project_results[output.Name]
+
     json_outputfile = outputfile.with_suffix('.json')
     with open(json_outputfile, 'w', encoding='UTF-8') as f:
         f.write(json.dumps(json_merged))

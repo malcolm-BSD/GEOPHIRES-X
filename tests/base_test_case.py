@@ -125,7 +125,6 @@ class BaseTestCase(unittest.TestCase):
             Reservoir.Calculate,
             CylindricalReservoir.Calculate,
             SBTReservoir.Calculate_Coaxial,
-            SBTReservoir.Calculate_Uloop,
         ):
             calculation.cache_clear()
         data._cache.clear()

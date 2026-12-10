@@ -92,7 +92,7 @@ class GeophiresXSchemaGeneratorTestCase(BaseTestCase):
             for name, definition in request_schema["properties"].items()
             if "x-dependencies" in definition
         }
-        self.assertEqual(321, len(source_dependencies))
+        self.assertEqual(325, len(source_dependencies))
         self.assertEqual(set(source_dependencies), set(schema_dependencies))
         for name, source_dependency in source_dependencies.items():
             with self.subTest(parameter=name):
@@ -586,7 +586,11 @@ class GeophiresXSchemaGeneratorTestCase(BaseTestCase):
         expected_group_members = {
             "Plant configuration": ["Power Plant Type"],
             "Thermal energy storage": ["TESS Enabled"],
-            "Absorption chiller": ["Use Advanced Absorption Chiller", "Absorption Chiller COP"],
+            "Absorption chiller": [
+                "Use Advanced Absorption Chiller",
+                "Absorption Chiller COP",
+                "Heat Allocation to Chiller",
+            ],
             "Injection conditions": ["Injection Temperature Model", "Injection Temperature"],
             "Common plant operation": [
                 "Circulation Pump Efficiency",
@@ -602,6 +606,7 @@ class GeophiresXSchemaGeneratorTestCase(BaseTestCase):
             "Project delivery": ["Construction Years"],
             "District heating demand": ["District Heating Demand Option"],
             "Dispatch configuration": [
+                "Dispatch Follow Both Thermal Demands",
                 "Dispatch Demand Source",
                 "Dispatch Flow Strategy",
                 "Maximum Dispatch Flow Fraction",
@@ -704,7 +709,7 @@ class GeophiresXSchemaGeneratorTestCase(BaseTestCase):
             for name, parameter in input_parameters.items()
             if parameter["UI"]["tab"] == "SurfacePlant"
         }
-        self.assertEqual(87, len(surface_parameters))
+        self.assertEqual(89, len(surface_parameters))
         self.assertEqual(
             set(surface_parameters),
             {name for names in expected_group_members.values() for name in names},
@@ -720,7 +725,7 @@ class GeophiresXSchemaGeneratorTestCase(BaseTestCase):
 
         chiller_conditions = [
             {"parameter": "End-Use Option", "operator": "in", "values": [2]},
-            {"parameter": "Power Plant Type", "operator": "in", "values": [5]},
+            {"parameter": "Power Plant Type", "operator": "in", "values": [5, 10]},
         ]
         self.assertEqual(
             chiller_conditions,
@@ -786,6 +791,7 @@ class GeophiresXSchemaGeneratorTestCase(BaseTestCase):
         input_parameters = self.input_parameters
 
         expected_group_members = {
+            "SBT hydraulics": ["SBT Surface Charge Pressure", "SBT Surface Equipment Pressure Drop"],
             "Well bore control": [
                 "Well Geometry Configuration",
                 "Heat Transfer Fluid",
@@ -838,7 +844,7 @@ class GeophiresXSchemaGeneratorTestCase(BaseTestCase):
             for name, parameter in input_parameters.items()
             if parameter["UI"]["tab"] == "WellBores"
         }
-        self.assertEqual(37, len(wellbore_parameters))
+        self.assertEqual(39, len(wellbore_parameters))
         self.assertEqual(
             set(wellbore_parameters),
             {name for names in expected_group_members.values() for name in names},
@@ -1155,7 +1161,7 @@ class GeophiresXSchemaGeneratorTestCase(BaseTestCase):
         request_schema = self.request_schema
         properties = request_schema["properties"]
 
-        self.assertEqual(375, len(properties))
+        self.assertEqual(383, len(properties))
         self.assertTrue(all("x-ui" in definition for definition in properties.values()))
         self.assertTrue(all("UI" in definition for definition in input_parameters.values()))
         normalized_tabs = {

@@ -8,8 +8,9 @@ from typing import TYPE_CHECKING, Any, Optional
 
 import numpy as np
 
+from geophires_x.CombinedThermalDispatch import CombinedThermalDispatch
 from geophires_x.GeoPHIRESUtils import quantity
-from geophires_x.OptionList import Configuration, DispatchDemandSource, DispatchFlowStrategy, EndUseOptions, OperatingMode
+from geophires_x.OptionList import Configuration, DispatchDemandSource, DispatchFlowStrategy, EconomicModel, EndUseOptions, OperatingMode
 from geophires_x.OptionList import PlantType
 from geophires_x.OptionList import TESSChargeControlStrategy, TESSPressureMode
 from geophires_x.ThermalStorage import ThermalStorageModel
@@ -112,23 +113,21 @@ class DemandProfile:
     time_step_hours: float = 1.0
     demand_type: str = "thermal"
 
+    def for_lifetime(self, years: int) -> np.ndarray:
+        """Repeat the supplied hourly cycle and trim its last repetition to the project end."""
+        return np.resize(self.series, years * 8760)
+
 
 def _series_to_mw(series: np.ndarray, units: Any, time_step_hours: float) -> np.ndarray:
     units_value = _enum_value_or_str(units)
 
     if units in [PowerUnit.W, PowerUnit.KW, PowerUnit.MW, PowerUnit.GW] or units_value in [it.value for it in PowerUnit]:
-        converted = np.array([
-            quantity(value, units_value).to("MW").magnitude for value in series
-        ], dtype=float)
-        return converted
+        return series * quantity(1.0, units_value).to("MW").magnitude
 
     if units in [EnergyUnit.WH, EnergyUnit.KWH, EnergyUnit.MWH, EnergyUnit.GWH, EnergyUnit.MMBTU] or units_value in [
         it.value for it in EnergyUnit
     ]:
-        converted_energy_mwh = np.array([
-            quantity(value, units_value).to("MWh").magnitude for value in series
-        ], dtype=float)
-        return converted_energy_mwh / time_step_hours
+        return series * (quantity(1.0, units_value).to("MWh").magnitude / time_step_hours)
 
     raise ValueError(f"Unsupported dispatch demand units `{units_value}`. Expected hourly energy or thermal power units.")
 
@@ -137,9 +136,10 @@ class DemandProfileFactory:
     """Build dispatch demand profiles from model input parameters."""
 
     @staticmethod
-    def from_model(model: "Model") -> DemandProfile:
+    def from_model(model: "Model", source: DispatchDemandSource | None = None) -> DemandProfile:
         """Return the hourly dispatch demand profile requested by the model."""
-        source = model.surfaceplant.dispatch_demand_source.value
+        if source is None:
+            source = model.surfaceplant.dispatch_demand_source.value
         if not isinstance(source, DispatchDemandSource):
             source = DispatchDemandSource.from_input_string(source)
         if source == DispatchDemandSource.ANNUAL_HEAT_DEMAND:
@@ -164,10 +164,8 @@ class DemandProfileFactory:
             )
 
         series = _as_float_series(raw_series)
-        if len(series) != 8760:
-            raise ValueError(
-                f"Dispatchable mode requires an hourly one-year demand profile with 8760 timesteps; received {len(series)}."
-            )
+        if not np.all(np.isfinite(series)) or np.any(series < 0):
+            raise ValueError(f"{parameter_name} must contain finite, non-negative demands.")
 
         units = getattr(parameter, "CurrentYUnits", EnergyUnit.KWH)
         series_mw = _series_to_mw(series, units, time_step_hours=1.0)
@@ -430,6 +428,11 @@ def _dispatch_output_state(
             useful_heat_mw = (
                 extracted_heat_mw * heat_pump_cop / (heat_pump_cop - 1.0) * model.surfaceplant.enduse_efficiency_factor.value
             )
+        elif plant_type == PlantType.HEATING_AND_COOLING:
+            direct_heat, chiller_heat = model.surfaceplant.split_extracted_heat(extracted_heat_mw)
+            efficiency = model.surfaceplant.enduse_efficiency_factor.value
+            useful_heat_mw = direct_heat * efficiency
+            cooling_produced_mw = chiller_heat * efficiency * model.surfaceplant.absorption_chiller_cop.value
         elif plant_type == PlantType.ABSORPTION_CHILLER:
             useful_heat_mw = extracted_heat_mw
             advanced_enabled = False
@@ -541,7 +544,9 @@ class DispatchResults:
     hourly_reinjection_temperature: np.ndarray = field(default_factory=lambda: np.array([], dtype=float))
     hourly_availability: np.ndarray = field(default_factory=lambda: np.array([], dtype=float))
     hourly_first_law_efficiency: np.ndarray = field(default_factory=lambda: np.array([], dtype=float))
-    annual_aggregates: dict[str, float] = field(default_factory=dict)
+    hourly_allocation_mw: dict[str, np.ndarray] = field(default_factory=dict)
+    hourly_product_sales_mw: dict[str, np.ndarray] = field(default_factory=dict)
+    annual_aggregates: dict[str, list] = field(default_factory=dict)
     summary_metrics: dict[str, float] = field(default_factory=dict)
     hourly_thermal_demand: np.ndarray = field(default_factory=lambda: np.array([], dtype=float))
     hourly_tess_temperature: np.ndarray = field(default_factory=lambda: np.array([], dtype=float))
@@ -862,6 +867,7 @@ class CylindricalDispatchPlantAdapter(DispatchPlantAdapter):
             return DispatchTimestepResult(
                 produced_temperature=self._current_reservoir_temperature(),
                 ambient_temperature=dispatch_ambient_temperature(self._model, timestep_index),
+                unmet_demand=dispatch_command.target_demand_mw,
                 runtime_fraction=0.0,
             )
 
@@ -871,7 +877,7 @@ class CylindricalDispatchPlantAdapter(DispatchPlantAdapter):
             timestep_index,
         )
         potential_output_mw = thermal_state["dispatch_output_mw"] * dispatch_command.runtime_fraction
-        served_demand_mw = min(dispatch_command.target_demand_mw, potential_output_mw)
+        served_demand_mw = min(dispatch_command.target_demand_mw, max(potential_output_mw, 0.0))
         unmet_demand_mw = max(dispatch_command.target_demand_mw - served_demand_mw, 0.0)
 
         extracted_energy_kwh = thermal_state["extracted_heat_mw"] * dispatch_command.runtime_fraction * 1000.0
@@ -1066,6 +1072,7 @@ class AnalyticalReservoirDispatchPlantAdapter(DispatchPlantAdapter):
             return DispatchTimestepResult(
                 produced_temperature=self._baseline_produced_temperature[self._baseline_index_for_depletion()],
                 ambient_temperature=dispatch_ambient_temperature(self._model, timestep_index),
+                unmet_demand=dispatch_command.target_demand_mw,
                 runtime_fraction=0.0,
             )
 
@@ -1075,7 +1082,7 @@ class AnalyticalReservoirDispatchPlantAdapter(DispatchPlantAdapter):
             timestep_index,
         )
         potential_output_mw = thermal_state["dispatch_output_mw"] * dispatch_command.runtime_fraction
-        served_demand_mw = min(dispatch_command.target_demand_mw, potential_output_mw)
+        served_demand_mw = min(dispatch_command.target_demand_mw, max(potential_output_mw, 0.0))
         unmet_demand_mw = max(dispatch_command.target_demand_mw - served_demand_mw, 0.0)
         extracted_energy_kwh = thermal_state["extracted_heat_mw"] * dispatch_command.runtime_fraction * 1000.0
         self._cumulative_extracted_kwh += extracted_energy_kwh
@@ -1185,7 +1192,7 @@ class OperatingModeStrategy(ABC):
     """Interface for model operating mode strategies."""
 
     @abstractmethod
-    def run(self, model: "Model") -> None:
+    def run(self, model: "Model", *, calculate_reservoir=None) -> None:
         """Run the model using the selected operating mode strategy."""
         raise NotImplementedError
 
@@ -1193,14 +1200,14 @@ class OperatingModeStrategy(ABC):
 class BaseloadOperatingModeStrategy(OperatingModeStrategy):
     """Baseload operating mode strategy."""
 
-    def run(self, model: "Model") -> None:
+    def run(self, model: "Model", *, calculate_reservoir=None) -> None:
         """Run the standard baseload calculation sequence."""
-        model.reserv.Calculate(model)
+        (calculate_reservoir or model.reserv.Calculate)(model)
         model.wellbores.Calculate(model)
         model.surfaceplant.Calculate(model)
 
         if model.surfaceplant.plant_type.value == PlantType.DISTRICT_HEATING:
-            model.reserv.Calculate(model)
+            (calculate_reservoir or model.reserv.Calculate)(model)
             model.wellbores.Calculate(model)
             model.surfaceplant.Calculate(model)
 
@@ -1214,7 +1221,7 @@ class DispatchableOperatingModeStrategy(OperatingModeStrategy):
         """Initialize the dispatchable strategy with a dispatch control policy."""
         self._dispatch_strategy = dispatch_strategy or DemandFollowingDispatchStrategy()
 
-    def run(self, model: "Model") -> None:
+    def run(self, model: "Model", *, calculate_reservoir=None) -> None:
         """Run dispatchable simulation and economics calculations."""
         flow_strategy = model.surfaceplant.dispatch_flow_strategy.value
         if not isinstance(flow_strategy, DispatchFlowStrategy):
@@ -1230,8 +1237,11 @@ class DispatchableOperatingModeStrategy(OperatingModeStrategy):
         plant_lifetime_years = model.surfaceplant.plant_lifetime.value
         analysis_start_year = model.surfaceplant.dispatch_analysis_start_year.value
         analysis_end_year = model.surfaceplant.dispatch_analysis_end_year.value
-        simulation_end_year = min(analysis_end_year, plant_lifetime_years)
-        dispatch_demand_mw = np.tile(demand_profile.series, plant_lifetime_years)[:simulation_end_year * 8760]
+        if model.surfaceplant.plant_type.value == PlantType.HEATING_AND_COOLING:
+            if model.economics.econmodel.value not in (EconomicModel.FCR, EconomicModel.STANDARDIZED_LEVELIZED_COST,
+                                                       EconomicModel.BICYCLE, EconomicModel.SAM_SINGLE_OWNER_PPA):
+                raise ValueError("Combined heating and cooling dispatch supports FCR, Standardized Levelized Cost, BICYCLE, and SAM Single Owner PPA.")
+        dispatch_demand_mw = demand_profile.for_lifetime(plant_lifetime_years)
         model.dispatch_results = DispatchResults.initialize(
             len(dispatch_demand_mw),
             analysis_start_year=analysis_start_year,
@@ -1249,10 +1259,29 @@ class DispatchableOperatingModeStrategy(OperatingModeStrategy):
                 0,
             )
 
+        plant = model.surfaceplant
+        campus = None
+        if plant.plant_type.value == PlantType.HEATING_AND_COOLING and (
+                self._tess_enabled(model) or plant.follow_both_demands.value or plant._advanced_absorption_enabled()):
+            def demand(source, parameter):
+                if source == plant.dispatch_demand_source.value:
+                    return dispatch_demand_mw
+                if parameter.Provided:
+                    return DemandProfileFactory.from_model(model, source).for_lifetime(plant_lifetime_years)
+                return None
+
+            campus = CombinedThermalDispatch(
+                model, demand(DispatchDemandSource.ANNUAL_HEAT_DEMAND, plant.HeatingDemand),
+                demand(DispatchDemandSource.ANNUAL_COOLING_DEMAND, plant.CoolingDemand),
+                demand_profile.demand_type == "thermal", design_metrics["design_heat_extracted_mw"])
+            design_metrics["design_cooling_produced_mw"] = campus.capacity
+            design_metrics["installed_chiller_capacity_mw"] = campus.installed_capacity
+            if campus.flexible:
+                design_metrics["design_heat_produced_mw"] = design_metrics["design_heat_extracted_mw"] * campus.efficiency
         if self._tess_enabled(model):
-            self._run_tess_dispatch(model, dispatch_demand_mw, demand_profile.time_step_hours)
+            self._run_tess_dispatch(model, dispatch_demand_mw, demand_profile.time_step_hours, campus)
         else:
-            self._run_demand_following_dispatch(model, dispatch_demand_mw)
+            self._run_demand_following_dispatch(model, dispatch_demand_mw, campus)
 
         model.dispatch_adapter.finalize()
         model.dispatch_results.summary_metrics.update(design_metrics)
@@ -1263,6 +1292,7 @@ class DispatchableOperatingModeStrategy(OperatingModeStrategy):
             demand_type=demand_profile.demand_type,
             analysis_start_year=analysis_start_year,
             analysis_end_year=analysis_end_year,
+            campus=campus,
         )
         model.economics.Calculate(model)
 
@@ -1270,7 +1300,8 @@ class DispatchableOperatingModeStrategy(OperatingModeStrategy):
     def _tess_enabled(model: "Model") -> bool:
         return bool(getattr(model.surfaceplant.tess_enabled, "value", False))
 
-    def _run_demand_following_dispatch(self, model: "Model", dispatch_demand_mw: np.ndarray) -> None:
+    def _run_demand_following_dispatch(self, model: "Model", dispatch_demand_mw: np.ndarray,
+                                       campus: CombinedThermalDispatch | None = None) -> None:
         for timestep_index, timestep_demand_mw in enumerate(dispatch_demand_mw):
             nominal_state = model.dispatch_adapter.thermal_state_for_flow_fraction(
                 1.0,
@@ -1282,9 +1313,31 @@ class DispatchableOperatingModeStrategy(OperatingModeStrategy):
                 "minimum_dispatch_flow_fraction": model.surfaceplant.minimum_dispatch_flow_fraction.value,
                 "minimum_dispatch_runtime_fraction": model.surfaceplant.minimum_dispatch_runtime_fraction.value,
             }
-            dispatch_command = self._dispatch_strategy.dispatch(timestep_state, timestep_demand_mw)
+            requested = timestep_demand_mw
+            if campus is not None:
+                load = campus.load(timestep_index, nominal_state["produced_temperature_c"])
+                requested = load.requested_input
+                timestep_state["nominal_output_mw"] = nominal_state["extracted_heat_mw"]
+            dispatch_command = self._dispatch_strategy.dispatch(timestep_state, requested)
+            if (campus is not None and not dispatch_command.is_shut_in and campus.capacity > 0 and
+                    (campus.flexible or not campus.heat_first)):
+                # Even with surplus well capacity, the chiller needs enough on-time
+                # to deliver the requested hourly energy at its installed rating.
+                dispatch_command.runtime_fraction = max(dispatch_command.runtime_fraction,
+                                                        min(1., load.cooling / campus.capacity))
             timestep_result = model.dispatch_adapter.evaluate_timestep(dispatch_command, timestep_index)
 
+            if campus is not None:
+                runtime = timestep_result.runtime_fraction
+                heat = cooling = 0.
+                if runtime > 0:
+                    if runtime != 1. or (campus.advanced and timestep_result.produced_temperature != nominal_state["produced_temperature_c"]):
+                        load = campus.load(timestep_index, timestep_result.produced_temperature, runtime)
+                    heat, cooling = campus.deliver(timestep_index, timestep_result.extracted_heat_power, load, runtime)
+                timestep_result.plant_outlet_thermal_power = heat
+                timestep_result.cooling_power = cooling
+                timestep_result.served_demand = min(timestep_demand_mw, heat if campus.heat_first else cooling)
+                timestep_result.unmet_demand = timestep_demand_mw - timestep_result.served_demand
             self._record_geothermal_timestep(model, timestep_index, timestep_demand_mw, timestep_result)
 
     @staticmethod
@@ -1427,20 +1480,22 @@ class DispatchableOperatingModeStrategy(OperatingModeStrategy):
     @staticmethod
     def _tess_storage_basis_mw(model: "Model", thermal_state: dict[str, float]) -> float:
         target_mode = _dispatch_target_mode(model)
-        if target_mode == "electric":
+        if target_mode == "electric" or model.surfaceplant.plant_type.value == PlantType.HEATING_AND_COOLING:
             return max(thermal_state.get("extracted_heat_mw", 0.0), 0.0)
         return max(thermal_state.get("useful_heat_mw", 0.0), 0.0)
 
     @staticmethod
-    def _tess_demand_to_storage_ratio(model: "Model", timestep_index: int | None = None) -> float:
-        nominal_state = model.dispatch_adapter.thermal_state_for_flow_fraction(
-            1.0,
-            timestep_index=timestep_index,
-        )
+    def _tess_demand_to_storage_ratio(model: "Model", timestep_index: int | None = None,
+                                      nominal_state: dict | None = None) -> float:
+        if nominal_state is None:
+            nominal_state = model.dispatch_adapter.thermal_state_for_flow_fraction(1.0, timestep_index=timestep_index)
         storage_basis_mw = DispatchableOperatingModeStrategy._tess_storage_basis_mw(model, nominal_state)
         if storage_basis_mw <= 0.0:
             return 0.0
-        return max(nominal_state.get("dispatch_output_mw", 0.0), 0.0) / storage_basis_mw
+        # Electricity is generated on discharge. Well pumping is metered when the
+        # wells actually run, which can be a different hour.
+        output = "gross_electricity_mw" if _dispatch_target_mode(model) == "electric" else "dispatch_output_mw"
+        return max(nominal_state.get(output, 0.0), 0.0) / storage_basis_mw
 
     def _demand_following_charge_command(
         self,
@@ -1471,43 +1526,59 @@ class DispatchableOperatingModeStrategy(OperatingModeStrategy):
         dispatch_command.target_demand_mw = target_charge_mw
         return dispatch_command
 
-    def _run_tess_dispatch(self, model: "Model", dispatch_demand_mw: np.ndarray, time_step_hours: float) -> None:
+    def _run_tess_dispatch(self, model: "Model", dispatch_demand_mw: np.ndarray, time_step_hours: float,
+                           campus: CombinedThermalDispatch | None = None) -> None:
         control_strategy = model.surfaceplant.tess_charge_control_strategy.value
         if not isinstance(control_strategy, TESSChargeControlStrategy):
             control_strategy = TESSChargeControlStrategy.from_input_string(control_strategy)
         if control_strategy not in [TESSChargeControlStrategy.TEMPERATURE_BAND, TESSChargeControlStrategy.MOVING_AVERAGE]:
             raise NotImplementedError("TESS dispatch currently supports Temperature Band and Moving Average charge control.")
 
-        demand_to_storage_ratio_profile = np.array(
-            [self._tess_demand_to_storage_ratio(model, timestep_index) for timestep_index in range(len(dispatch_demand_mw))],
-            dtype=float,
-        )
-        if np.any(demand_to_storage_ratio_profile <= 0.0):
-            raise ValueError("TESS dispatch requires a positive conversion from stored heat to dispatch demand.")
+        if campus is not None:
+            # Size the discharge connection and estimate the charge schedule at the tank set point.
+            storage_equivalent_demand_mw = np.fromiter(
+                (campus.load(i, model.surfaceplant.tess_target_temperature.value).requested_input
+                 for i in range(len(dispatch_demand_mw))), dtype=float, count=len(dispatch_demand_mw))
+        else:
+            ratios = np.array([self._tess_demand_to_storage_ratio(model, i) for i in range(len(dispatch_demand_mw))])
+            if np.any(ratios <= 0.0):
+                raise ValueError("TESS dispatch requires a positive conversion from stored heat to dispatch demand.")
+            storage_equivalent_demand_mw = dispatch_demand_mw / ratios
         maximum_discharge_power_mw = model.surfaceplant.tess_maximum_discharge_power.value
         if getattr(model.surfaceplant, "_tess_maximum_discharge_power_auto_sized", False):
-            maximum_discharge_power_mw = float(np.max(dispatch_demand_mw / demand_to_storage_ratio_profile))
+            maximum_discharge_power_mw = float(np.max(storage_equivalent_demand_mw))
+            if campus is not None:
+                maximum_discharge_power_mw *= model.surfaceplant.tess_subhourly_demand_peak_multiplier.value
         storage = self._build_thermal_storage(model, maximum_discharge_power_mw=maximum_discharge_power_mw)
         initial_temperature_c = storage.temperature_c
         lower_threshold, upper_threshold = self._temperature_band_thresholds(model)
         charge_active = storage.temperature_c <= lower_threshold
         charge_flow_fraction = self._tess_charge_flow_fraction(model)
-        storage_equivalent_demand_mw = dispatch_demand_mw / demand_to_storage_ratio_profile
         moving_average_demand_mw = self._moving_average_profile(
             storage_equivalent_demand_mw,
             model.surfaceplant.tess_moving_average_window.value,
         )
 
+        electric_load = _dispatch_target_mode(model) == "electric"
+        electric_chp = electric_load and _surfaceplant_has_heat_component(model.surfaceplant.enduse_option.value)
         for timestep_index, timestep_demand_mw in enumerate(dispatch_demand_mw):
-            demand_to_storage_ratio = self._tess_demand_to_storage_ratio(model, timestep_index)
-            if demand_to_storage_ratio <= 0.0:
-                raise ValueError("TESS dispatch requires a positive conversion from stored heat to dispatch demand.")
-            storage_demand_mw = timestep_demand_mw / demand_to_storage_ratio
-            discharge_result = storage.discharge(storage_demand_mw, dt_hours=time_step_hours)
-            served_demand_mw = min(
-                timestep_demand_mw,
-                discharge_result.discharged_to_load_mw * demand_to_storage_ratio,
-            )
+            if campus is not None:
+                load = campus.load(timestep_index, storage.temperature_c)
+                discharge_result = storage.discharge(load.requested_input, dt_hours=time_step_hours)
+                heat, cooling = campus.deliver(timestep_index, discharge_result.discharged_to_load_mw, load)
+                served_demand_mw = min(timestep_demand_mw, heat if campus.heat_first else cooling)
+            else:
+                nominal_state = model.dispatch_adapter.thermal_state_for_flow_fraction(1.0, timestep_index=timestep_index)
+                demand_to_storage_ratio = self._tess_demand_to_storage_ratio(model, timestep_index, nominal_state)
+                if demand_to_storage_ratio <= 0.0:
+                    raise ValueError("TESS dispatch requires a positive conversion from stored heat to dispatch demand.")
+                storage_demand_mw = timestep_demand_mw / demand_to_storage_ratio
+                discharge_result = storage.discharge(storage_demand_mw, dt_hours=time_step_hours)
+                served_demand_mw = min(timestep_demand_mw, discharge_result.discharged_to_load_mw * demand_to_storage_ratio)
+                if electric_chp:
+                    # This configuration feeds stored heat into the CHP cycle.
+                    # Both products come from discharge, including during well shut-in.
+                    heat = discharge_result.discharged_to_load_mw * nominal_state["useful_heat_mw"] / nominal_state["extracted_heat_mw"]
             unmet_demand_mw = max(timestep_demand_mw - served_demand_mw, 0.0)
 
             if control_strategy == TESSChargeControlStrategy.TEMPERATURE_BAND:
@@ -1541,9 +1612,14 @@ class DispatchableOperatingModeStrategy(OperatingModeStrategy):
                 dispatch_command = self._demand_following_charge_command(model, target_charge_mw, timestep_index)
 
             timestep_result = model.dispatch_adapter.evaluate_timestep(dispatch_command, timestep_index)
+            if electric_load:
+                timestep_result.gross_electric_power = discharge_result.discharged_to_load_mw * demand_to_storage_ratio
+                timestep_result.plant_outlet_electric_power = timestep_result.gross_electric_power - timestep_result.pumping_power
+                served_demand_mw = min(timestep_demand_mw, max(0., timestep_result.plant_outlet_electric_power))
+                unmet_demand_mw = timestep_demand_mw - served_demand_mw
             geothermal_charge_command_mw = (
                 timestep_result.extracted_heat_power
-                if _dispatch_target_mode(model) == "electric"
+                if campus is not None or electric_load
                 else timestep_result.plant_outlet_thermal_power
             )
             charge_result = storage.charge(
@@ -1573,12 +1649,12 @@ class DispatchableOperatingModeStrategy(OperatingModeStrategy):
             model.dispatch_results.hourly_pumping_power[timestep_index] = timestep_result.pumping_power
             model.dispatch_results.hourly_geothermal_thermal_output[
                 timestep_index
-            ] = timestep_result.plant_outlet_thermal_power
+            ] = heat if campus is not None or electric_chp else timestep_result.plant_outlet_thermal_power
             model.dispatch_results.hourly_geothermal_electric_output[
                 timestep_index
             ] = timestep_result.plant_outlet_electric_power
             model.dispatch_results.hourly_gross_electric_output[timestep_index] = timestep_result.gross_electric_power
-            model.dispatch_results.hourly_cooling_output[timestep_index] = timestep_result.cooling_power
+            model.dispatch_results.hourly_cooling_output[timestep_index] = cooling if campus is not None else timestep_result.cooling_power
             model.dispatch_results.hourly_heat_pump_electricity_use[timestep_index] = timestep_result.heat_pump_electricity
             model.dispatch_results.hourly_heat_extracted[timestep_index] = timestep_result.extracted_heat_power
             model.dispatch_results.hourly_tentering_powerplant[timestep_index] = timestep_result.plant_entering_temperature
@@ -1603,23 +1679,25 @@ class DispatchableOperatingModeStrategy(OperatingModeStrategy):
             )
             model.dispatch_results.hourly_geothermal_charge_command[timestep_index] = geothermal_charge_command_mw
 
-        annual_discharge_kwh = float(np.sum(model.dispatch_results.hourly_tess_discharge_to_load) * 1000.0 * time_step_hours)
-        annual_charge_kwh = float(np.sum(model.dispatch_results.hourly_tess_charge_from_geothermal) * 1000.0 * time_step_hours)
-        annual_standby_loss_kwh = float(np.sum(model.dispatch_results.hourly_tess_standby_loss) * 1000.0 * time_step_hours)
-        annual_efficiency_loss_kwh = float(np.sum(model.dispatch_results.hourly_tess_efficiency_loss) * 1000.0 * time_step_hours)
-        annual_curtailed_heat_kwh = float(np.sum(model.dispatch_results.hourly_tess_charge_curtailed) * 1000.0 * time_step_hours)
-        peak_customer_demand_mw = float(np.max(dispatch_demand_mw)) if dispatch_demand_mw.size > 0 else 0.0
-        peak_geothermal_charge_mw = (
-            float(np.max(model.dispatch_results.hourly_geothermal_charge_command))
-            if model.dispatch_results.hourly_geothermal_charge_command.size > 0
-            else 0.0
-        )
-        customer_std = float(np.std(dispatch_demand_mw)) if dispatch_demand_mw.size > 0 else 0.0
-        geothermal_std = (
-            float(np.std(model.dispatch_results.hourly_geothermal_charge_command))
-            if model.dispatch_results.hourly_geothermal_charge_command.size > 0
-            else 0.0
-        )
+        # Storage runs continuously; summarize only the years selected for reporting.
+        results = model.dispatch_results
+        report = slice((results.analysis_start_year - 1) * 8760, (results.analysis_end_year - 1) * 8760)
+        years = results.analysis_end_year - results.analysis_start_year
+        demand_in_report = dispatch_demand_mw[report]
+        charge_command = results.hourly_geothermal_charge_command[report]
+        temperature = results.hourly_tess_temperature[report]
+        soc = results.hourly_tess_soc[report]
+        annual_kwh_per_mw_hour = 1000.0 * time_step_hours / years
+
+        annual_discharge_kwh = float(np.sum(results.hourly_tess_discharge_to_load[report]) * annual_kwh_per_mw_hour)
+        annual_charge_kwh = float(np.sum(results.hourly_tess_charge_from_geothermal[report]) * annual_kwh_per_mw_hour)
+        annual_standby_loss_kwh = float(np.sum(results.hourly_tess_standby_loss[report]) * annual_kwh_per_mw_hour)
+        annual_efficiency_loss_kwh = float(np.sum(results.hourly_tess_efficiency_loss[report]) * annual_kwh_per_mw_hour)
+        annual_curtailed_heat_kwh = float(np.sum(results.hourly_tess_charge_curtailed[report]) * annual_kwh_per_mw_hour)
+        peak_customer_demand_mw = float(np.max(demand_in_report))
+        peak_geothermal_charge_mw = float(np.max(charge_command))
+        customer_std = float(np.std(demand_in_report))
+        geothermal_std = float(np.std(charge_command))
 
         model.dispatch_results.summary_metrics.update(
             {
@@ -1632,13 +1710,13 @@ class DispatchableOperatingModeStrategy(OperatingModeStrategy):
                 ),
                 "tess_volume_m3": float(model.surfaceplant.tess_volume.value),
                 "tess_usable_capacity_mwh": float(storage.usable_capacity_mwh),
-                "tess_initial_temperature_c": float(initial_temperature_c),
-                "tess_final_temperature_c": float(storage.temperature_c),
-                "tess_min_temperature_c": float(np.min(model.dispatch_results.hourly_tess_temperature)),
-                "tess_max_temperature_c": float(np.max(model.dispatch_results.hourly_tess_temperature)),
-                "tess_average_soc": float(np.average(model.dispatch_results.hourly_tess_soc)),
-                "tess_min_soc": float(np.min(model.dispatch_results.hourly_tess_soc)),
-                "tess_max_soc": float(np.max(model.dispatch_results.hourly_tess_soc)),
+                "tess_initial_temperature_c": float(initial_temperature_c if report.start == 0 else results.hourly_tess_temperature[report.start-1]),
+                "tess_final_temperature_c": float(temperature[-1]),
+                "tess_min_temperature_c": float(np.min(temperature)),
+                "tess_max_temperature_c": float(np.max(temperature)),
+                "tess_average_soc": float(np.average(soc)),
+                "tess_min_soc": float(np.min(soc)),
+                "tess_max_soc": float(np.max(soc)),
                 "tess_annual_charge_kwh": annual_charge_kwh,
                 "tess_annual_discharge_kwh": annual_discharge_kwh,
                 "tess_annual_standby_loss_kwh": annual_standby_loss_kwh,
@@ -1670,6 +1748,7 @@ class DispatchableOperatingModeStrategy(OperatingModeStrategy):
         demand_type: str,
         analysis_start_year: int,
         analysis_end_year: int,
+        campus: CombinedThermalDispatch | None = None,
     ) -> None:
         timesteps_per_year = 8760
         plant_lifetime_years = model.surfaceplant.plant_lifetime.value
@@ -1681,46 +1760,39 @@ class DispatchableOperatingModeStrategy(OperatingModeStrategy):
         analysis_start_index = (analysis_start_year - 1) * timesteps_per_year
         analysis_end_index = (analysis_end_year - 1) * timesteps_per_year
 
-        def _full_timeline(values: np.ndarray) -> np.ndarray:
-            full_values = np.zeros(total_timesteps, dtype=float)
-            full_values[:len(values)] = values.copy()
-            return full_values
-
-        full_hourly_produced_temperature = _full_timeline(model.dispatch_results.hourly_produced_temperature)
-        full_hourly_ambient_temperature = _full_timeline(model.dispatch_results.hourly_ambient_temperature)
-        full_hourly_flow = _full_timeline(model.dispatch_results.hourly_flow)
-        full_hourly_runtime_fraction = _full_timeline(model.dispatch_results.hourly_runtime_fraction)
-        full_served_demand_kwh = _full_timeline(model.dispatch_results.hourly_demand_served)
-        full_unmet_demand_kwh = _full_timeline(model.dispatch_results.hourly_unmet_demand)
-        full_pumping_power_mw = _full_timeline(model.dispatch_results.hourly_pumping_power)
-        full_hourly_geothermal_thermal_output = _full_timeline(model.dispatch_results.hourly_geothermal_thermal_output)
-        full_hourly_geothermal_electric_output = _full_timeline(model.dispatch_results.hourly_geothermal_electric_output)
-        full_hourly_gross_electric_output = _full_timeline(model.dispatch_results.hourly_gross_electric_output)
-        full_hourly_cooling_output = _full_timeline(model.dispatch_results.hourly_cooling_output)
-        full_hourly_heat_pump_electricity_use = _full_timeline(model.dispatch_results.hourly_heat_pump_electricity_use)
-        full_hourly_heat_extracted = _full_timeline(model.dispatch_results.hourly_heat_extracted)
-        full_hourly_tentering_powerplant = _full_timeline(model.dispatch_results.hourly_tentering_powerplant)
-        full_hourly_reinjection_temperature = _full_timeline(model.dispatch_results.hourly_reinjection_temperature)
-        full_hourly_availability = _full_timeline(model.dispatch_results.hourly_availability)
-        full_hourly_first_law_efficiency = _full_timeline(model.dispatch_results.hourly_first_law_efficiency)
-        full_dispatch_demand_mw = _full_timeline(model.dispatch_results.hourly_thermal_demand)
-        full_hourly_tess_temperature = _full_timeline(model.dispatch_results.hourly_tess_temperature)
-        full_hourly_tess_soc = _full_timeline(model.dispatch_results.hourly_tess_soc)
-        full_hourly_tess_stored_energy = _full_timeline(model.dispatch_results.hourly_tess_stored_energy)
-        full_hourly_tess_discharge_to_load = _full_timeline(model.dispatch_results.hourly_tess_discharge_to_load)
-        full_hourly_tess_charge_from_geothermal = _full_timeline(
-            model.dispatch_results.hourly_tess_charge_from_geothermal
-        )
-        full_hourly_tess_charge_curtailed = _full_timeline(model.dispatch_results.hourly_tess_charge_curtailed)
-        full_hourly_tess_standby_loss = _full_timeline(model.dispatch_results.hourly_tess_standby_loss)
-        full_hourly_tess_efficiency_loss = _full_timeline(model.dispatch_results.hourly_tess_efficiency_loss)
-        full_hourly_geothermal_charge_command = _full_timeline(
-            model.dispatch_results.hourly_geothermal_charge_command
-        )
+        full_hourly_produced_temperature = model.dispatch_results.hourly_produced_temperature
+        full_hourly_ambient_temperature = model.dispatch_results.hourly_ambient_temperature
+        full_hourly_flow = model.dispatch_results.hourly_flow
+        full_hourly_runtime_fraction = model.dispatch_results.hourly_runtime_fraction
+        full_served_demand_kwh = model.dispatch_results.hourly_demand_served
+        full_unmet_demand_kwh = model.dispatch_results.hourly_unmet_demand
+        full_pumping_power_mw = model.dispatch_results.hourly_pumping_power
+        full_hourly_geothermal_thermal_output = model.dispatch_results.hourly_geothermal_thermal_output
+        full_hourly_geothermal_electric_output = model.dispatch_results.hourly_geothermal_electric_output
+        full_hourly_gross_electric_output = model.dispatch_results.hourly_gross_electric_output
+        full_hourly_cooling_output = model.dispatch_results.hourly_cooling_output
+        full_hourly_heat_pump_electricity_use = model.dispatch_results.hourly_heat_pump_electricity_use
+        full_hourly_heat_extracted = model.dispatch_results.hourly_heat_extracted
+        full_hourly_tentering_powerplant = model.dispatch_results.hourly_tentering_powerplant
+        full_hourly_reinjection_temperature = model.dispatch_results.hourly_reinjection_temperature
+        full_hourly_availability = model.dispatch_results.hourly_availability
+        full_hourly_first_law_efficiency = model.dispatch_results.hourly_first_law_efficiency
+        full_dispatch_demand_mw = model.dispatch_results.hourly_thermal_demand
+        full_hourly_tess_temperature = model.dispatch_results.hourly_tess_temperature
+        full_hourly_tess_soc = model.dispatch_results.hourly_tess_soc
+        full_hourly_tess_stored_energy = model.dispatch_results.hourly_tess_stored_energy
+        full_hourly_tess_discharge_to_load = model.dispatch_results.hourly_tess_discharge_to_load
+        full_hourly_tess_charge_from_geothermal = model.dispatch_results.hourly_tess_charge_from_geothermal
+        full_hourly_tess_charge_curtailed = model.dispatch_results.hourly_tess_charge_curtailed
+        full_hourly_tess_standby_loss = model.dispatch_results.hourly_tess_standby_loss
+        full_hourly_tess_efficiency_loss = model.dispatch_results.hourly_tess_efficiency_loss
+        full_hourly_geothermal_charge_command = model.dispatch_results.hourly_geothermal_charge_command
         full_dispatch_demand_kwh = full_dispatch_demand_mw * 1000.0 * time_step_hours
 
         pumping_power_mw = full_pumping_power_mw
         plant_type = model.surfaceplant.plant_type.value
+        combined = plant_type == PlantType.HEATING_AND_COOLING
+        has_chiller = combined or plant_type == PlantType.ABSORPTION_CHILLER
         tess_enabled = DispatchableOperatingModeStrategy._tess_enabled(model)
 
         model.economics.timestepsperyear.value = timesteps_per_year
@@ -1736,7 +1808,7 @@ class DispatchableOperatingModeStrategy(OperatingModeStrategy):
         unmet_demand_kwh = full_unmet_demand_kwh
         model.surfaceplant.HeatProduced.value = (
             full_served_demand_kwh / (1000.0 * time_step_hours)
-            if tess_enabled and demand_type == "thermal" and has_heat_component
+            if demand_type == "thermal" and has_heat_component
             else full_hourly_geothermal_thermal_output.copy()
             if has_heat_component
             else np.zeros(total_timesteps)
@@ -1748,15 +1820,13 @@ class DispatchableOperatingModeStrategy(OperatingModeStrategy):
                 model.surfaceplant.HeatProduced.value / efficiency if efficiency > 0 else np.zeros_like(served_heat_kwh)
             )
         model.surfaceplant.ElectricityProduced.value = (
-            full_served_demand_kwh / (1000.0 * time_step_hours)
-            if tess_enabled and demand_type == "electric" and has_electric_component
-            else full_hourly_gross_electric_output.copy()
+            full_hourly_gross_electric_output.copy()
             if has_electric_component
             else np.zeros(total_timesteps)
         )
         model.surfaceplant.NetElectricityProduced.value = (
-            full_served_demand_kwh / (1000.0 * time_step_hours)
-            if tess_enabled and demand_type == "electric" and has_electric_component
+            np.minimum(full_hourly_geothermal_electric_output, full_dispatch_demand_mw)
+            if demand_type == "electric" and has_electric_component
             else full_hourly_geothermal_electric_output.copy()
             if has_electric_component
             else np.zeros(total_timesteps)
@@ -1773,12 +1843,56 @@ class DispatchableOperatingModeStrategy(OperatingModeStrategy):
 
         if plant_type == PlantType.HEAT_PUMP:
             model.surfaceplant.heat_pump_electricity_used.value = full_hourly_heat_pump_electricity_use.copy()
-        if plant_type == PlantType.ABSORPTION_CHILLER:
+        if has_chiller:
             model.surfaceplant.cooling_produced.value = (
                 full_served_demand_kwh / (1000.0 * time_step_hours)
-                if tess_enabled and demand_type == "cooling"
+                if demand_type == "cooling"
                 else full_hourly_cooling_output.copy()
             )
+
+        product_balance_mw = {}
+        if combined:
+            plant = model.surfaceplant
+            if campus is None:
+                plant.direct_heat_input.value, plant.chiller_heat_input.value = plant.split_extracted_heat(plant.HeatExtracted.value)
+            for product, source, parameter, potential, delivered in (
+                ("heat", DispatchDemandSource.ANNUAL_HEAT_DEMAND, plant.HeatingDemand,
+                 full_hourly_geothermal_thermal_output, plant.HeatProduced),
+                ("cooling", DispatchDemandSource.ANNUAL_COOLING_DEMAND, plant.CoolingDemand,
+                 full_hourly_cooling_output, plant.cooling_produced),
+            ):
+                if source != plant.dispatch_demand_source.value and parameter.Provided:
+                    demand = DemandProfileFactory.from_model(model, source).for_lifetime(plant_lifetime_years)
+                    delivered.value = np.minimum(potential, demand)
+                    product_balance_mw[f"annual_unmet_{product}_kwh"] = demand - delivered.value
+                model.dispatch_results.hourly_product_sales_mw[product] = delivered.value[analysis_start_index:analysis_end_index].copy()
+                product_balance_mw[f"annual_curtailed_{product}_kwh"] = np.maximum(potential - delivered.value, 0.)
+
+        if campus is not None:
+            window = slice(analysis_start_index, analysis_end_index)
+            model.dispatch_results.hourly_allocation_mw = {
+                "Well Heat Extracted (MW)": full_hourly_heat_extracted[window].copy(),
+                "Heat Allocated to Direct Heating (MW)": plant.direct_heat_input.value[window].copy(),
+                "Chiller Driving Heat (MW)": plant.chiller_heat_input.value[window].copy(),
+            }
+            secondary_demand = campus.cooling if campus.heat_first else campus.heat
+            if secondary_demand is not None:
+                column = "Cooling Demand (MW)" if campus.heat_first else "Thermal Demand (MW)"
+                model.dispatch_results.hourly_allocation_mw[column] = secondary_demand[window].copy()
+            if campus.advanced:
+                model.dispatch_results.hourly_allocation_mw["Chiller Pump Power (MW)"] = campus.pump_mw[window].copy()
+        if has_chiller:
+            plant = model.surfaceplant
+            plant.chiller_pumping_kwh.value = np.zeros(plant_lifetime_years)
+            if plant._advanced_absorption_enabled():
+                if campus is not None:
+                    chiller_pump_mw = campus.pump_mw
+                else:
+                    produced_cooling = plant.cooling_produced.value if tess_enabled else full_hourly_cooling_output
+                    chiller_pump_mw = plant.chilled_water_pump_power(produced_cooling)
+                plant.chiller_pumping_kwh.value = chiller_pump_mw.reshape(-1, timesteps_per_year).sum(axis=1) * 1000.
+                # Wellbore outputs retain well pumping alone. Purchases include both circuits.
+                pumping_power_mw = full_pumping_power_mw = full_pumping_power_mw + chiller_pump_mw
 
         model.surfaceplant.PumpingkWh.value = np.zeros(plant_lifetime_years)
         model.surfaceplant.HeatkWhExtracted.value = np.zeros(plant_lifetime_years)
@@ -1788,7 +1902,7 @@ class DispatchableOperatingModeStrategy(OperatingModeStrategy):
         model.surfaceplant.RemainingReservoirHeatContent.value = np.zeros(plant_lifetime_years)
         if plant_type == PlantType.HEAT_PUMP:
             model.surfaceplant.heat_pump_electricity_kwh_used.value = np.zeros(plant_lifetime_years)
-        if plant_type == PlantType.ABSORPTION_CHILLER:
+        if has_chiller:
             model.surfaceplant.cooling_kWh_Produced.value = np.zeros(plant_lifetime_years)
         if plant_type == PlantType.DISTRICT_HEATING:
             model.surfaceplant.util_factor_array.value = np.zeros(plant_lifetime_years)
@@ -1820,7 +1934,7 @@ class DispatchableOperatingModeStrategy(OperatingModeStrategy):
                 model.surfaceplant.heat_pump_electricity_kwh_used.value[year_index] = float(
                     np.sum(model.surfaceplant.heat_pump_electricity_used.value[start:end] * 1000.0)
                 )
-            if plant_type == PlantType.ABSORPTION_CHILLER:
+            if has_chiller:
                 model.surfaceplant.cooling_kWh_Produced.value[year_index] = float(
                     np.sum(model.surfaceplant.cooling_produced.value[start:end] * 1000.0)
                 )
@@ -1831,21 +1945,13 @@ class DispatchableOperatingModeStrategy(OperatingModeStrategy):
         )
 
         if plant_type == PlantType.DISTRICT_HEATING:
-            demand_kwh_analysis = full_dispatch_demand_kwh[analysis_start_index:analysis_end_index]
-            served_kwh_analysis = full_served_demand_kwh[analysis_start_index:analysis_end_index]
-            unmet_kwh_analysis = full_unmet_demand_kwh[analysis_start_index:analysis_end_index]
-            hours_per_analysis = len(demand_kwh_analysis)
-            if hours_per_analysis % 24 != 0:
-                raise ValueError("District-heating dispatch analysis requires full-day hourly demand data.")
-
-            daily_demand_mwh = demand_kwh_analysis.reshape(-1, 24).sum(axis=1) / 1000.0
-            daily_geothermal_mwh = served_kwh_analysis.reshape(-1, 24).sum(axis=1) / 1000.0
-            daily_unmet_mwh = unmet_kwh_analysis.reshape(-1, 24).sum(axis=1) / 1000.0
+            daily_demand_mwh = full_dispatch_demand_kwh.reshape(-1, 24).sum(axis=1) / 1000.0
+            daily_geothermal_mwh = full_served_demand_kwh.reshape(-1, 24).sum(axis=1) / 1000.0
+            daily_unmet_mwh = full_unmet_demand_kwh.reshape(-1, 24).sum(axis=1) / 1000.0
 
             days_per_year = 365
-            for year_index in range(analysis_start_year - 1, analysis_end_year - 1):
-                local_year_index = year_index - (analysis_start_year - 1)
-                day_start = local_year_index * days_per_year
+            for year_index in range(plant_lifetime_years):
+                day_start = year_index * days_per_year
                 day_end = day_start + days_per_year
                 model.surfaceplant.util_factor_array.value[year_index] = float(
                     np.sum(daily_geothermal_mwh[day_start:day_end]) / max(np.sum(daily_demand_mwh[day_start:day_end]), 1.0e-12)
@@ -1853,7 +1959,7 @@ class DispatchableOperatingModeStrategy(OperatingModeStrategy):
                 model.surfaceplant.annual_ng_demand.value[year_index] = float(daily_unmet_mwh[day_start:day_end].sum())
 
             model.surfaceplant.daily_heating_demand.value = daily_demand_mwh[:days_per_year].copy()
-            model.surfaceplant.hourly_heating_demand.value = (demand_kwh_analysis[:timesteps_per_year] / 1000.0).copy()
+            model.surfaceplant.hourly_heating_demand.value = (full_dispatch_demand_kwh[:timesteps_per_year] / 1000.0).copy()
             model.surfaceplant.annual_heating_demand.value = float(np.sum(model.surfaceplant.daily_heating_demand.value) / 1000.0)
             model.surfaceplant.dh_geothermal_heating.value = daily_geothermal_mwh / 24.0
             model.surfaceplant.dh_natural_gas_heating.value = daily_unmet_mwh / 24.0
@@ -1866,9 +1972,12 @@ class DispatchableOperatingModeStrategy(OperatingModeStrategy):
             model.surfaceplant.HeatkWhProduced.value if demand_type == "thermal" else model.surfaceplant.NetkWhProduced.value
         )
         annual_heat_delivered_kwh = model.surfaceplant.HeatkWhProduced.value.copy()
-        annual_electricity_delivered_kwh = model.surfaceplant.NetkWhProduced.value.copy()
+        annual_electricity_delivered_kwh = (np.maximum(model.surfaceplant.NetElectricityProduced.value, 0.)
+                                            .reshape(-1, timesteps_per_year).sum(axis=1) * 1000.)
+        if demand_type == "electric":
+            annual_served_kwh = annual_electricity_delivered_kwh
         annual_cooling_delivered_kwh = (
-            model.surfaceplant.cooling_kWh_Produced.value.copy() if plant_type == PlantType.ABSORPTION_CHILLER else np.zeros(plant_lifetime_years)
+            model.surfaceplant.cooling_kWh_Produced.value.copy() if has_chiller else np.zeros(plant_lifetime_years)
         )
         if demand_type == "cooling":
             annual_served_kwh = annual_cooling_delivered_kwh
@@ -1980,7 +2089,11 @@ class DispatchableOperatingModeStrategy(OperatingModeStrategy):
             model.dispatch_results.annual_aggregates["annual_served_heat_kwh"] = analysis_heat_delivered_kwh.tolist()
         if has_electric_component:
             model.dispatch_results.annual_aggregates["annual_served_electricity_kwh"] = analysis_electricity_delivered_kwh.tolist()
-        if demand_type == "cooling":
+        for key, hourly_mw in product_balance_mw.items():
+            annual_kwh = hourly_mw.reshape(-1, timesteps_per_year).sum(axis=1) * 1000.0
+            model.dispatch_results.annual_aggregates[key] = annual_kwh[analysis_year_slice].tolist()
+        if combined or demand_type == "cooling":
+            model.dispatch_results.summary_metrics["annual_served_cooling_kwh"] = float(np.mean(analysis_cooling_delivered_kwh))
             model.dispatch_results.annual_aggregates["annual_served_cooling_kwh"] = analysis_cooling_delivered_kwh.tolist()
         model.dispatch_results.summary_metrics.update(
             {
@@ -1995,25 +2108,25 @@ class DispatchableOperatingModeStrategy(OperatingModeStrategy):
         if has_heat_component:
             model.dispatch_results.summary_metrics.update(
                 {
-                    "annual_served_heat_kwh": float(np.sum(analysis_heat_delivered_kwh)),
+                    "annual_served_heat_kwh": float(np.mean(analysis_heat_delivered_kwh)),
                 }
             )
         if has_electric_component:
             model.dispatch_results.summary_metrics.update(
                 {
-                    "annual_served_electricity_kwh": float(np.sum(analysis_electricity_delivered_kwh)),
+                    "annual_served_electricity_kwh": float(np.mean(analysis_electricity_delivered_kwh)),
                 }
             )
         if plant_type == PlantType.HEAT_PUMP:
             analysis_heat_pump_kwh = model.surfaceplant.heat_pump_electricity_kwh_used.value[analysis_year_slice]
             model.dispatch_results.annual_aggregates["annual_heat_pump_electricity_kwh"] = analysis_heat_pump_kwh.tolist()
-            model.dispatch_results.summary_metrics["annual_heat_pump_electricity_kwh"] = float(np.sum(analysis_heat_pump_kwh))
+            model.dispatch_results.summary_metrics["annual_heat_pump_electricity_kwh"] = float(np.mean(analysis_heat_pump_kwh))
         if plant_type == PlantType.DISTRICT_HEATING:
             analysis_ng_kwh = model.surfaceplant.annual_ng_demand.value[analysis_year_slice] * 1000.0
             model.dispatch_results.annual_aggregates["annual_district_heating_boiler_kwh"] = analysis_ng_kwh.tolist()
             model.dispatch_results.summary_metrics.update(
                 {
-                    "annual_district_heating_boiler_kwh": float(np.sum(analysis_ng_kwh)),
+                    "annual_district_heating_boiler_kwh": float(np.mean(analysis_ng_kwh)),
                     "peak_district_heating_boiler_mw": float(model.surfaceplant.max_peaking_boiler_demand.value),
                 }
             )
@@ -2028,7 +2141,7 @@ class DispatchableOperatingModeStrategy(OperatingModeStrategy):
                 {
                     "peak_served_heat_kwh": float(np.max(analysis_hourly_served_kwh)),
                     "peak_unmet_heat_kwh": float(np.max(analysis_hourly_unmet_kwh)),
-                    "annual_unmet_heat_kwh": float(np.sum(analysis_unmet_kwh)),
+                    "annual_unmet_heat_kwh": float(np.mean(analysis_unmet_kwh)),
                 }
             )
         elif demand_type == "cooling":
@@ -2040,8 +2153,8 @@ class DispatchableOperatingModeStrategy(OperatingModeStrategy):
             )
             model.dispatch_results.summary_metrics.update(
                 {
-                    "annual_served_cooling_kwh": float(np.sum(analysis_cooling_delivered_kwh)),
-                    "annual_unmet_cooling_kwh": float(np.sum(analysis_unmet_kwh)),
+                    "annual_served_cooling_kwh": float(np.mean(analysis_cooling_delivered_kwh)),
+                    "annual_unmet_cooling_kwh": float(np.mean(analysis_unmet_kwh)),
                     "peak_served_cooling_kwh": float(np.max(analysis_hourly_served_kwh)),
                     "peak_unmet_cooling_kwh": float(np.max(analysis_hourly_unmet_kwh)),
                 }
@@ -2057,7 +2170,7 @@ class DispatchableOperatingModeStrategy(OperatingModeStrategy):
                 {
                     "peak_served_electricity_kwh": float(np.max(analysis_hourly_served_kwh)),
                     "peak_unmet_electricity_kwh": float(np.max(analysis_hourly_unmet_kwh)),
-                    "annual_unmet_electricity_kwh": float(np.sum(analysis_unmet_kwh)),
+                    "annual_unmet_electricity_kwh": float(np.mean(analysis_unmet_kwh)),
                 }
             )
 

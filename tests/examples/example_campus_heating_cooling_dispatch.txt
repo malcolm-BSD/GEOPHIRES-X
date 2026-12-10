@@ -1,0 +1,33 @@
+# Campus hot water and chilled water from one geothermal wellfield
+End-Use Option, 2
+Power Plant Type, 10
+Dispatch Follow Both Thermal Demands, True
+Absorption Chiller COP, 0.70
+End-Use Efficiency Factor, 1
+# The wellfield serves both hourly loads. Annual chilled-water deliveries are twice hot-water deliveries.
+# The one-year hourly profiles repeat for all three operating years.
+Operating Mode, Dispatchable
+Dispatch Demand Source, Annual Heat Demand
+Annual Heat Demand, ../assets/params/annual_heat_demand.csv
+Annual Cooling Demand, campus_dispatch/cooling_2_to_1.csv
+Plant Lifetime, 3
+Dispatch Analysis Start Year, 1
+Dispatch Analysis End Year, 2
+Royalty Revenue Basis, All energy sales
+Royalty Rate, 0.04
+Reservoir Model, 4
+Reservoir Depth, 2.1
+Gradients, 45
+Surface Temperature, 15
+Injection Temperature, 55
+Number of Production Wells, 9
+Number of Injection Wells, 9
+Production Flow Rate per Well, 50
+Ramey Production Wellbore Model, 0
+Production Wellbore Temperature Drop, 5
+Economic Model, 2
+Starting Heat Sale Price, 0.04
+Ending Heat Sale Price, 0.04
+Starting Cooling Sale Price, 0.06
+Ending Cooling Sale Price, 0.06
+Print Output to Console, 0

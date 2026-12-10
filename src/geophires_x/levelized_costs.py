@@ -112,6 +112,12 @@ def build_levelized_cost_bases(econ: Economics, model: Model) -> dict[str, Level
     """
     bases: dict[str, LevelizedCostBasis] = {}
 
+    royalty_cost = getattr(econ, 'annual_royalty_cost', None)
+    royalties = np.asarray(royalty_cost.value if royalty_cost is not None else [])
+    if royalties.size:
+        royalties = royalties[model.surfaceplant.construction_years.value:]
+    construction_royalties = econ.royalty_supplemental_payments_cost_during_construction.value if royalties.size else 0.
+    inflation_cost = (econ.CCap.value - construction_royalties) * econ.inflrateconstruction.value
     ccap_elec = econ.CCap.value * econ.CAPEX_heat_electricity_plant_ratio.value
     coam_elec = econ.Coam.value * econ.CAPEX_heat_electricity_plant_ratio.value
     ccap_heat = econ.CCap.value * (1.0 - econ.CAPEX_heat_electricity_plant_ratio.value)
@@ -120,15 +126,15 @@ def build_levelized_cost_bases(econ: Economics, model: Model) -> dict[str, Level
     def _capex_total_plus_construction_inflation() -> float:
         """Return total CAPEX including construction-period inflation."""
         econ.inflation_cost_during_construction.value = quantity(
-            econ.CCap.value * econ.inflrateconstruction.value,
+            inflation_cost,
             econ.CCap.CurrentUnits,
         ).to(econ.inflation_cost_during_construction.CurrentUnits).magnitude
         return econ.CCap.value + econ.inflation_cost_during_construction.value
 
     def _construction_inflation_cost_elec_heat() -> tuple[float, float]:
         """Split construction inflation across electricity and heat cost allocations."""
-        construction_inflation_cost_elec = ccap_elec * econ.inflrateconstruction.value
-        construction_inflation_cost_heat = ccap_heat * econ.inflrateconstruction.value
+        construction_inflation_cost_elec = inflation_cost * econ.CAPEX_heat_electricity_plant_ratio.value
+        construction_inflation_cost_heat = inflation_cost * (1 - econ.CAPEX_heat_electricity_plant_ratio.value)
         econ.inflation_cost_during_construction.value = quantity(
             construction_inflation_cost_elec + construction_inflation_cost_heat,
             econ.CCap.CurrentUnits,
@@ -137,6 +143,10 @@ def build_levelized_cost_bases(econ: Economics, model: Model) -> dict[str, Level
 
     enduse_option = model.surfaceplant.enduse_option.value
     plant_type = model.surfaceplant.plant_type.value
+    if plant_type == PlantType.DISTRICT_HEATING:
+        district_demand_gwh = (econ.customer_heat_kwh(model) / 1e6
+                               if getattr(model, 'dispatch_results', None) is not None
+                               else model.surfaceplant.annual_heating_demand.value)
 
     if econ.econmodel.value == EconomicModel.FCR:
         # The fixed-charge-rate model keeps the numerator annualized, so each branch only needs
@@ -206,7 +216,7 @@ def build_levelized_cost_bases(econ: Economics, model: Model) -> dict[str, Level
                 + econ.Coam.value
                 + econ.averageannualpumpingcosts.value
                 + econ.averageannualngcost.value,
-                float(model.surfaceplant.annual_heating_demand.value),
+                float(np.mean(district_demand_gwh)),
                 _DISTRICT_HEATING_PRICE_FACTOR,
             )
 
@@ -216,12 +226,17 @@ def build_levelized_cost_bases(econ: Economics, model: Model) -> dict[str, Level
             1 + econ.discountrate.value,
             np.linspace(0, model.surfaceplant.plant_lifetime.value - 1, model.surfaceplant.plant_lifetime.value),
         )
+        operating_cost = econ.Coam.value
+        if royalties.size:
+            operating_cost = operating_cost - np.mean(royalties) + royalties
+            coam_elec = operating_cost * econ.CAPEX_heat_electricity_plant_ratio.value
+            coam_heat = operating_cost * (1 - econ.CAPEX_heat_electricity_plant_ratio.value)
         capex_total_plus_infl = _capex_total_plus_construction_inflation()
 
         if enduse_option == EndUseOptions.ELECTRICITY:
             bases[ELECTRICITY_COMMODITY] = _build_basis(
                 ELECTRICITY_COMMODITY,
-                capex_total_plus_infl + np.sum(econ.Coam.value * discount_vector),
+                capex_total_plus_infl + np.sum(operating_cost * discount_vector),
                 float(np.sum(model.surfaceplant.NetkWhProduced.value * discount_vector)),
                 _ELECTRICITY_PRICE_FACTOR,
             )
@@ -238,7 +253,7 @@ def build_levelized_cost_bases(econ: Economics, model: Model) -> dict[str, Level
                 capex_total_plus_infl
                 + np.sum(
                     (
-                        econ.Coam.value
+                        operating_cost
                         + model.surfaceplant.PumpingkWh.value * model.surfaceplant.electricity_cost_to_buy.value / 1e6
                     )
                     * discount_vector
@@ -280,7 +295,7 @@ def build_levelized_cost_bases(econ: Economics, model: Model) -> dict[str, Level
                 capex_total_plus_infl
                 + np.sum(
                     (
-                        econ.Coam.value
+                        operating_cost
                         + model.surfaceplant.PumpingkWh.value * model.surfaceplant.electricity_cost_to_buy.value / 1e6
                     )
                     * discount_vector
@@ -294,7 +309,7 @@ def build_levelized_cost_bases(econ: Economics, model: Model) -> dict[str, Level
                 capex_total_plus_infl
                 + np.sum(
                     (
-                        econ.Coam.value
+                        operating_cost
                         + model.surfaceplant.PumpingkWh.value * model.surfaceplant.electricity_cost_to_buy.value / 1e6
                         + model.surfaceplant.heat_pump_electricity_kwh_used.value
                         * model.surfaceplant.electricity_cost_to_buy.value
@@ -311,13 +326,13 @@ def build_levelized_cost_bases(econ: Economics, model: Model) -> dict[str, Level
                 capex_total_plus_infl
                 + np.sum(
                     (
-                        econ.Coam.value
+                        operating_cost
                         + model.surfaceplant.PumpingkWh.value * model.surfaceplant.electricity_cost_to_buy.value / 1e6
                         + econ.annualngcost.value
                     )
                     * discount_vector
                 ),
-                float(np.sum(model.surfaceplant.annual_heating_demand.value * discount_vector)),
+                float(np.sum(district_demand_gwh * discount_vector)),
                 _DISTRICT_HEATING_PRICE_FACTOR,
             )
 
@@ -350,7 +365,7 @@ def build_levelized_cost_bases(econ: Economics, model: Model) -> dict[str, Level
             )
 
         if (
-            plant_type == PlantType.ABSORPTION_CHILLER
+            plant_type in (PlantType.ABSORPTION_CHILLER, PlantType.HEATING_AND_COOLING)
             and hasattr(model.surfaceplant, 'cooling_kWh_Produced')
             and sam_calcs.lcoc_nominal.value is not None
         ):
@@ -416,6 +431,11 @@ def build_levelized_cost_bases(econ: Economics, model: Model) -> dict[str, Level
         discount_vector = 1.0 / np.power(
             1 + i_ave, np.linspace(1, model.surfaceplant.plant_lifetime.value, model.surfaceplant.plant_lifetime.value)
         )
+        operating_cost = econ.Coam.value
+        if royalties.size:
+            operating_cost = operating_cost - np.mean(royalties) + royalties / inflation_vector
+            coam_elec = operating_cost * econ.CAPEX_heat_electricity_plant_ratio.value
+            coam_heat = operating_cost * (1 - econ.CAPEX_heat_electricity_plant_ratio.value)
         capex_total_plus_infl = _capex_total_plus_construction_inflation()
 
         npv_cap = np.sum(capex_total_plus_infl * crf * discount_vector)
@@ -429,7 +449,7 @@ def build_levelized_cost_bases(econ: Economics, model: Model) -> dict[str, Level
         npv_itc = capex_total_plus_infl * econ.RITC.value / (1 - econ.CTR.value)
 
         if enduse_option == EndUseOptions.ELECTRICITY:
-            npv_oandm = np.sum(econ.Coam.value * inflation_vector * discount_vector)
+            npv_oandm = np.sum(operating_cost * inflation_vector * discount_vector)
             npv_grt = econ.GTR.value / (1 - econ.GTR.value) * (npv_cap + npv_oandm + npv_fc + npv_it - npv_itc)
             bases[ELECTRICITY_COMMODITY] = _build_basis(
                 ELECTRICITY_COMMODITY,
@@ -443,7 +463,7 @@ def build_levelized_cost_bases(econ: Economics, model: Model) -> dict[str, Level
             PlantType.DISTRICT_HEATING,
         ]:
             pumping_costs = model.surfaceplant.PumpingkWh.value * model.surfaceplant.electricity_cost_to_buy.value / 1e6
-            npv_oandm = np.sum((econ.Coam.value + pumping_costs) * inflation_vector * discount_vector)
+            npv_oandm = np.sum((operating_cost + pumping_costs) * inflation_vector * discount_vector)
             npv_grt = econ.GTR.value / (1 - econ.GTR.value) * (npv_cap + npv_oandm + npv_fc + npv_it - npv_itc)
             bases[HEAT_COMMODITY] = _build_basis(
                 HEAT_COMMODITY,
@@ -497,7 +517,7 @@ def build_levelized_cost_bases(econ: Economics, model: Model) -> dict[str, Level
             )
             npv_itc_heat = capex_heat_plus_infl * econ.RITC.value / (1 - econ.CTR.value)
             npv_oandm_heat = np.sum(
-                (econ.Coam.value * (1.0 - econ.CAPEX_heat_electricity_plant_ratio.value))
+                (operating_cost * (1.0 - econ.CAPEX_heat_electricity_plant_ratio.value))
                 * inflation_vector
                 * discount_vector
             )
@@ -513,7 +533,7 @@ def build_levelized_cost_bases(econ: Economics, model: Model) -> dict[str, Level
 
         elif enduse_option == EndUseOptions.HEAT and plant_type == PlantType.ABSORPTION_CHILLER:
             pumping_costs = model.surfaceplant.PumpingkWh.value * model.surfaceplant.electricity_cost_to_buy.value / 1e6
-            npv_oandm = np.sum((econ.Coam.value + pumping_costs) * inflation_vector * discount_vector)
+            npv_oandm = np.sum((operating_cost + pumping_costs) * inflation_vector * discount_vector)
             npv_grt = econ.GTR.value / (1 - econ.GTR.value) * (npv_cap + npv_oandm + npv_fc + npv_it - npv_itc)
             bases[COOLING_COMMODITY] = _build_basis(
                 COOLING_COMMODITY,
@@ -529,7 +549,7 @@ def build_levelized_cost_bases(econ: Economics, model: Model) -> dict[str, Level
                 * model.surfaceplant.electricity_cost_to_buy.value
                 / 1e6
             )
-            npv_oandm = np.sum((econ.Coam.value + pumping_costs + heat_pump_elec_costs) * inflation_vector * discount_vector)
+            npv_oandm = np.sum((operating_cost + pumping_costs + heat_pump_elec_costs) * inflation_vector * discount_vector)
             npv_grt = econ.GTR.value / (1 - econ.GTR.value) * (npv_cap + npv_oandm + npv_fc + npv_it - npv_itc)
             bases[HEAT_COMMODITY] = _build_basis(
                 HEAT_COMMODITY,
@@ -540,14 +560,42 @@ def build_levelized_cost_bases(econ: Economics, model: Model) -> dict[str, Level
 
         elif enduse_option == EndUseOptions.HEAT and plant_type == PlantType.DISTRICT_HEATING:
             pumping_costs = model.surfaceplant.PumpingkWh.value * model.surfaceplant.electricity_cost_to_buy.value / 1e6
-            npv_oandm = np.sum((econ.Coam.value + pumping_costs + econ.annualngcost.value) * inflation_vector * discount_vector)
+            npv_oandm = np.sum((operating_cost + pumping_costs + econ.annualngcost.value) * inflation_vector * discount_vector)
             npv_grt = econ.GTR.value / (1 - econ.GTR.value) * (npv_cap + npv_oandm + npv_fc + npv_it - npv_itc)
             bases[HEAT_COMMODITY] = _build_basis(
                 HEAT_COMMODITY,
                 npv_cap + npv_oandm + npv_fc + npv_it + npv_grt - npv_itc,
-                float(np.sum(model.surfaceplant.annual_heating_demand.value * inflation_vector * discount_vector)),
+                float(np.sum(district_demand_gwh * inflation_vector * discount_vector)),
                 _DISTRICT_HEATING_PRICE_FACTOR,
             )
+
+    if plant_type == PlantType.HEATING_AND_COOLING and HEAT_COMMODITY in bases and econ.econmodel.value != EconomicModel.SAM_SINGLE_OWNER_PPA:
+        # Apportion lifecycle costs by the heat used to supply each product.
+        if econ.econmodel.value == EconomicModel.FCR:
+            weights = 1.0 / model.surfaceplant.plant_lifetime.value
+        elif econ.econmodel.value == EconomicModel.STANDARDIZED_LEVELIZED_COST:
+            weights = discount_vector
+        else:
+            weights = inflation_vector * discount_vector
+        heat = bases.pop(HEAT_COMMODITY)
+        cooling_output = float(np.sum(model.surfaceplant.cooling_kWh_Produced.value * weights))
+        total_cost = heat.baseline_discounted_cost_musd
+        if getattr(model, 'dispatch_results', None) is not None:
+            # Curtailment changes the energy sold, while the fixed geothermal split
+            # still determines each product's share of the plant and its costs.
+            plant = model.surfaceplant
+            cooling_share = plant.cooling_cost_share(weights)
+            heat_cost = total_cost * (1. - cooling_share)
+            cooling_cost = total_cost * cooling_share
+        else:
+            cooling_heat = cooling_output / model.surfaceplant.absorption_chiller_cop.value
+            total_heat = heat.discounted_output + cooling_heat
+            heat_cost = total_cost * heat.discounted_output / total_heat if total_heat > 0 else 0.
+            cooling_cost = total_cost * cooling_heat / total_heat if total_heat > 0 else 0.
+        if heat.discounted_output > 0:
+            bases[HEAT_COMMODITY] = _build_basis(HEAT_COMMODITY, heat_cost, heat.discounted_output, heat.public_price_factor)
+        if cooling_output > 0:
+            bases[COOLING_COMMODITY] = _build_basis(COOLING_COMMODITY, cooling_cost, cooling_output, heat.public_price_factor)
 
     return bases
 

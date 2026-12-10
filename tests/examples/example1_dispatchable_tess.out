@@ -4,10 +4,10 @@
 
 Simulation Metadata
 ----------------------
- GEOPHIRES Version: 3.12.1
- Simulation Date: 2026-05-09
- Simulation Time:  19:32
- Calculation Time:     11.068 sec
+ GEOPHIRES Version: 3.21.2
+ Simulation Date: 2026-12-09
+ Simulation Time:  19:08
+ Calculation Time:     21.365 sec
 
                            ***SUMMARY OF RESULTS***
 
@@ -27,20 +27,20 @@ Simulation Metadata
       TESS fixed O&M cost:                                   0.07 MUSD/yr
       TESS average SOC:                                     67.60 %
       TESS minimum SOC:                                     60.00 %
-      TESS maximum SOC:                                     77.85 %
-      TESS annual charge:                                  202.32 GWh/year
-      TESS annual discharge:                               193.31 GWh/year
-      TESS annual standby loss:                              0.98 GWh/year
-      TESS annual efficiency loss:                           7.99 GWh/year
+      TESS maximum SOC:                                     77.75 %
+      TESS annual charge:                                  101.07 GWh/year
+      TESS annual discharge:                                96.65 GWh/year
+      TESS annual standby loss:                              0.49 GWh/year
+      TESS annual efficiency loss:                           3.99 GWh/year
       TESS curtailed geothermal heat:                        0.00 GWh/year
-      TESS equivalent full cycles:                         194.54 cycles/year
+      TESS equivalent full cycles:                          97.27 cycles/year
       Peak customer demand:                                 27.26 MW
       Peak geothermal charge:                               56.98 MW
       Customer demand standard deviation:                    2.65 MW
       Geothermal output standard deviation:                 22.90 MW
-      Geothermal output smoothing ratio:                     8.63 -
+      Geothermal output smoothing ratio:                     8.62 -
       Geothermal peak reduction ratio:                      -1.09 -
-      Geothermal variability reduction ratio:               -7.63 -
+      Geothermal variability reduction ratio:               -7.62 -
 
 
                            ***DISPATCH RESULTS***
@@ -65,11 +65,11 @@ Simulation Metadata
       Fixed Charge Rate (FCR):                                5.00
       Accrued financing during construction:                 0.00 %
       Project lifetime:                                       5 yr
-      Capacity factor:                                        8.1 %
-      Project NPV:                                         -62.77 MUSD
-      Project IRR:                                           0.00 %
-      Project VIR=PI=PIR:                                   -0.07
-      Project MOIC:                                         -0.93
+      Capacity factor:                                       20.3 %
+      Project NPV:                                         -57.44 MUSD
+      Project IRR:                                         -61.20 %
+      Project VIR=PI=PIR:                                    0.02
+      Project MOIC:                                         -0.83
       Project Payback Period:                                 N/A
 
                           ***ENGINEERING PARAMETERS***
@@ -135,14 +135,14 @@ Simulation Metadata
          Wellfield maintenance costs:                         0.55 MUSD/yr
          Power plant maintenance costs:                       1.41 MUSD/yr
          Water costs:                                         0.01 MUSD/yr
-         Average Reservoir Pumping Cost:                      0.02 MUSD/yr
+         Average Reservoir Pumping Cost:                      0.04 MUSD/yr
          TESS annual O&M costs:                                   0.07 MUSD/yr
-      Total operating and maintenance costs:                  2.06 MUSD/yr
+      Total operating and maintenance costs:                  2.10 MUSD/yr
 
 
                            ***SURFACE EQUIPMENT SIMULATION RESULTS***
 
-      Average Pumping Power:                                  0.03 MW
+      Average Pumping Power:                                  0.07 MW
 
                             ************************************************************
                             *  HEATING, COOLING AND/OR ELECTRICITY PRODUCTION PROFILE  *
@@ -171,8 +171,8 @@ Year            Electricity             |            Heat                  |    
 Since     Price   Ann. Rev.  Cumm. Rev. |   Price   Ann. Rev.   Cumm. Rev. |  Price   Ann. Rev.   Cumm. Rev.   |   Price   Ann. Rev.   Cumm. Rev.  | OPEX    Net Rev.      Net Cashflow
 Start    (cents/kWh)(MUSD/yr) (MUSD)    |(cents/kWh) (MUSD/yr)    (MUSD)   |(cents/kWh) (MUSD/yr)    (MUSD)    |(USD/lb)    (MUSD/yr)    (MUSD)    |(MUSD/yr) (MUSD/yr)    (MUSD)
 ________________________________________________________________________________________________________________________________________________________________________________________
-  1      5.50           0.00   0.00     |    2.50     2.42         2.42    |    2.50     0.00         0.00     |    0.00     0.00         0.00     |  2.05      0.37     -58.38
-  2      5.50           0.00   0.00     |    2.50     2.42         4.83    |    2.50     0.00         0.00     |    0.00     0.00         0.00     |  2.05      0.37     -58.01
+  1      5.50           0.00   0.00     |    2.50     2.42         2.42    |    2.50     0.00         0.00     |    0.00     0.00         0.00     |  2.10      0.32     -58.43
+  2      5.50           0.00   0.00     |    2.50     2.42         4.83    |    2.50     0.00         0.00     |    0.00     0.00         0.00     |  2.10      0.32     -58.11
 
 
 

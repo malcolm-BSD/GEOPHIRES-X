@@ -147,6 +147,7 @@ class GeophiresXResult:
             "EXTENDED ECONOMICS": [
                 "Adjusted Project LCOE (after incentives, grants, AddOns,etc)",
                 "Adjusted Project LCOH (after incentives, grants, AddOns,etc)",
+                "Adjusted Project LCOC (after incentives, grants, AddOns,etc)",
                 "Adjusted Project CAPEX (after incentives, grants, AddOns, etc)",
                 "Adjusted Project OPEX (after incentives, grants, AddOns, etc)",
                 "Project NPV   (including AddOns)",
@@ -584,6 +585,25 @@ class GeophiresXResult:
         if sdacgt_profile is not None:
             self.result["S-DAC-GT PROFILE"] = sdacgt_profile
 
+        district_basis = self._get_result_field("District Heating Royalty Basis", is_string_value_field=True)
+        if district_basis is not None:
+            self.result["EXTENDED ECONOMICS"]["District Heating Royalty Basis"] = district_basis
+
+        if any(line.strip() == "*  ROYALTY PAYMENT PROFILE  *" for line in self._lines):
+            lines = self._get_profile_lines("ROYALTY PAYMENT PROFILE")
+            rows = [line.split() for line in lines[2:] if line.strip()]
+            self.result["ROYALTY PAYMENT PROFILE"] = [
+                [
+                    "Year Since Start",
+                    "Electricity (MUSD)",
+                    "Heat (MUSD)",
+                    "Cooling (MUSD)",
+                    "Supplemental (MUSD)",
+                    "Total (MUSD)",
+                ],
+                *[[int(year), *map(float, payments)] for year, *payments in rows],
+            ]
+
         sam_cash_flow_profile = self._get_sam_cash_flow_profile()
         if sam_cash_flow_profile is not None:
             self.result["SAM CASH FLOW PROFILE"] = sam_cash_flow_profile
@@ -676,6 +696,7 @@ class GeophiresXResult:
                     "EXTENDED ECONOMIC PROFILE",
                     "REVENUE & CASHFLOW PROFILE",
                     "DISPATCH PROFILE",
+                    "ROYALTY PAYMENT PROFILE",
                     GeophiresXResult.CARBON_REVENUE_PROFILE_NAME,
                     GeophiresXResult.CCUS_PROFILE_LEGACY_NAME,
                     "S-DAC-GT PROFILE",
