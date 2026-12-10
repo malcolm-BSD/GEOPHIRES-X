@@ -23,6 +23,7 @@ include .readthedocs.yml
 
 include AUTHORS.rst
 include CHANGELOG.rst
+include CITATION.cff
 include CONTRIBUTING.rst
 include LICENSE
 include INSTALL.rst
