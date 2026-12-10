@@ -131,7 +131,7 @@ class HIP_RA_X:
 
     def __init__(self, enable_hip_ra_logging_config=True):
         # get logging started
-        self.logger = logging.getLogger("root")
+        self.logger = logging.getLogger()
 
         if enable_hip_ra_logging_config:
             logging.config.fileConfig(Path(os.path.dirname(os.path.abspath(__file__)), "logging.conf"))

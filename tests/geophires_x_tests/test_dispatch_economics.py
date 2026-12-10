@@ -94,7 +94,10 @@ class DispatchEconomicsTestCase(unittest.TestCase):
                 self.assertEqual(len(report.hourly_thermal_demand), 8760)
                 np.testing.assert_allclose(report.annual_aggregates["annual_curtailed_cooling_kwh"], [4380 * 650])
                 np.testing.assert_allclose(report.annual_aggregates["annual_unmet_cooling_kwh"], [4380 * 400])
-                row = dict(zip(dispatch_profile_columns(report), dispatch_profile_row(report, 0), strict=True))
+                columns = dispatch_profile_columns(report)
+                values = dispatch_profile_row(report, 0)
+                self.assertEqual(len(columns), len(values))
+                row = dict(zip(columns, values))
                 self.assertAlmostEqual(row["Heat Delivered (MW)"], 1.0)
                 self.assertAlmostEqual(row["Cooling Delivered (MW)"], 0.4)
 
