@@ -46,7 +46,10 @@ def _carbon_revenue_outputs(model: Model):
 
 def _dispatch_report_year_count(model: Model, default: int | None = None) -> int | None:
     dispatch_results = getattr(model, "dispatch_results", None)
-    if dispatch_results is None:
+    # Financial reports for royalty contracts and two-product projects include
+    # construction payments and all operating years, independent of the hourly window.
+    if (dispatch_results is None or model.economics.has_royalties
+            or model.surfaceplant.plant_type.value == PlantType.HEATING_AND_COOLING):
         return default
 
     analysis_end_year = int(
@@ -78,7 +81,11 @@ def _annual_operating_costs(model, cost):
     if econ.has_royalties and econ.econmodel.value != EconomicModel.SAM_SINGLE_OWNER_PPA:
         costs[construction:] += (econ.annual_royalty_cost.quantity().to(cost.CurrentUnits).magnitude[construction:]
                                  - econ.royalties_average_annual_cost.quantity().to(cost.CurrentUnits).magnitude)
-    if model.surfaceplant.plant_type.value == PlantType.HEATING_AND_COOLING:
+    dispatch_district = (model.surfaceplant.plant_type.value == PlantType.DISTRICT_HEATING
+                         and getattr(model, "dispatch_results", None) is not None)
+    if dispatch_district:
+        costs[construction:] += econ.annualngcost.quantity().to(cost.CurrentUnits.value).magnitude
+    if dispatch_district or model.surfaceplant.plant_type.value == PlantType.HEATING_AND_COOLING:
         costs[construction:] += (model.surfaceplant.PumpingkWh.quantity()
                                  * model.surfaceplant.electricity_cost_to_buy.quantity()).to(cost.CurrentUnits.value).magnitude
     return costs

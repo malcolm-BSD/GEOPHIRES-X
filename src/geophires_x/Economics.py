@@ -5891,10 +5891,13 @@ class Economics:
                     model.surfaceplant.plant_type.value == PlantType.HEATING_AND_COOLING):  # no value provided by user, use built-in correlation ($2500/ton)
                 cooling_default_cost_usd_per_ton = 2500  # $2,500/ton of cooling. TODO parameterize
 
+                cooling_capacity_mw = np.max(model.surfaceplant.cooling_produced.value)
+                if model.surfaceplant.plant_type.value == PlantType.HEATING_AND_COOLING:
+                    cooling_capacity_mw = self._dispatch_summary_metric(model, "design_cooling_produced_mw", cooling_capacity_mw)
                 self.chillercapex.value = (
                     self._indirect_cost_factor
                     * self._contingency_factor
-                    * np.max(model.surfaceplant.cooling_produced.value)
+                    * cooling_capacity_mw
                     * 1000 / 3.517 * cooling_default_cost_usd_per_ton / 1e6
                 )
 
@@ -6381,7 +6384,7 @@ class Economics:
 
             # district heating O&M cost
             if model.surfaceplant.plant_type.value == PlantType.DISTRICT_HEATING:  # district heating
-                if self.econmodel.value != EconomicModel.SAM_SINGLE_OWNER_PPA:
+                if self.econmodel.value != EconomicModel.SAM_SINGLE_OWNER_PPA and getattr(model, 'dispatch_results', None) is None:
                     self.annualngcost.value = model.surfaceplant.annual_ng_demand.value * self.ngprice.value / 1000
 
                 if self.dhoandmcost.Provided:
@@ -6499,11 +6502,18 @@ class Economics:
                     # friendly by only requiring enabling/disabling 2 parameters rather than up to 6.
 
     def royalty_electricity_kwh(self, model):
+        if getattr(model, 'dispatch_results', None) is not None:
+            # Only exported electricity earns a sales royalty. Imports in other hours
+            # can affect net project cash flow without reducing the royalty base.
+            hourly_exports_mw = np.maximum(model.surfaceplant.NetElectricityProduced.value, 0.)
+            return hourly_exports_mw.reshape(-1, 8760).sum(axis=1) * 1000.
         return model.surfaceplant.NetkWhProduced.value[:model.surfaceplant.plant_lifetime.value]
 
     def customer_heat_kwh(self, model):
         plant = model.surfaceplant
         if plant.plant_type.value == PlantType.DISTRICT_HEATING:
+            if getattr(model, 'dispatch_results', None) is not None:
+                return plant.HeatkWhProduced.value + plant.annual_ng_demand.quantity().to('kWh/yr').magnitude
             demand = plant.annual_heating_demand.quantity().to('kWh/yr').magnitude
             return np.full(plant.plant_lifetime.value, demand)
         return plant.HeatkWhProduced.value
@@ -6721,6 +6731,8 @@ class Economics:
             self.TotalRevenue.value = [0.0] * total_duration
             self.TotalCummRevenue.value = [0.0] * total_duration
 
+            dispatch_district = (model.surfaceplant.plant_type.value == PlantType.DISTRICT_HEATING
+                                 and getattr(model, 'dispatch_results', None) is not None)
             # Based on the style of the project, calculate the revenue & cumulative revenue
             if model.surfaceplant.enduse_option.value == EndUseOptions.ELECTRICITY:
                 self.ElecRevenue.value, self.ElecCummRevenue.value = CalculateRevenue(
@@ -6731,7 +6743,7 @@ class Economics:
             elif model.surfaceplant.enduse_option.value == EndUseOptions.HEAT and model.surfaceplant.plant_type.value not in [PlantType.ABSORPTION_CHILLER, PlantType.HEATING_AND_COOLING]:
                 self.HeatRevenue.value, self.HeatCummRevenue.value = CalculateRevenue(
                     model.surfaceplant.plant_lifetime.value, model.surfaceplant.construction_years.value,
-                    self.customer_heat_kwh(model) if self.econmodel.value == EconomicModel.SAM_SINGLE_OWNER_PPA
+                    self.customer_heat_kwh(model) if self.econmodel.value == EconomicModel.SAM_SINGLE_OWNER_PPA or dispatch_district
                     else model.surfaceplant.HeatkWhProduced.value, self.HeatPrice.value)
                 self.TotalRevenue.value = self.HeatRevenue.value.copy()
                 #self.TotalCummRevenue.value = self.HeatCummRevenue.value
@@ -6804,8 +6816,10 @@ class Economics:
             for i in range(model.surfaceplant.construction_years.value,
                            model.surfaceplant.plant_lifetime.value + model.surfaceplant.construction_years.value, 1):
                 self.TotalRevenue.value[i] = self.TotalRevenue.value[i] - self.Coam.value
-                if model.surfaceplant.plant_type.value == PlantType.HEATING_AND_COOLING:
+                if dispatch_district or model.surfaceplant.plant_type.value == PlantType.HEATING_AND_COOLING:
                     year = i - model.surfaceplant.construction_years.value
+                    if dispatch_district:
+                        self.TotalRevenue.value[i] -= self.annualngcost.value[year]
                     self.TotalRevenue.value[i] -= (model.surfaceplant.PumpingkWh.value[year]
                                                    * model.surfaceplant.electricity_cost_to_buy.value / 1e6)
 

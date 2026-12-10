@@ -143,6 +143,10 @@ def build_levelized_cost_bases(econ: Economics, model: Model) -> dict[str, Level
 
     enduse_option = model.surfaceplant.enduse_option.value
     plant_type = model.surfaceplant.plant_type.value
+    if plant_type == PlantType.DISTRICT_HEATING:
+        district_demand_gwh = (econ.customer_heat_kwh(model) / 1e6
+                               if getattr(model, 'dispatch_results', None) is not None
+                               else model.surfaceplant.annual_heating_demand.value)
 
     if econ.econmodel.value == EconomicModel.FCR:
         # The fixed-charge-rate model keeps the numerator annualized, so each branch only needs
@@ -212,7 +216,7 @@ def build_levelized_cost_bases(econ: Economics, model: Model) -> dict[str, Level
                 + econ.Coam.value
                 + econ.averageannualpumpingcosts.value
                 + econ.averageannualngcost.value,
-                float(model.surfaceplant.annual_heating_demand.value),
+                float(np.mean(district_demand_gwh)),
                 _DISTRICT_HEATING_PRICE_FACTOR,
             )
 
@@ -328,7 +332,7 @@ def build_levelized_cost_bases(econ: Economics, model: Model) -> dict[str, Level
                     )
                     * discount_vector
                 ),
-                float(np.sum(model.surfaceplant.annual_heating_demand.value * discount_vector)),
+                float(np.sum(district_demand_gwh * discount_vector)),
                 _DISTRICT_HEATING_PRICE_FACTOR,
             )
 
@@ -561,7 +565,7 @@ def build_levelized_cost_bases(econ: Economics, model: Model) -> dict[str, Level
             bases[HEAT_COMMODITY] = _build_basis(
                 HEAT_COMMODITY,
                 npv_cap + npv_oandm + npv_fc + npv_it + npv_grt - npv_itc,
-                float(np.sum(model.surfaceplant.annual_heating_demand.value * inflation_vector * discount_vector)),
+                float(np.sum(district_demand_gwh * inflation_vector * discount_vector)),
                 _DISTRICT_HEATING_PRICE_FACTOR,
             )
 
@@ -575,14 +579,22 @@ def build_levelized_cost_bases(econ: Economics, model: Model) -> dict[str, Level
             weights = inflation_vector * discount_vector
         heat = bases.pop(HEAT_COMMODITY)
         cooling_output = float(np.sum(model.surfaceplant.cooling_kWh_Produced.value * weights))
-        cooling_heat = cooling_output / model.surfaceplant.absorption_chiller_cop.value
-        total = heat.discounted_output + cooling_heat
+        total_cost = heat.baseline_discounted_cost_musd
+        if getattr(model, 'dispatch_results', None) is not None:
+            # Curtailment changes the energy sold, while the fixed geothermal split
+            # still determines each product's share of the plant and its costs.
+            cooling_share = model.surfaceplant.chiller_allocation.value / 100.
+            heat_cost = total_cost * (1. - cooling_share)
+            cooling_cost = total_cost * cooling_share
+        else:
+            cooling_heat = cooling_output / model.surfaceplant.absorption_chiller_cop.value
+            total_heat = heat.discounted_output + cooling_heat
+            heat_cost = total_cost * heat.discounted_output / total_heat if total_heat > 0 else 0.
+            cooling_cost = total_cost * cooling_heat / total_heat if total_heat > 0 else 0.
         if heat.discounted_output > 0:
-            bases[HEAT_COMMODITY] = _build_basis(HEAT_COMMODITY, heat.baseline_discounted_cost_musd * heat.discounted_output / total,
-                                                  heat.discounted_output, heat.public_price_factor)
+            bases[HEAT_COMMODITY] = _build_basis(HEAT_COMMODITY, heat_cost, heat.discounted_output, heat.public_price_factor)
         if cooling_output > 0:
-            bases[COOLING_COMMODITY] = _build_basis(COOLING_COMMODITY, heat.baseline_discounted_cost_musd * cooling_heat / total,
-                                                     cooling_output, heat.public_price_factor)
+            bases[COOLING_COMMODITY] = _build_basis(COOLING_COMMODITY, cooling_cost, cooling_output, heat.public_price_factor)
 
     return bases
 

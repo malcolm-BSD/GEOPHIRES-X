@@ -1053,10 +1053,14 @@ class SurfacePlantHeatingAndCooling(SurfacePlantAbsorptionChiller):
         if self.chiller_allocation.Provided and not self.chiller_allocation.Valid:
             raise ValueError("Heat Allocation to Chiller must be between 0 and 100 percent.")
 
-    def _allocate_heat(self):
+    def split_extracted_heat(self, extracted_heat):
+        """Return direct-heating and chiller inputs in the units of extracted_heat."""
         if not 0 <= self.chiller_allocation.value <= 100:
             raise ValueError("Heat Allocation to Chiller must be between 0 and 100 percent.")
-        self.chiller_heat_input.value = self.HeatExtracted.value * (self.chiller_allocation.value / 100.)
-        self.direct_heat_input.value = self.HeatExtracted.value - self.chiller_heat_input.value
+        chiller_heat = extracted_heat * (self.chiller_allocation.value / 100.)
+        return extracted_heat - chiller_heat, chiller_heat
+
+    def _allocate_heat(self):
+        self.direct_heat_input.value, self.chiller_heat_input.value = self.split_extracted_heat(self.HeatExtracted.value)
         self.HeatProduced.value = self.direct_heat_input.value * self.enduse_efficiency_factor.value
         return self.chiller_heat_input.value

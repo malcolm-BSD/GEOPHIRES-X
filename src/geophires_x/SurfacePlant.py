@@ -1339,6 +1339,7 @@ class SurfacePlant:
             CurrentUnits=EnergyUnit.KWH,
             PreferredXUnits="hr",
             PreferredYUnits="kWh",
+            CurrentYUnits=EnergyUnit.KWH,
             ResampleToHourlyYear=True,
             ErrMessage="assume default annual heat demand profile (none)",
             ToolTipText="Historical annual heating demand profile",
@@ -1368,6 +1369,7 @@ class SurfacePlant:
             CurrentUnits=EnergyUnit.KWH,
             PreferredXUnits="hr",
             PreferredYUnits="kWh",
+            CurrentYUnits=EnergyUnit.KWH,
             ResampleToHourlyYear=True,
             ErrMessage="assume default annual cooling demand profile (none)",
             ToolTipText="Historical annual cooling demand profile",
@@ -1396,6 +1398,7 @@ class SurfacePlant:
             CurrentUnits=EnergyUnit.KWH,
             PreferredXUnits="hr",
             PreferredYUnits="kWh",
+            CurrentYUnits=EnergyUnit.KWH,
             ResampleToHourlyYear=True,
             ErrMessage="assume default annual electricity demand profile (none)",
             ToolTipText="Historical annual electricity demand profile",
@@ -1742,11 +1745,7 @@ class SurfacePlant:
                 "or time-value pairs."
             )
 
-        if len(series) != 8760:
-            raise ValueError(
-                f"`TESS Maximum Discharge Power` auto-sizing requires an hourly one-year {parameter_name} profile "
-                f"with 8760 timesteps; received {len(series)}."
-            )
+        series = series[:self.plant_lifetime.value * 8760]
 
         units = getattr(parameter, "CurrentYUnits", EnergyUnit.KWH)
         return self._series_to_mw(series, units, time_step_hours=1.0)
@@ -1879,7 +1878,10 @@ class SurfacePlant:
                         continue
 
                     # this should handle all the non-special cases
-                    ReadParameter(ParameterReadIn, ParameterToModify, model)
+                    preserve_period = self.operating_mode.value == OperatingMode.DISPATCHABLE and key in (
+                        "Annual Heat Demand", "Annual Cooling Demand", "Annual Electricity Demand"
+                    )
+                    ReadParameter(ParameterReadIn, ParameterToModify, model, preserve_period=preserve_period)
 
                     # handle special cases
                     if ParameterToModify.Name == 'End-Use Option':
@@ -1983,6 +1985,9 @@ class SurfacePlant:
             if self.enduse_option.value == EndUseOptions.HEAT:
                 if self.plant_type.value == PlantType.ABSORPTION_CHILLER:
                     allowed_demand_sources = (DispatchDemandSource.ANNUAL_COOLING_DEMAND,)
+                elif self.plant_type.value == PlantType.HEATING_AND_COOLING:
+                    allowed_demand_sources = (DispatchDemandSource.ANNUAL_HEAT_DEMAND,
+                                              DispatchDemandSource.ANNUAL_COOLING_DEMAND)
                 else:
                     allowed_demand_sources = (DispatchDemandSource.ANNUAL_HEAT_DEMAND,)
             elif self.enduse_option.value == EndUseOptions.ELECTRICITY:

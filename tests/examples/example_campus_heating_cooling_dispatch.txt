@@ -1,0 +1,34 @@
+# Campus hot water and chilled water from one geothermal wellfield
+End-Use Option, 2
+Power Plant Type, 10
+Heat Allocation to Chiller, 60
+Absorption Chiller COP, 0.70
+End-Use Efficiency Factor, 1
+# Heat demand controls well flow. Each product earns revenue only on deliveries.
+# Omitting the secondary profile assumes a buyer takes all of that coproduct.
+# The one-year hourly profiles repeat for all three operating years.
+Operating Mode, Dispatchable
+Dispatch Demand Source, Annual Heat Demand
+Annual Heat Demand, ../assets/params/annual_heat_demand.csv
+Annual Cooling Demand, ../assets/params/annual_cooling_demand.csv
+Plant Lifetime, 3
+Dispatch Analysis Start Year, 1
+Dispatch Analysis End Year, 2
+Royalty Revenue Basis, All energy sales
+Royalty Rate, 0.04
+Reservoir Model, 4
+Reservoir Depth, 2.1
+Gradients, 45
+Surface Temperature, 15
+Injection Temperature, 55
+Number of Production Wells, 3
+Number of Injection Wells, 3
+Production Flow Rate per Well, 50
+Ramey Production Wellbore Model, 0
+Production Wellbore Temperature Drop, 5
+Economic Model, 2
+Starting Heat Sale Price, 0.04
+Ending Heat Sale Price, 0.04
+Starting Cooling Sale Price, 0.06
+Ending Cooling Sale Price, 0.06
+Print Output to Console, 0

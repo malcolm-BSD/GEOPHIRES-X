@@ -4,10 +4,10 @@
 
 Simulation Metadata
 ----------------------
- GEOPHIRES Version: 3.12.1
- Simulation Date: 2026-05-09
- Simulation Time:  19:28
- Calculation Time:     39.985 sec
+ GEOPHIRES Version: 3.21.2
+ Simulation Date: 2026-12-09
+ Simulation Time:  18:25
+ Calculation Time:    340.716 sec
 
                            ***SUMMARY OF RESULTS***
 
@@ -42,12 +42,12 @@ Simulation Metadata
       Interest Rate:                                          7.00 %
       Accrued financing during construction:                 0.00 %
       Project lifetime:                                      30 yr
-      Capacity factor:                                       20.0 %
-      Project NPV:                                         -45.52 MUSD
-      Project IRR:                                           0.00 %
-      Project VIR=PI=PIR:                                    0.07
-      Project MOIC:                                         -0.72
-      Project Payback Period:                                 N/A
+      Capacity factor:                                      100.0 %
+      Project NPV:                                         -15.64 MUSD
+      Project IRR:                                           3.51 %
+      Project VIR=PI=PIR:                                    0.68
+      Project MOIC:                                          0.35
+      Project Payback Period:                                      19.12 yr
 
                           ***ENGINEERING PARAMETERS***
 
@@ -112,14 +112,14 @@ Simulation Metadata
          Wellfield maintenance costs:                         0.29 MUSD/yr
          Power plant maintenance costs:                       0.55 MUSD/yr
          Water costs:                                         0.00 MUSD/yr
-         Average Reservoir Pumping Cost:                      0.00 MUSD/yr
+         Average Reservoir Pumping Cost:                      0.01 MUSD/yr
          Absorption Chiller O&M Cost:                         0.42 MUSD/yr
-      Total operating and maintenance costs:                  1.26 MUSD/yr
+      Total operating and maintenance costs:                  1.27 MUSD/yr
 
 
                            ***SURFACE EQUIPMENT SIMULATION RESULTS***
 
-      Average Pumping Power:                                  0.00 MW
+      Average Pumping Power:                                  0.01 MW
 
                             ************************************************************
                             *  HEATING, COOLING AND/OR ELECTRICITY PRODUCTION PROFILE  *

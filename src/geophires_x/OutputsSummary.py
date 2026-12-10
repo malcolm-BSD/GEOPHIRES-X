@@ -89,7 +89,8 @@ def write_summary_of_results(
     f.write(NL)
     f.write(f"      {model.surfaceplant.enduse_option_output.display_name}: "
             f"{model.surfaceplant.enduse_option.value.value}\n")
-    if not dispatch_report and model.surfaceplant.plant_type.value in SPECIAL_HEAT_PLANT_TYPES:
+    report_thermal_economics = not dispatch_report or model.surfaceplant.plant_type.value == PlantType.HEATING_AND_COOLING
+    if report_thermal_economics and model.surfaceplant.plant_type.value in SPECIAL_HEAT_PLANT_TYPES:
         f.write("      Surface Application: " + str(model.surfaceplant.plant_type.value.value) + NL)
     if not dispatch_report and has_electricity_component(model.surfaceplant.enduse_option.value):
         f.write(f"      Average Net Electricity Production:               {np.average(model.surfaceplant.NetElectricityProduced.value):10.2f} " + model.surfaceplant.NetElectricityProduced.CurrentUnits.value + NL)
@@ -115,7 +116,7 @@ def write_summary_of_results(
             f.write(f"      {model.economics.VALCOE_EnergyAdjustment.display_name}: {model.economics.VALCOE_EnergyAdjustment.value:10.2f} {model.economics.VALCOE_EnergyAdjustment.CurrentUnits.value}\n")
             f.write(f"      {model.economics.VALCOE_CapacityAdjustment.display_name}: {model.economics.VALCOE_CapacityAdjustment.value:10.2f} {model.economics.VALCOE_CapacityAdjustment.CurrentUnits.value}\n")
             f.write(f"      {model.economics.VALCOE_FlexibilityAdjustment.display_name}: {model.economics.VALCOE_FlexibilityAdjustment.value:10.2f} {model.economics.VALCOE_FlexibilityAdjustment.CurrentUnits.value}\n")
-    elif not dispatch_report and model.surfaceplant.enduse_option.value in [EndUseOptions.HEAT] and \
+    elif report_thermal_economics and model.surfaceplant.enduse_option.value in [EndUseOptions.HEAT] and \
             model.surfaceplant.plant_type.value not in [PlantType.ABSORPTION_CHILLER]:
         f.write(f"      {model.economics.LCOH.display_name}:            {format_heat_price(model.economics.LCOH.value)} {model.economics.LCOH.CurrentUnits.value}\n")
         if model.economics.DoXLCOCalculations.value:
@@ -126,7 +127,7 @@ def write_summary_of_results(
             f.write(f"      {model.economics.VALCOH_EnergyAdjustment.display_name}: {format_heat_price(model.economics.VALCOH_EnergyAdjustment.value)} {model.economics.VALCOH_EnergyAdjustment.CurrentUnits.value}\n")
             f.write(f"      {model.economics.VALCOH_CapacityAdjustment.display_name}: {format_heat_price(model.economics.VALCOH_CapacityAdjustment.value)} {model.economics.VALCOH_CapacityAdjustment.CurrentUnits.value}\n")
             f.write(f"      {model.economics.VALCOH_FlexibilityAdjustment.display_name}: {format_heat_price(model.economics.VALCOH_FlexibilityAdjustment.value)} {model.economics.VALCOH_FlexibilityAdjustment.CurrentUnits.value}\n")
-    if not dispatch_report and model.surfaceplant.enduse_option.value in [EndUseOptions.HEAT] and model.surfaceplant.plant_type.value in (PlantType.ABSORPTION_CHILLER, PlantType.HEATING_AND_COOLING):
+    if report_thermal_economics and model.surfaceplant.enduse_option.value in [EndUseOptions.HEAT] and model.surfaceplant.plant_type.value in (PlantType.ABSORPTION_CHILLER, PlantType.HEATING_AND_COOLING):
         f.write(f"      {model.economics.LCOC.display_name}:         {model.economics.LCOC.value:10.2f} {model.economics.LCOC.CurrentUnits.value}\n")
         if model.economics.DoXLCOCalculations.value:
             f.write(f"      {model.economics.XLCOC_Market.display_name}: {model.economics.XLCOC_Market.value:10.2f} {model.economics.XLCOC_Market.CurrentUnits.value}\n")

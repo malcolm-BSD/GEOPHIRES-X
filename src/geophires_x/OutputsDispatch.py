@@ -129,6 +129,10 @@ def dispatch_output_rows(model: Model) -> list[tuple[str, float, str]]:
                 ),
                 ("Peak peaking boiler demand", metrics.get("peak_district_heating_boiler_mw", 0.0), "MW"),
             ])
+    if plant_type == PlantType.HEATING_AND_COOLING:
+        secondary = "heat" if demand_type == "cooling" else "cooling"
+        summary_rows.append((f"Annual geothermal {secondary} delivered",
+                             metrics[f"annual_served_{secondary}_kwh"] / 1e6, "GWh/year"))
     rows[3:3] = summary_rows
     return rows
 
