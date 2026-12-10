@@ -58,6 +58,10 @@ costs were omitted.
 
 1. [example_SAM-single-owner-PPA-8_heat](https://gtp.scientificwebservices.com/geophires?geophires-example-id=example_SAM-single-owner-PPA-8_heat): Direct-Use Heat
 
+## Combined heating and cooling
+
+Power Plant Type 10 supports SAM Single Owner financing in BASELOAD and hourly DISPATCH. Heat and chilled-water sales appear separately in the SAM cash flow. The two nominal levelized costs share the project's present-value costs according to geothermal heat allocation. The [campus examples](combined-heating-cooling.md) document the allocation rules and include thermal storage.
+
 ## Cogeneration
 
 Combined Heat and Power (CHP) end-uses simulate both electricity and direct-use heat generation.

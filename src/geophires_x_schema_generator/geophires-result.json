@@ -1004,6 +1004,9 @@
             "design_cooling_produced_mw": {
               "type": "number"
             },
+            "installed_chiller_capacity_mw": {
+              "type": "number"
+            },
             "design_heat_pump_electricity_consumed_mw": {
               "type": "number"
             },
@@ -1032,6 +1035,84 @@
               "type": "number"
             },
             "peak_district_heating_boiler_mw": {
+              "type": "number"
+            },
+            "tess_enabled": {
+              "type": "number"
+            },
+            "tess_charge_control_strategy": {
+              "type": "number"
+            },
+            "tess_moving_average_window_hours": {
+              "type": "number"
+            },
+            "tess_volume_m3": {
+              "type": "number"
+            },
+            "tess_usable_capacity_mwh": {
+              "type": "number"
+            },
+            "tess_initial_temperature_c": {
+              "type": "number"
+            },
+            "tess_final_temperature_c": {
+              "type": "number"
+            },
+            "tess_min_temperature_c": {
+              "type": "number"
+            },
+            "tess_max_temperature_c": {
+              "type": "number"
+            },
+            "tess_average_soc": {
+              "type": "number"
+            },
+            "tess_min_soc": {
+              "type": "number"
+            },
+            "tess_max_soc": {
+              "type": "number"
+            },
+            "tess_annual_charge_kwh": {
+              "type": "number"
+            },
+            "tess_annual_discharge_kwh": {
+              "type": "number"
+            },
+            "tess_annual_standby_loss_kwh": {
+              "type": "number"
+            },
+            "tess_annual_efficiency_loss_kwh": {
+              "type": "number"
+            },
+            "tess_annual_curtailed_heat_kwh": {
+              "type": "number"
+            },
+            "tess_equivalent_full_cycles": {
+              "type": "number"
+            },
+            "peak_customer_demand_mw": {
+              "type": "number"
+            },
+            "peak_geothermal_charge_mw": {
+              "type": "number"
+            },
+            "customer_demand_standard_deviation_mw": {
+              "type": "number"
+            },
+            "geothermal_output_standard_deviation_mw": {
+              "type": "number"
+            },
+            "geothermal_output_smoothing_ratio": {
+              "type": "number"
+            },
+            "geothermal_peak_reduction_fraction": {
+              "type": "number"
+            },
+            "geothermal_output_variability_reduction_fraction": {
+              "type": "number"
+            },
+            "annual_tess_served_heat_kwh": {
               "type": "number"
             }
           },
@@ -1077,6 +1158,18 @@
               }
             },
             "annual_heat_demand_kwh": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            },
+            "annual_curtailed_heat_kwh": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            },
+            "annual_curtailed_cooling_kwh": {
               "type": "array",
               "items": {
                 "type": "number"

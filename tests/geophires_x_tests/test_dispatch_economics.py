@@ -5,11 +5,13 @@ from tempfile import TemporaryDirectory
 import numpy as np
 
 from geophires_x.Dispatch import DemandProfileFactory
+from geophires_x.Dispatch import build_dispatch_summary_json
 from geophires_x.DispatchReporting import dispatch_profile_columns
 from geophires_x.DispatchReporting import dispatch_profile_row
 from geophires_x.Model import Model
 from geophires_x.OptionList import DispatchDemandSource
 from geophires_x.OutputsUtils import heat_allocation_profile
+from geophires_x_schema_generator import GeophiresXSchemaGenerator
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
 CAMPUS = EXAMPLES / "example_campus_heating_cooling_dispatch.txt"
@@ -31,7 +33,15 @@ class DispatchEconomicsTestCase(unittest.TestCase):
 
     def model(self, heat=(1000, 0), cooling=(400, 400), **parameters):
         # Use the shipped campus case with small loads whose sales can be checked by hand.
-        overrides = {"Annual Heat Demand": None, "Annual Cooling Demand": None, **parameters}
+        overrides = {
+            "Annual Heat Demand": None,
+            "Annual Cooling Demand": None,
+            "Dispatch Follow Both Thermal Demands": False,
+            "Heat Allocation to Chiller": 60,
+            "Number of Production Wells": 3,
+            "Number of Injection Wells": 3,
+            **parameters,
+        }
         for name, values in (("Annual Heat Demand", heat), ("Annual Cooling Demand", cooling)):
             if values is not None:
                 overrides[name] = self.demand_file(name, values)
@@ -176,9 +186,61 @@ class DispatchEconomicsTestCase(unittest.TestCase):
                 royalty_basis = demand if basis == "All customer heat" else geothermal
                 np.testing.assert_allclose(econ.annual_royalty_cost.value[-3:], royalty_basis * 0.04 * 0.04 / 1e6)
 
-    def test_combined_dispatch_validates_plant_and_financial_options(self):
-        with self.assertRaisesRegex(ValueError, "SAM_SINGLE_OWNER_PPA"):
-            self.model(**{"Economic Model": 5}).Calculate()
+    def test_campus_delivers_twice_as_much_cooling_in_each_operating_year(self):
+        model = Model(input_file=CAMPUS, enable_geophires_logging_config=False)
+        model.read_parameters()
+        model.Calculate()
+        plant = model.surfaceplant
+        self.assertTrue(np.all(plant.HeatkWhProduced.value > 0))
+        np.testing.assert_allclose(plant.cooling_kWh_Produced.value, 2 * plant.HeatkWhProduced.value, rtol=1e-9)
+        for product in ("heat", "cooling"):
+            np.testing.assert_allclose(
+                model.dispatch_results.annual_aggregates[f"annual_unmet_{product}_kwh"], 0, atol=1e-5
+            )
+
+    def test_sam_storage_project_finances_both_metered_products(self):
+        model = Model(
+            input_file=EXAMPLES / "campus_dispatch" / "cooling_priority_storage_sam.txt",
+            enable_geophires_logging_config=False,
+        )
+        model.read_parameters()
+        model.Calculate()
+        plant, econ, dispatch = model.surfaceplant, model.economics, model.dispatch_results
+        sam = econ.sam_economics_calculations
+        sales = {source.name: source for source in sam.capacity_payment_revenue_sources}
+        for product, output, tariff in (
+            ("Heat", plant.HeatkWhProduced, 0.04),
+            ("Cooling", plant.cooling_kWh_Produced, 0.06),
+        ):
+            self.assertTrue(np.all(output.value > 0))
+            np.testing.assert_allclose(sales[product].amount_provided, output.value)
+            np.testing.assert_allclose(sales[product].revenue_usd, output.value * tariff, atol=0.5)
+            np.testing.assert_allclose(sam.production_royalties_usd[product], output.value * tariff * 0.04)
+        summary = build_dispatch_summary_json(model)
+        schema = GeophiresXSchemaGenerator._dispatch_summary_schema()["properties"]
+        for section in ("summary_metrics", "annual_aggregates"):
+            self.assertEqual(set(summary[section]) - set(schema[section]["properties"]), set())
+        self.assertGreater(sum(dispatch.hourly_tess_discharge_to_load), 0)
+        self.assertGreater(sum(dispatch.hourly_tess_charge_from_geothermal), 0)
+        np.testing.assert_allclose(
+            sum(sam.thermal_operating_costs_usd.values()), plant.PumpingkWh.value * plant.electricity_cost_to_buy.value
+        )
+        np.testing.assert_allclose(econ.TotalRevenue.value, np.asarray(sam.after_tax_cash_flow_usd) / 1e6)
+        rows = {r[0]: r[1:] for r in sam.sam_cash_flow_profile if r}
+        heat_cost = rows["Present value of annual heat costs ($)"][0]
+        cooling_cost = rows["Present value of annual cooling costs ($)"][0]
+        self.assertAlmostEqual(heat_cost + cooling_cost, rows["Present value of annual costs ($)"][0], delta=2)
+        weights = (1 + sam.nominal_discount_rate.value / 100) ** -np.arange(2, dtype=float)
+        direct, drive = (
+            a.value.reshape(-1, 8760).sum(axis=1) for a in (plant.direct_heat_input, plant.chiller_heat_input)
+        )
+        self.assertAlmostEqual(
+            cooling_cost / (heat_cost + cooling_cost),
+            np.dot(drive, weights) / np.dot(direct + drive, weights),
+            places=6,
+        )
+        self.assertGreater(econ.LCOH.value, 0)
+        self.assertGreater(econ.LCOC.value, 0)
 
     def check_sales(self, model, *, heat=0.0, cooling=0.0, electricity=0.0, purchases=0.0):
         """Independent operating-year dollar reconciliation using the fixture tariffs."""

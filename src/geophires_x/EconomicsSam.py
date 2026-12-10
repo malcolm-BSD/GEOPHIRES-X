@@ -86,6 +86,7 @@ def validate_read_parameters(model: Model) -> None:
         PlantType.SINGLE_FLASH,
         PlantType.DOUBLE_FLASH,
         PlantType.ABSORPTION_CHILLER,
+        PlantType.HEATING_AND_COOLING,
         PlantType.INDUSTRIAL,
         PlantType.HEAT_PUMP,
         PlantType.DISTRICT_HEATING,
@@ -101,10 +102,11 @@ def validate_read_parameters(model: Model) -> None:
         )
 
     if (
-        model.surfaceplant.plant_type.value in (PlantType.HEAT_PUMP, PlantType.DISTRICT_HEATING, PlantType.RTES)
+        model.surfaceplant.plant_type.value in (PlantType.HEAT_PUMP, PlantType.DISTRICT_HEATING, PlantType.RTES,
+                                               PlantType.HEATING_AND_COOLING)
         and model.surfaceplant.enduse_option.value != EndUseOptions.HEAT
     ):
-        raise ValueError('SAM heat pumps, district heating, and thermal storage require the direct-use heat end use.')
+        raise ValueError(f'SAM {model.surfaceplant.plant_type.value.value} requires the direct-use heat end use.')
     if model.surfaceplant.plant_type.value == PlantType.RTES and not hasattr(model.reserv, 'SimulatedHeat'):
         raise ValueError('SAM reservoir thermal energy storage requires the SUTRA reservoir model.')
 
@@ -238,7 +240,14 @@ def calculate_sam_economics(model: Model, *, recalculate: bool = False) -> SamEc
         ),
     )
 
-    if model.surfaceplant.plant_type.value in (PlantType.HEAT_PUMP, PlantType.DISTRICT_HEATING, PlantType.RTES):
+    if model.surfaceplant.plant_type.value == PlantType.HEATING_AND_COOLING:
+        plant = model.surfaceplant
+        discount_rate = _calculate_nominal_discount_rate_pct(model) / 100.0
+        weights = (1.0 + discount_rate) ** -np.arange(plant.plant_lifetime.value, dtype=float)
+        sam_economics.cooling_share_of_thermal_cost = plant.cooling_cost_share(weights)
+        sam_economics.electricity_plant_frac_of_capex = 0.0
+
+    if model.economics.uses_metered_sam_heat_sales(model):
         sam_economics.thermal_operating_costs_usd = thermal_costs
 
     sam_economics.overnight_capital_cost.value = (
@@ -597,7 +606,7 @@ def _get_utility_rate_parameters(m: Model) -> dict[str, Any]:
         m.surfaceplant.NetkWhProduced.quantity().to(convertible_unit('kWh')).magnitude
     )
 
-    if isinstance(net_kwh_produced_series, Iterable):
+    if isinstance(net_kwh_produced_series, Iterable) and max_total_kWh_produced > 0:
         degradation_total = [
             (max_total_kWh_produced - it) / max_total_kWh_produced * 100 for it in net_kwh_produced_series
         ]
@@ -615,6 +624,10 @@ def _thermal_operating_costs_usd(model: Model) -> dict[str, np.ndarray]:
         return {}
     tariff = plant.electricity_cost_to_buy.quantity().to('USD/kWh').magnitude
     costs = {'Well pumping electricity': plant.PumpingkWh.quantity().to('kWh/yr').magnitude * tariff}
+    if plant.plant_type.value == PlantType.HEATING_AND_COOLING and getattr(model, 'dispatch_results', None) is not None:
+        chiller_pumping = plant.chiller_pumping_kwh.quantity().to('kWh/yr').magnitude * tariff
+        costs['Well pumping electricity'] = costs['Well pumping electricity'] - chiller_pumping
+        costs['Chilled-water pumping electricity'] = chiller_pumping
     if plant.plant_type.value == PlantType.HEAT_PUMP:
         costs['Heat pump compressor electricity'] = (
             plant.heat_pump_electricity_kwh_used.quantity().to('kWh/yr').magnitude * tariff
@@ -823,6 +836,7 @@ def _get_capacity_payment_revenue_sources(model: Model) -> list[CapacityPaymentR
         ]
 
     if has_heat_revenue or model.surfaceplant.plant_type.value in (
+        PlantType.HEATING_AND_COOLING,
         PlantType.HEAT_PUMP,
         PlantType.DISTRICT_HEATING,
         PlantType.RTES,
@@ -842,7 +856,12 @@ def _get_capacity_payment_revenue_sources(model: Model) -> list[CapacityPaymentR
         heat_credit = np.asarray(econ.geothermal_heat_delivered_kwh(model)) * econ.PTCHeatPrice
         ret.append(CapacityPaymentRevenueSource(name='Heat production credit', revenue_usd=heat_credit.tolist()))
 
-    if has_cooling_revenue:
+    combined = model.surfaceplant.plant_type.value == PlantType.HEATING_AND_COOLING
+    if combined and econ.PTCCooling.Provided:
+        cooling_credit = np.asarray(model.surfaceplant.cooling_kWh_Produced.value) * econ.PTCCoolingPrice
+        ret.append(CapacityPaymentRevenueSource(name='Cooling production credit', revenue_usd=cooling_credit.tolist()))
+
+    if has_cooling_revenue or combined:
         # cooling_kWh_Produced's default preferred units are kWh/yr.
         # The /yr is redundant when displaying on an annualized basis.
         # TODO there are various degrees of increased sophistication with which this adjustment could be performed,

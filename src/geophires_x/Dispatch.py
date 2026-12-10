@@ -1239,8 +1239,8 @@ class DispatchableOperatingModeStrategy(OperatingModeStrategy):
         analysis_end_year = model.surfaceplant.dispatch_analysis_end_year.value
         if model.surfaceplant.plant_type.value == PlantType.HEATING_AND_COOLING:
             if model.economics.econmodel.value not in (EconomicModel.FCR, EconomicModel.STANDARDIZED_LEVELIZED_COST,
-                                                       EconomicModel.BICYCLE):
-                raise ValueError("Combined heating and cooling dispatch supports FCR, Standardized Levelized Cost, and BICYCLE.")
+                                                       EconomicModel.BICYCLE, EconomicModel.SAM_SINGLE_OWNER_PPA):
+                raise ValueError("Combined heating and cooling dispatch supports FCR, Standardized Levelized Cost, BICYCLE, and SAM Single Owner PPA.")
         dispatch_demand_mw = demand_profile.for_lifetime(plant_lifetime_years)
         model.dispatch_results = DispatchResults.initialize(
             len(dispatch_demand_mw),

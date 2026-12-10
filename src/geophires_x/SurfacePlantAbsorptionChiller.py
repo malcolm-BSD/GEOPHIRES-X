@@ -1077,6 +1077,16 @@ class SurfacePlantHeatingAndCooling(SurfacePlantAbsorptionChiller):
         if self.chiller_allocation.Provided and not self.chiller_allocation.Valid:
             raise ValueError("Heat Allocation to Chiller must be between 0 and 100 percent.")
 
+    def cooling_cost_share(self, annual_weights):
+        """Fraction of shared thermal cost assigned to the absorption chiller."""
+        if self.follow_both_demands.value:
+            direct = self.direct_heat_input.value.reshape(-1, 8760).sum(axis=1)
+            chiller = self.chiller_heat_input.value.reshape(-1, 8760).sum(axis=1)
+            total = np.sum((direct + chiller) * annual_weights)
+            if total > 0:
+                return np.sum(chiller * annual_weights) / total
+        return self.chiller_allocation.value / 100.
+
     def split_extracted_heat(self, extracted_heat):
         """Return direct-heating and chiller inputs in the units of extracted_heat."""
         if not 0 <= self.chiller_allocation.value <= 100:

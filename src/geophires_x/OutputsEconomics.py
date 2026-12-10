@@ -372,7 +372,7 @@ def write_operation_and_maintenance_costs(model: Model, f: TextIOWrapper, is_sam
             f.write(f"         {royalties_label}{econ.royalties_average_annual_cost.value:10.2f} {econ.royalties_average_annual_cost.CurrentUnits.value}\n")
 
     total_operating_cost = econ.Coam.value
-    if is_sam_econ_model and model.surfaceplant.plant_type.value in (PlantType.HEAT_PUMP, PlantType.DISTRICT_HEATING):
+    if is_sam_econ_model and model.surfaceplant.plant_type.value in (PlantType.HEAT_PUMP, PlantType.DISTRICT_HEATING, PlantType.HEATING_AND_COOLING):
         for annual_cost in econ.sam_economics_calculations.thermal_operating_costs_usd.values():
             total_operating_cost += quantity(np.mean(annual_cost), 'USD/yr').to(econ.Coam.CurrentUnits).magnitude
     elif not econ.oamtotalfixed.Valid:

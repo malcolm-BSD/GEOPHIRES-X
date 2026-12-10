@@ -58,6 +58,31 @@ class CombinedHeatingCoolingTestCase(unittest.TestCase):
                     receipts,
                 )
 
+    def test_sam_baseload_sales_credits_and_shared_costs(self):
+        model = self.campus_model(
+            extra="Economic Model, 5\nConstruction Years, 2\nPlant Lifetime, 3\nProduction Tax Credit Inflation Adjusted, False\nProduction Tax Credit Heat, 1\n"
+            "Production Tax Credit Cooling, 2\nRoyalty Rate, .04\nRoyalty Revenue Basis, All energy sales"
+        )
+        model.Calculate()
+        plant, econ = model.surfaceplant, model.economics
+        sam = econ.sam_economics_calculations
+        sources = {s.name: np.asarray(s.revenue_usd) for s in sam.capacity_payment_revenue_sources}
+        for product, output, tariff, credit_per_mmbtu in (
+            ("Heat", plant.HeatkWhProduced.value, 0.04, 1),
+            ("Cooling", plant.cooling_kWh_Produced.value, 0.06, 2),
+        ):
+            np.testing.assert_allclose(sources[product], output * tariff, atol=0.5)
+            np.testing.assert_allclose(
+                sources[f"{product} production credit"], output * credit_per_mmbtu / 293.07107, rtol=1e-6
+            )
+            np.testing.assert_allclose(sam.production_royalties_usd[product], output * tariff * 0.04)
+        rows = {r[0]: r[1:] for r in sam.sam_cash_flow_profile if r}
+        total = rows["Present value of annual costs ($)"][0]
+        self.assertAlmostEqual(rows["Present value of annual heat costs ($)"][0], 0.4 * total, delta=1)
+        self.assertAlmostEqual(rows["Present value of annual cooling costs ($)"][0], 0.6 * total, delta=1)
+        self.assertGreater(econ.LCOH.value, 0)
+        self.assertGreater(econ.LCOC.value, 0)
+
     def test_project_cashflow_at_ten_mw(self):
         model = self.ten_mw_project()
         plant, econ = model.surfaceplant, model.economics

@@ -88,6 +88,7 @@ class SamEconomicsCalculations:
     capacity_payment_revenue_sources: list[CapacityPaymentRevenueSource] = field(default_factory=list)
 
     construction_start_calendar_year: int | None = None
+    cooling_share_of_thermal_cost: float | None = None
 
     @property
     def after_tax_cash_flow_usd(self):
@@ -491,6 +492,7 @@ class SamEconomicsCalculations:
 
         # --- Non-electricity levelized metrics (LCOH, LCOC) ---
         def insert_non_electricity_levelized_metrics(
+            thermal_cost_share: float,
             amount_provided_kwh_row_name: str,  # e.g. 'Heat provided (kWh)'
             amount_provided_unit: str,  # e.g. 'MMBTU'
             levelized_cost_nominal_row_base_name: str,  # e.g. 'LCOH Levelized cost of heating nominal'
@@ -520,7 +522,7 @@ class SamEconomicsCalculations:
             pv_amount_provided_year_0_kwh = _calculate_pv_year_0(amount_provided_backfilled)
 
             # Thermal portion of PV of annual costs at Year 0
-            pv_non_elec_costs_year_0_usd = pv_costs_year_0 * (1.0 - self.electricity_plant_frac_of_capex)
+            pv_non_elec_costs_year_0_usd = pv_costs_year_0 * (1.0 - self.electricity_plant_frac_of_capex) * thermal_cost_share
 
             # Levelized cost = thermal costs / amount provided (converted to target unit)
             levelized_cost_nominal_entry: float | str = 'NaN'
@@ -597,6 +599,7 @@ class SamEconomicsCalculations:
 
         def insert_lcoh_metrics():
             insert_non_electricity_levelized_metrics(
+                thermal_cost_share=1.0 if self.cooling_share_of_thermal_cost is None else 1.0 - self.cooling_share_of_thermal_cost,
                 amount_provided_kwh_row_name='Heat provided (kWh)',
                 amount_provided_unit='MMBTU',  # TODO maybe should be derived from LCOH preferred units
                 levelized_cost_nominal_row_base_name=f'LCOH Levelized cost of heating nominal',
@@ -609,6 +612,7 @@ class SamEconomicsCalculations:
         def insert_lcoc_metrics():
             insert_non_electricity_levelized_metrics(
                 # See relevant TODO in geophires_x.EconomicsSam._get_capacity_payment_revenue_sources re: unit
+                thermal_cost_share=1.0 if self.cooling_share_of_thermal_cost is None else self.cooling_share_of_thermal_cost,
                 amount_provided_kwh_row_name='Cooling provided (kWh)',
                 amount_provided_unit='MMBTU',  # TODO maybe should be derived from LCOC preferred units
                 levelized_cost_nominal_row_base_name=f'LCOC Levelized cost of cooling nominal',

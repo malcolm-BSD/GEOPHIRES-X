@@ -9203,6 +9203,68 @@
         }
       }
     },
+    "Dispatch Follow Both Thermal Demands": {
+      "description": "Adjust the geothermal heat split hourly to serve both loads. Dispatch Demand Source has priority.",
+      "type": "boolean",
+      "units": null,
+      "category": "Surface Plant",
+      "default": false,
+      "minimum": null,
+      "maximum": null,
+      "x-dependencies": {
+        "effect": "enable",
+        "match": "all",
+        "conditions": [
+          {
+            "parameter": "Operating Mode",
+            "operator": "in",
+            "values": [
+              2,
+              "Dispatchable"
+            ]
+          },
+          {
+            "parameter": "Power Plant Type",
+            "operator": "in",
+            "values": [
+              10
+            ]
+          }
+        ],
+        "reason": "Hourly allocation is available for combined heating and cooling dispatch.",
+        "depends_on": [
+          "Operating Mode",
+          "Power Plant Type"
+        ]
+      },
+      "x-ui": {
+        "tab": "surface-plant",
+        "group": "Dispatch configuration",
+        "order": 265,
+        "dependency": {
+          "effect": "enable",
+          "match": "all",
+          "conditions": [
+            {
+              "parameter": "Operating Mode",
+              "operator": "in",
+              "values": [
+                2,
+                "Dispatchable"
+              ]
+            },
+            {
+              "parameter": "Power Plant Type",
+              "operator": "in",
+              "values": [
+                10
+              ]
+            }
+          ],
+          "reason": "Hourly allocation is available for combined heating and cooling dispatch."
+        }
+      }
+    },
     "Dead-state Pressure": {
       "description": "",
       "type": "number",
@@ -18863,11 +18925,12 @@
               6,
               7,
               8,
-              9
+              9,
+              10
             ]
           }
         ],
-        "reason": "Used only when saleable heat, rather than cooling, is produced.",
+        "reason": "Used when the plant delivers saleable heat.",
         "depends_on": [
           "End-Use Option",
           "Power Plant Type"
@@ -18905,11 +18968,12 @@
                 6,
                 7,
                 8,
-                9
+                9,
+                10
               ]
             }
           ],
-          "reason": "Used only when saleable heat, rather than cooling, is produced."
+          "reason": "Used when the plant delivers saleable heat."
         }
       }
     },
@@ -18949,11 +19013,12 @@
               6,
               7,
               8,
-              9
+              9,
+              10
             ]
           }
         ],
-        "reason": "Used only when saleable heat, rather than cooling, is produced.",
+        "reason": "Used when the plant delivers saleable heat.",
         "depends_on": [
           "End-Use Option",
           "Power Plant Type"
@@ -18991,11 +19056,12 @@
                 6,
                 7,
                 8,
-                9
+                9,
+                10
               ]
             }
           ],
-          "reason": "Used only when saleable heat, rather than cooling, is produced."
+          "reason": "Used when the plant delivers saleable heat."
         }
       }
     },
@@ -19035,11 +19101,12 @@
               6,
               7,
               8,
-              9
+              9,
+              10
             ]
           }
         ],
-        "reason": "Used only when saleable heat, rather than cooling, is produced.",
+        "reason": "Used when the plant delivers saleable heat.",
         "depends_on": [
           "End-Use Option",
           "Power Plant Type"
@@ -19077,11 +19144,12 @@
                 6,
                 7,
                 8,
-                9
+                9,
+                10
               ]
             }
           ],
-          "reason": "Used only when saleable heat, rather than cooling, is produced."
+          "reason": "Used when the plant delivers saleable heat."
         }
       }
     },
@@ -19121,11 +19189,12 @@
               6,
               7,
               8,
-              9
+              9,
+              10
             ]
           }
         ],
-        "reason": "Used only when saleable heat, rather than cooling, is produced.",
+        "reason": "Used when the plant delivers saleable heat.",
         "depends_on": [
           "End-Use Option",
           "Power Plant Type"
@@ -19163,11 +19232,12 @@
                 6,
                 7,
                 8,
-                9
+                9,
+                10
               ]
             }
           ],
-          "reason": "Used only when saleable heat, rather than cooling, is produced."
+          "reason": "Used when the plant delivers saleable heat."
         }
       }
     },
@@ -19422,11 +19492,12 @@
             "parameter": "Power Plant Type",
             "operator": "in",
             "values": [
-              5
+              5,
+              10
             ]
           }
         ],
-        "reason": "Used only when cooling is produced.",
+        "reason": "Used when the plant delivers cooling.",
         "depends_on": [
           "End-Use Option",
           "Power Plant Type"
@@ -19451,11 +19522,12 @@
               "parameter": "Power Plant Type",
               "operator": "in",
               "values": [
-                5
+                5,
+                10
               ]
             }
           ],
-          "reason": "Used only when cooling is produced."
+          "reason": "Used when the plant delivers cooling."
         }
       }
     },
@@ -19482,11 +19554,12 @@
             "parameter": "Power Plant Type",
             "operator": "in",
             "values": [
-              5
+              5,
+              10
             ]
           }
         ],
-        "reason": "Used only when cooling is produced.",
+        "reason": "Used when the plant delivers cooling.",
         "depends_on": [
           "End-Use Option",
           "Power Plant Type"
@@ -19511,11 +19584,12 @@
               "parameter": "Power Plant Type",
               "operator": "in",
               "values": [
-                5
+                5,
+                10
               ]
             }
           ],
-          "reason": "Used only when cooling is produced."
+          "reason": "Used when the plant delivers cooling."
         }
       }
     },
@@ -19542,11 +19616,12 @@
             "parameter": "Power Plant Type",
             "operator": "in",
             "values": [
-              5
+              5,
+              10
             ]
           }
         ],
-        "reason": "Used only when cooling is produced.",
+        "reason": "Used when the plant delivers cooling.",
         "depends_on": [
           "End-Use Option",
           "Power Plant Type"
@@ -19571,11 +19646,12 @@
               "parameter": "Power Plant Type",
               "operator": "in",
               "values": [
-                5
+                5,
+                10
               ]
             }
           ],
-          "reason": "Used only when cooling is produced."
+          "reason": "Used when the plant delivers cooling."
         }
       }
     },
@@ -19602,11 +19678,12 @@
             "parameter": "Power Plant Type",
             "operator": "in",
             "values": [
-              5
+              5,
+              10
             ]
           }
         ],
-        "reason": "Used only when cooling is produced.",
+        "reason": "Used when the plant delivers cooling.",
         "depends_on": [
           "End-Use Option",
           "Power Plant Type"
@@ -19631,11 +19708,12 @@
               "parameter": "Power Plant Type",
               "operator": "in",
               "values": [
-                5
+                5,
+                10
               ]
             }
           ],
-          "reason": "Used only when cooling is produced."
+          "reason": "Used when the plant delivers cooling."
         }
       }
     },
@@ -20201,11 +20279,12 @@
               6,
               7,
               8,
-              9
+              9,
+              10
             ]
           }
         ],
-        "reason": "Used only when saleable heat, rather than cooling, is produced.",
+        "reason": "Used when the plant delivers saleable heat.",
         "depends_on": [
           "End-Use Option",
           "Power Plant Type"
@@ -20243,11 +20322,12 @@
                 6,
                 7,
                 8,
-                9
+                9,
+                10
               ]
             }
           ],
-          "reason": "Used only when saleable heat, rather than cooling, is produced."
+          "reason": "Used when the plant delivers saleable heat."
         }
       }
     },
@@ -20274,11 +20354,12 @@
             "parameter": "Power Plant Type",
             "operator": "in",
             "values": [
-              5
+              5,
+              10
             ]
           }
         ],
-        "reason": "Used only when cooling is produced.",
+        "reason": "Used when the plant delivers cooling.",
         "depends_on": [
           "End-Use Option",
           "Power Plant Type"
@@ -20303,11 +20384,12 @@
               "parameter": "Power Plant Type",
               "operator": "in",
               "values": [
-                5
+                5,
+                10
               ]
             }
           ],
-          "reason": "Used only when cooling is produced."
+          "reason": "Used when the plant delivers cooling."
         }
       }
     },

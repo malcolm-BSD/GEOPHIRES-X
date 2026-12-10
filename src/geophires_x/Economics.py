@@ -177,7 +177,7 @@ def BuildPTCModel(plantlifetime: int, duration: int, ptc_price: float,
     """
     # Build the PTC price model by setting the price to the PTCPrice for the duration of the PTC
     Price = [0.0] * plantlifetime
-    for year in range(0, duration, 1):
+    for year in range(min(duration, plantlifetime)):
         Price[year] = ptc_price
         if ptc_inflation_adjusted and year > 0:
             Price[year] = Price[year-1] * (1 + inflation_rate)
@@ -3626,8 +3626,8 @@ class Economics:
                                           'values': [2, 31, 32, 41, 42, 51, 52]},
                                       {   'parameter': 'Power Plant Type',
                                           'operator': 'in',
-                                          'values': [1, 2, 3, 4, 6, 7, 8, 9]}],
-                    'reason': 'Used only when saleable heat, rather than cooling, is produced.'},
+                                          'values': [1, 2, 3, 4, 6, 7, 8, 9, 10]}],
+                    'reason': 'Used when the plant delivers saleable heat.'},
             },
         )
         self.HeatEndPrice = self.ParameterDict[self.HeatEndPrice.Name] = floatParameter(
@@ -3650,8 +3650,8 @@ class Economics:
                                           'values': [2, 31, 32, 41, 42, 51, 52]},
                                       {   'parameter': 'Power Plant Type',
                                           'operator': 'in',
-                                          'values': [1, 2, 3, 4, 6, 7, 8, 9]}],
-                    'reason': 'Used only when saleable heat, rather than cooling, is produced.'},
+                                          'values': [1, 2, 3, 4, 6, 7, 8, 9, 10]}],
+                    'reason': 'Used when the plant delivers saleable heat.'},
             },
         )
         self.HeatEscalationStart = self.ParameterDict[self.HeatEscalationStart.Name] = intParameter(
@@ -3674,8 +3674,8 @@ class Economics:
                                           'values': [2, 31, 32, 41, 42, 51, 52]},
                                       {   'parameter': 'Power Plant Type',
                                           'operator': 'in',
-                                          'values': [1, 2, 3, 4, 6, 7, 8, 9]}],
-                    'reason': 'Used only when saleable heat, rather than cooling, is produced.'},
+                                          'values': [1, 2, 3, 4, 6, 7, 8, 9, 10]}],
+                    'reason': 'Used when the plant delivers saleable heat.'},
             },
         )
         self.HeatEscalationRate = self.ParameterDict[self.HeatEscalationRate.Name] = floatParameter(
@@ -3699,8 +3699,8 @@ class Economics:
                                           'values': [2, 31, 32, 41, 42, 51, 52]},
                                       {   'parameter': 'Power Plant Type',
                                           'operator': 'in',
-                                          'values': [1, 2, 3, 4, 6, 7, 8, 9]}],
-                    'reason': 'Used only when saleable heat, rather than cooling, is produced.'},
+                                          'values': [1, 2, 3, 4, 6, 7, 8, 9, 10]}],
+                    'reason': 'Used when the plant delivers saleable heat.'},
             },
         )
         self.ElecStartPrice = self.ParameterDict[self.ElecStartPrice.Name] = floatParameter(
@@ -3809,8 +3809,8 @@ class Economics:
                 "dependency": {   'effect': 'enable',
                     'match': 'all',
                     'conditions': [   {'parameter': 'End-Use Option', 'operator': 'in', 'values': [2]},
-                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [5]}],
-                    'reason': 'Used only when cooling is produced.'},
+                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [5, 10]}],
+                    'reason': 'Used when the plant delivers cooling.'},
             },
         )
         self.CoolingEndPrice = self.ParameterDict[self.CoolingEndPrice.Name] = floatParameter(
@@ -3828,8 +3828,8 @@ class Economics:
                 "dependency": {   'effect': 'enable',
                     'match': 'all',
                     'conditions': [   {'parameter': 'End-Use Option', 'operator': 'in', 'values': [2]},
-                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [5]}],
-                    'reason': 'Used only when cooling is produced.'},
+                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [5, 10]}],
+                    'reason': 'Used when the plant delivers cooling.'},
             },
         )
         self.CoolingEscalationStart = self.ParameterDict[self.CoolingEscalationStart.Name] = intParameter(
@@ -3848,8 +3848,8 @@ class Economics:
                 "dependency": {   'effect': 'enable',
                     'match': 'all',
                     'conditions': [   {'parameter': 'End-Use Option', 'operator': 'in', 'values': [2]},
-                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [5]}],
-                    'reason': 'Used only when cooling is produced.'},
+                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [5, 10]}],
+                    'reason': 'Used when the plant delivers cooling.'},
             },
         )
         self.CoolingEscalationRate = self.ParameterDict[self.CoolingEscalationRate.Name] = floatParameter(
@@ -3869,8 +3869,8 @@ class Economics:
                 "dependency": {   'effect': 'enable',
                     'match': 'all',
                     'conditions': [   {'parameter': 'End-Use Option', 'operator': 'in', 'values': [2]},
-                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [5]}],
-                    'reason': 'Used only when cooling is produced.'},
+                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [5, 10]}],
+                    'reason': 'Used when the plant delivers cooling.'},
             },
         )
         self.CarbonStartPrice = self.ParameterDict[self.CarbonStartPrice.Name] = floatParameter(
@@ -4170,8 +4170,8 @@ class Economics:
                                           'values': [2, 31, 32, 41, 42, 51, 52]},
                                       {   'parameter': 'Power Plant Type',
                                           'operator': 'in',
-                                          'values': [1, 2, 3, 4, 6, 7, 8, 9]}],
-                    'reason': 'Used only when saleable heat, rather than cooling, is produced.'},
+                                          'values': [1, 2, 3, 4, 6, 7, 8, 9, 10]}],
+                    'reason': 'Used when the plant delivers saleable heat.'},
             },
         )
         self.PTCCooling = self.ParameterDict[self.PTCCooling.Name] = floatParameter(
@@ -4191,8 +4191,8 @@ class Economics:
                 "dependency": {   'effect': 'enable',
                     'match': 'all',
                     'conditions': [   {'parameter': 'End-Use Option', 'operator': 'in', 'values': [2]},
-                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [5]}],
-                    'reason': 'Used only when cooling is produced.'},
+                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [5, 10]}],
+                    'reason': 'Used when the plant delivers cooling.'},
             },
         )
         self.PTCDuration = self.ParameterDict[self.PTCDuration.Name] = intParameter(
@@ -6451,14 +6451,18 @@ class Economics:
                                               self.PTCDuration.value, self.PTCElec.value,
                                               self.PTCInflationAdjusted.value,
                                               self.RINFL.value)
+        combined_sam = (self.econmodel.value == EconomicModel.SAM_SINGLE_OWNER_PPA and
+                        model.surfaceplant.plant_type.value == PlantType.HEATING_AND_COOLING)
         if self.PTCHeat.Provided:
             self.PTCHeatPrice = BuildPTCModel(model.surfaceplant.plant_lifetime.value,
-                                              self.PTCDuration.value, self.PTCHeat.value,
+                                              self.PTCDuration.value,
+                                              self.PTCHeat.quantity().to("USD/kWh").magnitude if combined_sam else self.PTCHeat.value,
                                               self.PTCInflationAdjusted.value,
                                               self.RINFL.value)
         if self.PTCCooling.Provided:
             self.PTCCoolingPrice = BuildPTCModel(model.surfaceplant.plant_lifetime.value,
-                                                 self.PTCDuration.value, self.PTCCooling.value,
+                                                 self.PTCDuration.value,
+                                                 self.PTCCooling.quantity().to("USD/kWh").magnitude if combined_sam else self.PTCCooling.value,
                                                  self.PTCInflationAdjusted.value,
                                                  self.RINFL.value)
 
@@ -6476,7 +6480,9 @@ class Economics:
         self.CoolingPrice.value = BuildPricingModel(model.surfaceplant.plant_lifetime.value,
                                                     self.CoolingStartPrice.value, end_price_or_max(self.CoolingEndPrice),
                                                     self.CoolingEscalationStart.value, self.CoolingEscalationRate.value,
-                                                    self.PTCCoolingPrice)
+                                                    [0.] * model.surfaceplant.plant_lifetime.value
+                                                    if combined_sam
+                                                    else self.PTCCoolingPrice)
         self.CarbonPrice.value = BuildPricingModel(model.surfaceplant.plant_lifetime.value,
                                                    self.CarbonStartPrice.value, end_price_or_max(self.CarbonEndPrice),
                                                    self.CarbonEscalationStart.value, self.CarbonEscalationRate.value,
@@ -6543,7 +6549,8 @@ class Economics:
 
     def uses_metered_sam_heat_sales(self, model):
         return (self.econmodel.value == EconomicModel.SAM_SINGLE_OWNER_PPA and
-                model.surfaceplant.plant_type.value in (PlantType.HEAT_PUMP, PlantType.DISTRICT_HEATING, PlantType.RTES))
+                model.surfaceplant.plant_type.value in (PlantType.HEAT_PUMP, PlantType.DISTRICT_HEATING,
+                                                       PlantType.RTES, PlantType.HEATING_AND_COOLING))
 
     def geothermal_heat_delivered_kwh(self, model):
         plant = model.surfaceplant

@@ -317,11 +317,12 @@ class EconomicsSamTestCase(BaseTestCase):
             PlantType.INDUSTRIAL,
             PlantType.HEAT_PUMP,
             PlantType.DISTRICT_HEATING,
+            PlantType.HEATING_AND_COOLING,
         ]
 
         for plant_type in supported_plant_types:
             m.surfaceplant.plant_type.value = plant_type
-            if plant_type in (PlantType.HEAT_PUMP, PlantType.DISTRICT_HEATING):
+            if plant_type in (PlantType.HEAT_PUMP, PlantType.DISTRICT_HEATING, PlantType.HEATING_AND_COOLING):
                 m.surfaceplant.enduse_option.value = EndUseOptions.HEAT
 
             validate_read_parameters(m)  # should not raise an exception

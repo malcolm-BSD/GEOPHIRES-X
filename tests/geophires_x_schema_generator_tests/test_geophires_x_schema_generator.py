@@ -92,7 +92,7 @@ class GeophiresXSchemaGeneratorTestCase(BaseTestCase):
             for name, definition in request_schema["properties"].items()
             if "x-dependencies" in definition
         }
-        self.assertEqual(324, len(source_dependencies))
+        self.assertEqual(325, len(source_dependencies))
         self.assertEqual(set(source_dependencies), set(schema_dependencies))
         for name, source_dependency in source_dependencies.items():
             with self.subTest(parameter=name):
@@ -606,6 +606,7 @@ class GeophiresXSchemaGeneratorTestCase(BaseTestCase):
             "Project delivery": ["Construction Years"],
             "District heating demand": ["District Heating Demand Option"],
             "Dispatch configuration": [
+                "Dispatch Follow Both Thermal Demands",
                 "Dispatch Demand Source",
                 "Dispatch Flow Strategy",
                 "Maximum Dispatch Flow Fraction",
@@ -708,7 +709,7 @@ class GeophiresXSchemaGeneratorTestCase(BaseTestCase):
             for name, parameter in input_parameters.items()
             if parameter["UI"]["tab"] == "SurfacePlant"
         }
-        self.assertEqual(88, len(surface_parameters))
+        self.assertEqual(89, len(surface_parameters))
         self.assertEqual(
             set(surface_parameters),
             {name for names in expected_group_members.values() for name in names},
@@ -1160,7 +1161,7 @@ class GeophiresXSchemaGeneratorTestCase(BaseTestCase):
         request_schema = self.request_schema
         properties = request_schema["properties"]
 
-        self.assertEqual(382, len(properties))
+        self.assertEqual(383, len(properties))
         self.assertTrue(all("x-ui" in definition for definition in properties.values()))
         self.assertTrue(all("UI" in definition for definition in input_parameters.values()))
         normalized_tabs = {
