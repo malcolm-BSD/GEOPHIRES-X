@@ -32,8 +32,15 @@ def heat_allocation_profile(model, annual):
     if annual:
         unit = "GWh/year"
         extracted = plant.HeatkWhExtracted.quantity().to("GWh/year").magnitude
-        driving = extracted * plant.chiller_allocation.quantity().to("percent").magnitude / 100.
-        series = [extracted, extracted - driving, driving, plant.HeatkWhProduced.quantity().to("GWh").magnitude,
+        if getattr(model, "dispatch_results", None) is not None:
+            # Hourly MW summed over one-hour steps gives MWh. Storage can deliver
+            # heat from earlier years; use the actual downstream allocations.
+            direct = plant.direct_heat_input.quantity().to("MW").magnitude.reshape(-1, 8760).sum(axis=1) / 1000.
+            driving = plant.chiller_heat_input.quantity().to("MW").magnitude.reshape(-1, 8760).sum(axis=1) / 1000.
+        else:
+            driving = extracted * plant.chiller_allocation.quantity().to("percent").magnitude / 100.
+            direct = extracted - driving
+        series = [extracted, direct, driving, plant.HeatkWhProduced.quantity().to("GWh").magnitude,
                   plant.cooling_kWh_Produced.quantity().to("GWh/year").magnitude]
     else:
         unit = "MW"

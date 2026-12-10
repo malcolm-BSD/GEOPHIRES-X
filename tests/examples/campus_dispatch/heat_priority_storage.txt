@@ -1,0 +1,42 @@
+# Campus hot water and chilled water from one geothermal wellfield
+End-Use Option, 2
+Power Plant Type, 10
+Dispatch Follow Both Thermal Demands, True
+Absorption Chiller COP, 0.70
+End-Use Efficiency Factor, 1
+# Hot storage supplies both loads. Heating takes priority during supply shortages.
+# The one-year hourly profiles repeat for both operating years.
+Operating Mode, Dispatchable
+Dispatch Demand Source, Annual Heat Demand
+Annual Heat Demand, ../../assets/params/annual_heat_demand.csv
+Annual Cooling Demand, ../../assets/params/annual_cooling_demand.csv
+Plant Lifetime, 2
+Dispatch Analysis Start Year, 2
+Dispatch Analysis End Year, 3
+Royalty Revenue Basis, All energy sales
+Royalty Rate, 0.04
+Reservoir Model, 4
+Reservoir Depth, 2.1
+Gradients, 45
+Surface Temperature, 15
+Injection Temperature, 55
+Number of Production Wells, 3
+Number of Injection Wells, 3
+Production Flow Rate per Well, 50
+Ramey Production Wellbore Model, 0
+Production Wellbore Temperature Drop, 5
+Economic Model, 2
+Starting Heat Sale Price, 0.04
+Ending Heat Sale Price, 0.04
+Starting Cooling Sale Price, 0.06
+Ending Cooling Sale Price, 0.06
+Print Output to Console, 0
+
+Use Advanced Absorption Chiller, True
+TESS Enabled, True
+TESS Charge Control Strategy, Moving Average
+TESS Volume, 20000
+TESS Minimum Useful Temperature, 70
+TESS Maximum Temperature, 105
+TESS Target Temperature, 90
+TESS Initial Temperature, 95

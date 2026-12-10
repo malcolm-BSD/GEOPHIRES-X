@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Any, Optional
 
 import numpy as np
 
+from geophires_x.CombinedThermalDispatch import CombinedThermalDispatch
 from geophires_x.GeoPHIRESUtils import quantity
 from geophires_x.OptionList import Configuration, DispatchDemandSource, DispatchFlowStrategy, EconomicModel, EndUseOptions, OperatingMode
 from geophires_x.OptionList import PlantType
@@ -543,6 +544,7 @@ class DispatchResults:
     hourly_reinjection_temperature: np.ndarray = field(default_factory=lambda: np.array([], dtype=float))
     hourly_availability: np.ndarray = field(default_factory=lambda: np.array([], dtype=float))
     hourly_first_law_efficiency: np.ndarray = field(default_factory=lambda: np.array([], dtype=float))
+    hourly_allocation_mw: dict[str, np.ndarray] = field(default_factory=dict)
     hourly_product_sales_mw: dict[str, np.ndarray] = field(default_factory=dict)
     annual_aggregates: dict[str, list] = field(default_factory=dict)
     summary_metrics: dict[str, float] = field(default_factory=dict)
@@ -1239,8 +1241,6 @@ class DispatchableOperatingModeStrategy(OperatingModeStrategy):
             if model.economics.econmodel.value not in (EconomicModel.FCR, EconomicModel.STANDARDIZED_LEVELIZED_COST,
                                                        EconomicModel.BICYCLE):
                 raise ValueError("Combined heating and cooling dispatch supports FCR, Standardized Levelized Cost, and BICYCLE.")
-            if self._tess_enabled(model) or model.surfaceplant._advanced_absorption_enabled():
-                raise ValueError("Combined heating and cooling dispatch requires fixed COP and no TESS.")
         dispatch_demand_mw = demand_profile.for_lifetime(plant_lifetime_years)
         model.dispatch_results = DispatchResults.initialize(
             len(dispatch_demand_mw),
@@ -1259,10 +1259,29 @@ class DispatchableOperatingModeStrategy(OperatingModeStrategy):
                 0,
             )
 
+        plant = model.surfaceplant
+        campus = None
+        if plant.plant_type.value == PlantType.HEATING_AND_COOLING and (
+                self._tess_enabled(model) or plant.follow_both_demands.value or plant._advanced_absorption_enabled()):
+            def demand(source, parameter):
+                if source == plant.dispatch_demand_source.value:
+                    return dispatch_demand_mw
+                if parameter.Provided:
+                    return DemandProfileFactory.from_model(model, source).for_lifetime(plant_lifetime_years)
+                return None
+
+            campus = CombinedThermalDispatch(
+                model, demand(DispatchDemandSource.ANNUAL_HEAT_DEMAND, plant.HeatingDemand),
+                demand(DispatchDemandSource.ANNUAL_COOLING_DEMAND, plant.CoolingDemand),
+                demand_profile.demand_type == "thermal", design_metrics["design_heat_extracted_mw"])
+            design_metrics["design_cooling_produced_mw"] = campus.capacity
+            design_metrics["installed_chiller_capacity_mw"] = campus.installed_capacity
+            if campus.flexible:
+                design_metrics["design_heat_produced_mw"] = design_metrics["design_heat_extracted_mw"] * campus.efficiency
         if self._tess_enabled(model):
-            self._run_tess_dispatch(model, dispatch_demand_mw, demand_profile.time_step_hours)
+            self._run_tess_dispatch(model, dispatch_demand_mw, demand_profile.time_step_hours, campus)
         else:
-            self._run_demand_following_dispatch(model, dispatch_demand_mw)
+            self._run_demand_following_dispatch(model, dispatch_demand_mw, campus)
 
         model.dispatch_adapter.finalize()
         model.dispatch_results.summary_metrics.update(design_metrics)
@@ -1273,6 +1292,7 @@ class DispatchableOperatingModeStrategy(OperatingModeStrategy):
             demand_type=demand_profile.demand_type,
             analysis_start_year=analysis_start_year,
             analysis_end_year=analysis_end_year,
+            campus=campus,
         )
         model.economics.Calculate(model)
 
@@ -1280,7 +1300,8 @@ class DispatchableOperatingModeStrategy(OperatingModeStrategy):
     def _tess_enabled(model: "Model") -> bool:
         return bool(getattr(model.surfaceplant.tess_enabled, "value", False))
 
-    def _run_demand_following_dispatch(self, model: "Model", dispatch_demand_mw: np.ndarray) -> None:
+    def _run_demand_following_dispatch(self, model: "Model", dispatch_demand_mw: np.ndarray,
+                                       campus: CombinedThermalDispatch | None = None) -> None:
         for timestep_index, timestep_demand_mw in enumerate(dispatch_demand_mw):
             nominal_state = model.dispatch_adapter.thermal_state_for_flow_fraction(
                 1.0,
@@ -1292,9 +1313,31 @@ class DispatchableOperatingModeStrategy(OperatingModeStrategy):
                 "minimum_dispatch_flow_fraction": model.surfaceplant.minimum_dispatch_flow_fraction.value,
                 "minimum_dispatch_runtime_fraction": model.surfaceplant.minimum_dispatch_runtime_fraction.value,
             }
-            dispatch_command = self._dispatch_strategy.dispatch(timestep_state, timestep_demand_mw)
+            requested = timestep_demand_mw
+            if campus is not None:
+                load = campus.load(timestep_index, nominal_state["produced_temperature_c"])
+                requested = load.requested_input
+                timestep_state["nominal_output_mw"] = nominal_state["extracted_heat_mw"]
+            dispatch_command = self._dispatch_strategy.dispatch(timestep_state, requested)
+            if (campus is not None and not dispatch_command.is_shut_in and campus.capacity > 0 and
+                    (campus.flexible or not campus.heat_first)):
+                # Even with surplus well capacity, the chiller needs enough on-time
+                # to deliver the requested hourly energy at its installed rating.
+                dispatch_command.runtime_fraction = max(dispatch_command.runtime_fraction,
+                                                        min(1., load.cooling / campus.capacity))
             timestep_result = model.dispatch_adapter.evaluate_timestep(dispatch_command, timestep_index)
 
+            if campus is not None:
+                runtime = timestep_result.runtime_fraction
+                heat = cooling = 0.
+                if runtime > 0:
+                    if runtime != 1. or (campus.advanced and timestep_result.produced_temperature != nominal_state["produced_temperature_c"]):
+                        load = campus.load(timestep_index, timestep_result.produced_temperature, runtime)
+                    heat, cooling = campus.deliver(timestep_index, timestep_result.extracted_heat_power, load, runtime)
+                timestep_result.plant_outlet_thermal_power = heat
+                timestep_result.cooling_power = cooling
+                timestep_result.served_demand = min(timestep_demand_mw, heat if campus.heat_first else cooling)
+                timestep_result.unmet_demand = timestep_demand_mw - timestep_result.served_demand
             self._record_geothermal_timestep(model, timestep_index, timestep_demand_mw, timestep_result)
 
     @staticmethod
@@ -1437,20 +1480,22 @@ class DispatchableOperatingModeStrategy(OperatingModeStrategy):
     @staticmethod
     def _tess_storage_basis_mw(model: "Model", thermal_state: dict[str, float]) -> float:
         target_mode = _dispatch_target_mode(model)
-        if target_mode == "electric":
+        if target_mode == "electric" or model.surfaceplant.plant_type.value == PlantType.HEATING_AND_COOLING:
             return max(thermal_state.get("extracted_heat_mw", 0.0), 0.0)
         return max(thermal_state.get("useful_heat_mw", 0.0), 0.0)
 
     @staticmethod
-    def _tess_demand_to_storage_ratio(model: "Model", timestep_index: int | None = None) -> float:
-        nominal_state = model.dispatch_adapter.thermal_state_for_flow_fraction(
-            1.0,
-            timestep_index=timestep_index,
-        )
+    def _tess_demand_to_storage_ratio(model: "Model", timestep_index: int | None = None,
+                                      nominal_state: dict | None = None) -> float:
+        if nominal_state is None:
+            nominal_state = model.dispatch_adapter.thermal_state_for_flow_fraction(1.0, timestep_index=timestep_index)
         storage_basis_mw = DispatchableOperatingModeStrategy._tess_storage_basis_mw(model, nominal_state)
         if storage_basis_mw <= 0.0:
             return 0.0
-        return max(nominal_state.get("dispatch_output_mw", 0.0), 0.0) / storage_basis_mw
+        # Electricity is generated on discharge. Well pumping is metered when the
+        # wells actually run, which can be a different hour.
+        output = "gross_electricity_mw" if _dispatch_target_mode(model) == "electric" else "dispatch_output_mw"
+        return max(nominal_state.get(output, 0.0), 0.0) / storage_basis_mw
 
     def _demand_following_charge_command(
         self,
@@ -1481,43 +1526,59 @@ class DispatchableOperatingModeStrategy(OperatingModeStrategy):
         dispatch_command.target_demand_mw = target_charge_mw
         return dispatch_command
 
-    def _run_tess_dispatch(self, model: "Model", dispatch_demand_mw: np.ndarray, time_step_hours: float) -> None:
+    def _run_tess_dispatch(self, model: "Model", dispatch_demand_mw: np.ndarray, time_step_hours: float,
+                           campus: CombinedThermalDispatch | None = None) -> None:
         control_strategy = model.surfaceplant.tess_charge_control_strategy.value
         if not isinstance(control_strategy, TESSChargeControlStrategy):
             control_strategy = TESSChargeControlStrategy.from_input_string(control_strategy)
         if control_strategy not in [TESSChargeControlStrategy.TEMPERATURE_BAND, TESSChargeControlStrategy.MOVING_AVERAGE]:
             raise NotImplementedError("TESS dispatch currently supports Temperature Band and Moving Average charge control.")
 
-        demand_to_storage_ratio_profile = np.array(
-            [self._tess_demand_to_storage_ratio(model, timestep_index) for timestep_index in range(len(dispatch_demand_mw))],
-            dtype=float,
-        )
-        if np.any(demand_to_storage_ratio_profile <= 0.0):
-            raise ValueError("TESS dispatch requires a positive conversion from stored heat to dispatch demand.")
+        if campus is not None:
+            # Size the discharge connection and estimate the charge schedule at the tank set point.
+            storage_equivalent_demand_mw = np.fromiter(
+                (campus.load(i, model.surfaceplant.tess_target_temperature.value).requested_input
+                 for i in range(len(dispatch_demand_mw))), dtype=float, count=len(dispatch_demand_mw))
+        else:
+            ratios = np.array([self._tess_demand_to_storage_ratio(model, i) for i in range(len(dispatch_demand_mw))])
+            if np.any(ratios <= 0.0):
+                raise ValueError("TESS dispatch requires a positive conversion from stored heat to dispatch demand.")
+            storage_equivalent_demand_mw = dispatch_demand_mw / ratios
         maximum_discharge_power_mw = model.surfaceplant.tess_maximum_discharge_power.value
         if getattr(model.surfaceplant, "_tess_maximum_discharge_power_auto_sized", False):
-            maximum_discharge_power_mw = float(np.max(dispatch_demand_mw / demand_to_storage_ratio_profile))
+            maximum_discharge_power_mw = float(np.max(storage_equivalent_demand_mw))
+            if campus is not None:
+                maximum_discharge_power_mw *= model.surfaceplant.tess_subhourly_demand_peak_multiplier.value
         storage = self._build_thermal_storage(model, maximum_discharge_power_mw=maximum_discharge_power_mw)
         initial_temperature_c = storage.temperature_c
         lower_threshold, upper_threshold = self._temperature_band_thresholds(model)
         charge_active = storage.temperature_c <= lower_threshold
         charge_flow_fraction = self._tess_charge_flow_fraction(model)
-        storage_equivalent_demand_mw = dispatch_demand_mw / demand_to_storage_ratio_profile
         moving_average_demand_mw = self._moving_average_profile(
             storage_equivalent_demand_mw,
             model.surfaceplant.tess_moving_average_window.value,
         )
 
+        electric_load = _dispatch_target_mode(model) == "electric"
+        electric_chp = electric_load and _surfaceplant_has_heat_component(model.surfaceplant.enduse_option.value)
         for timestep_index, timestep_demand_mw in enumerate(dispatch_demand_mw):
-            demand_to_storage_ratio = self._tess_demand_to_storage_ratio(model, timestep_index)
-            if demand_to_storage_ratio <= 0.0:
-                raise ValueError("TESS dispatch requires a positive conversion from stored heat to dispatch demand.")
-            storage_demand_mw = timestep_demand_mw / demand_to_storage_ratio
-            discharge_result = storage.discharge(storage_demand_mw, dt_hours=time_step_hours)
-            served_demand_mw = min(
-                timestep_demand_mw,
-                discharge_result.discharged_to_load_mw * demand_to_storage_ratio,
-            )
+            if campus is not None:
+                load = campus.load(timestep_index, storage.temperature_c)
+                discharge_result = storage.discharge(load.requested_input, dt_hours=time_step_hours)
+                heat, cooling = campus.deliver(timestep_index, discharge_result.discharged_to_load_mw, load)
+                served_demand_mw = min(timestep_demand_mw, heat if campus.heat_first else cooling)
+            else:
+                nominal_state = model.dispatch_adapter.thermal_state_for_flow_fraction(1.0, timestep_index=timestep_index)
+                demand_to_storage_ratio = self._tess_demand_to_storage_ratio(model, timestep_index, nominal_state)
+                if demand_to_storage_ratio <= 0.0:
+                    raise ValueError("TESS dispatch requires a positive conversion from stored heat to dispatch demand.")
+                storage_demand_mw = timestep_demand_mw / demand_to_storage_ratio
+                discharge_result = storage.discharge(storage_demand_mw, dt_hours=time_step_hours)
+                served_demand_mw = min(timestep_demand_mw, discharge_result.discharged_to_load_mw * demand_to_storage_ratio)
+                if electric_chp:
+                    # This configuration feeds stored heat into the CHP cycle.
+                    # Both products come from discharge, including during well shut-in.
+                    heat = discharge_result.discharged_to_load_mw * nominal_state["useful_heat_mw"] / nominal_state["extracted_heat_mw"]
             unmet_demand_mw = max(timestep_demand_mw - served_demand_mw, 0.0)
 
             if control_strategy == TESSChargeControlStrategy.TEMPERATURE_BAND:
@@ -1551,9 +1612,14 @@ class DispatchableOperatingModeStrategy(OperatingModeStrategy):
                 dispatch_command = self._demand_following_charge_command(model, target_charge_mw, timestep_index)
 
             timestep_result = model.dispatch_adapter.evaluate_timestep(dispatch_command, timestep_index)
+            if electric_load:
+                timestep_result.gross_electric_power = discharge_result.discharged_to_load_mw * demand_to_storage_ratio
+                timestep_result.plant_outlet_electric_power = timestep_result.gross_electric_power - timestep_result.pumping_power
+                served_demand_mw = min(timestep_demand_mw, max(0., timestep_result.plant_outlet_electric_power))
+                unmet_demand_mw = timestep_demand_mw - served_demand_mw
             geothermal_charge_command_mw = (
                 timestep_result.extracted_heat_power
-                if _dispatch_target_mode(model) == "electric"
+                if campus is not None or electric_load
                 else timestep_result.plant_outlet_thermal_power
             )
             charge_result = storage.charge(
@@ -1583,12 +1649,12 @@ class DispatchableOperatingModeStrategy(OperatingModeStrategy):
             model.dispatch_results.hourly_pumping_power[timestep_index] = timestep_result.pumping_power
             model.dispatch_results.hourly_geothermal_thermal_output[
                 timestep_index
-            ] = timestep_result.plant_outlet_thermal_power
+            ] = heat if campus is not None or electric_chp else timestep_result.plant_outlet_thermal_power
             model.dispatch_results.hourly_geothermal_electric_output[
                 timestep_index
             ] = timestep_result.plant_outlet_electric_power
             model.dispatch_results.hourly_gross_electric_output[timestep_index] = timestep_result.gross_electric_power
-            model.dispatch_results.hourly_cooling_output[timestep_index] = timestep_result.cooling_power
+            model.dispatch_results.hourly_cooling_output[timestep_index] = cooling if campus is not None else timestep_result.cooling_power
             model.dispatch_results.hourly_heat_pump_electricity_use[timestep_index] = timestep_result.heat_pump_electricity
             model.dispatch_results.hourly_heat_extracted[timestep_index] = timestep_result.extracted_heat_power
             model.dispatch_results.hourly_tentering_powerplant[timestep_index] = timestep_result.plant_entering_temperature
@@ -1682,6 +1748,7 @@ class DispatchableOperatingModeStrategy(OperatingModeStrategy):
         demand_type: str,
         analysis_start_year: int,
         analysis_end_year: int,
+        campus: CombinedThermalDispatch | None = None,
     ) -> None:
         timesteps_per_year = 8760
         plant_lifetime_years = model.surfaceplant.plant_lifetime.value
@@ -1753,16 +1820,12 @@ class DispatchableOperatingModeStrategy(OperatingModeStrategy):
                 model.surfaceplant.HeatProduced.value / efficiency if efficiency > 0 else np.zeros_like(served_heat_kwh)
             )
         model.surfaceplant.ElectricityProduced.value = (
-            full_served_demand_kwh / (1000.0 * time_step_hours)
-            if tess_enabled and demand_type == "electric" and has_electric_component
-            else full_hourly_gross_electric_output.copy()
+            full_hourly_gross_electric_output.copy()
             if has_electric_component
             else np.zeros(total_timesteps)
         )
         model.surfaceplant.NetElectricityProduced.value = (
-            full_served_demand_kwh / (1000.0 * time_step_hours)
-            if tess_enabled and demand_type == "electric" and has_electric_component
-            else np.minimum(full_hourly_geothermal_electric_output, full_dispatch_demand_mw)
+            np.minimum(full_hourly_geothermal_electric_output, full_dispatch_demand_mw)
             if demand_type == "electric" and has_electric_component
             else full_hourly_geothermal_electric_output.copy()
             if has_electric_component
@@ -1790,7 +1853,8 @@ class DispatchableOperatingModeStrategy(OperatingModeStrategy):
         product_balance_mw = {}
         if combined:
             plant = model.surfaceplant
-            plant.direct_heat_input.value, plant.chiller_heat_input.value = plant.split_extracted_heat(plant.HeatExtracted.value)
+            if campus is None:
+                plant.direct_heat_input.value, plant.chiller_heat_input.value = plant.split_extracted_heat(plant.HeatExtracted.value)
             for product, source, parameter, potential, delivered in (
                 ("heat", DispatchDemandSource.ANNUAL_HEAT_DEMAND, plant.HeatingDemand,
                  full_hourly_geothermal_thermal_output, plant.HeatProduced),
@@ -1803,6 +1867,32 @@ class DispatchableOperatingModeStrategy(OperatingModeStrategy):
                     product_balance_mw[f"annual_unmet_{product}_kwh"] = demand - delivered.value
                 model.dispatch_results.hourly_product_sales_mw[product] = delivered.value[analysis_start_index:analysis_end_index].copy()
                 product_balance_mw[f"annual_curtailed_{product}_kwh"] = np.maximum(potential - delivered.value, 0.)
+
+        if campus is not None:
+            window = slice(analysis_start_index, analysis_end_index)
+            model.dispatch_results.hourly_allocation_mw = {
+                "Well Heat Extracted (MW)": full_hourly_heat_extracted[window].copy(),
+                "Heat Allocated to Direct Heating (MW)": plant.direct_heat_input.value[window].copy(),
+                "Chiller Driving Heat (MW)": plant.chiller_heat_input.value[window].copy(),
+            }
+            secondary_demand = campus.cooling if campus.heat_first else campus.heat
+            if secondary_demand is not None:
+                column = "Cooling Demand (MW)" if campus.heat_first else "Thermal Demand (MW)"
+                model.dispatch_results.hourly_allocation_mw[column] = secondary_demand[window].copy()
+            if campus.advanced:
+                model.dispatch_results.hourly_allocation_mw["Chiller Pump Power (MW)"] = campus.pump_mw[window].copy()
+        if has_chiller:
+            plant = model.surfaceplant
+            plant.chiller_pumping_kwh.value = np.zeros(plant_lifetime_years)
+            if plant._advanced_absorption_enabled():
+                if campus is not None:
+                    chiller_pump_mw = campus.pump_mw
+                else:
+                    produced_cooling = plant.cooling_produced.value if tess_enabled else full_hourly_cooling_output
+                    chiller_pump_mw = plant.chilled_water_pump_power(produced_cooling)
+                plant.chiller_pumping_kwh.value = chiller_pump_mw.reshape(-1, timesteps_per_year).sum(axis=1) * 1000.
+                # Wellbore outputs retain well pumping alone. Purchases include both circuits.
+                pumping_power_mw = full_pumping_power_mw = full_pumping_power_mw + chiller_pump_mw
 
         model.surfaceplant.PumpingkWh.value = np.zeros(plant_lifetime_years)
         model.surfaceplant.HeatkWhExtracted.value = np.zeros(plant_lifetime_years)
@@ -1882,7 +1972,10 @@ class DispatchableOperatingModeStrategy(OperatingModeStrategy):
             model.surfaceplant.HeatkWhProduced.value if demand_type == "thermal" else model.surfaceplant.NetkWhProduced.value
         )
         annual_heat_delivered_kwh = model.surfaceplant.HeatkWhProduced.value.copy()
-        annual_electricity_delivered_kwh = model.surfaceplant.NetkWhProduced.value.copy()
+        annual_electricity_delivered_kwh = (np.maximum(model.surfaceplant.NetElectricityProduced.value, 0.)
+                                            .reshape(-1, timesteps_per_year).sum(axis=1) * 1000.)
+        if demand_type == "electric":
+            annual_served_kwh = annual_electricity_delivered_kwh
         annual_cooling_delivered_kwh = (
             model.surfaceplant.cooling_kWh_Produced.value.copy() if has_chiller else np.zeros(plant_lifetime_years)
         )

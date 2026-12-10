@@ -133,6 +133,13 @@ def dispatch_output_rows(model: Model) -> list[tuple[str, float, str]]:
         secondary = "heat" if demand_type == "cooling" else "cooling"
         summary_rows.append((f"Annual geothermal {secondary} delivered",
                              metrics[f"annual_served_{secondary}_kwh"] / 1e6, "GWh/year"))
+        if dispatch_results.hourly_allocation_mw:
+            if demand_type == "thermal":
+                summary_rows.append(("Design cooling produced", metrics["design_cooling_produced_mw"], "MW"))
+            unmet = dispatch_results.annual_aggregates.get(f"annual_unmet_{secondary}_kwh")
+            if unmet:
+                label = "Annual unmet cooling demand" if secondary == "cooling" else "Annual unmet thermal demand"
+                summary_rows.append((label, sum(unmet) / len(unmet) / 1e6, "GWh/year"))
     rows[3:3] = summary_rows
     return rows
 

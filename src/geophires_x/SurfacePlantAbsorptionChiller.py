@@ -1,5 +1,5 @@
 from __future__ import annotations
-from .OptionList import PlantType
+from .OptionList import OperatingMode, PlantType
 
 from typing import Optional
 
@@ -492,6 +492,10 @@ class SurfacePlantAbsorptionChiller(SurfacePlant):
             PreferredUnits=PowerUnit.MW,
             CurrentUnits=PowerUnit.MW
         )
+        self.chiller_pumping_kwh = self.OutputParameterDict["Annual Chiller Pump Electricity"] = OutputParameter(
+            "Annual Chiller Pump Electricity", UnitType=Units.ENERGYFREQUENCY,
+            PreferredUnits=EnergyFrequencyUnit.KWhPERYEAR, CurrentUnits=EnergyFrequencyUnit.KWhPERYEAR,
+        )
         self.cooling_kWh_Produced = self.OutputParameterDict[self.cooling_kWh_Produced.Name] = OutputParameter(
             Name="Annual Cooling Produced",
             UnitType=Units.ENERGYFREQUENCY,
@@ -670,8 +674,18 @@ class SurfacePlantAbsorptionChiller(SurfacePlant):
             timestep_index = 0
         return float(series[timestep_index % series.size])
 
-    @staticmethod
+    def chilled_water_pump_power(self, cooling_power):
+        """Hydraulic power for the chilled-water circuit, in the same power units as cooling."""
+        if self.absorption_chiller_pump_head.value == 0:
+            return cooling_power * 0.
+        efficiency = self.absorption_chiller_pump_efficiency.value
+        if efficiency <= 0:
+            raise ValueError("Absorption Chiller Pump Efficiency must be positive for a nonzero pump head.")
+        return cooling_power * (9.81 * self.absorption_chiller_pump_head.value /
+                                (4186. * self.absorption_chiller_chilled_deltaT.value * efficiency))
+
     def _dispatch_bank_one_hour(
+        self,
         bank,
         cooling_load_kW: float,
         generator_heat_available_kW: float,
@@ -733,25 +747,24 @@ class SurfacePlantAbsorptionChiller(SurfacePlant):
             cooling_kW *= scale
             q_gen_kW = generator_heat_available_kW
 
-        pump_power_kW = 0.0
-        if cooling_kW > 0.0 and unit_order:
-            cp_j_per_kg_k = 4186.0
-            chilled_delta_t_k = 5.0
-            chilled_mdot_kg_per_sec = (cooling_kW * 1000.0) / (cp_j_per_kg_k * chilled_delta_t_k)
-            water_density_kg_per_m3 = 997.0
-            gravity_m_per_s2 = 9.81
-            pump_head_m = unit_order[0][1].pump_head_m or 30.0
-            volume_flow_m3_per_sec = chilled_mdot_kg_per_sec / water_density_kg_per_m3
-            hydraulic_power_w = water_density_kg_per_m3 * gravity_m_per_s2 * pump_head_m * volume_flow_m3_per_sec
-            pump_power_kW = hydraulic_power_w / 0.7 / 1000.0
-
         return {
             "cooling_produced_kW": cooling_kW,
             "q_gen_kW": q_gen_kW,
             "unmet_cooling_kW": max(0.0, float(cooling_load_kW) - cooling_kW),
             "cop": cooling_kW / q_gen_kW if q_gen_kW > 0.0 else 0.0,
-            "pump_power_kW": pump_power_kW,
+            "pump_power_kW": self.chilled_water_pump_power(cooling_kW),
         }
+
+    def dispatch_chiller_bank(self, capacity_mw, *, exact_size=False):
+        chiller = self._advanced_absorption_chiller()
+        required_kw = capacity_mw * 1000.
+        bank = getattr(self, "_absorption_chiller_dispatch_bank", None)
+        existing_kw = getattr(self, "_absorption_chiller_dispatch_bank_capacity_kW", 0.)
+        if bank is None or existing_kw < required_kw or (exact_size and existing_kw != required_kw):
+            bank = chiller.build_bank(required_kw)
+            self._absorption_chiller_dispatch_bank = bank
+            self._absorption_chiller_dispatch_bank_capacity_kW = required_kw
+        return bank
 
     def advanced_dispatch_output(
         self,
@@ -760,19 +773,15 @@ class SurfacePlantAbsorptionChiller(SurfacePlant):
         generator_heat_available_mw: float,
         generator_temperature_c: float,
         timestep_index: int = 0,
+        *,
+        design_capacity_mw: float | None = None,
     ) -> dict[str, float]:
-        peak_cooling_mw = max(self._cooling_demand_peak_mw(), float(cooling_demand_mw), 0.0)
+        peak_cooling_mw = (design_capacity_mw if design_capacity_mw is not None
+                           else max(self._cooling_demand_peak_mw(), float(cooling_demand_mw), 0.0))
         if peak_cooling_mw <= 0.0 or generator_heat_available_mw <= 0.0:
             return {"cooling_produced_mw": 0.0, "q_gen_mw": 0.0, "cop": 0.0}
 
-        chiller = self._advanced_absorption_chiller()
-        required_capacity_kW = peak_cooling_mw * 1000.0
-        bank = getattr(self, "_absorption_chiller_dispatch_bank", None)
-        bank_capacity_kW = float(getattr(self, "_absorption_chiller_dispatch_bank_capacity_kW", 0.0) or 0.0)
-        if bank is None or bank_capacity_kW < required_capacity_kW:
-            bank = chiller.build_bank(required_capacity_kW)
-            setattr(self, "_absorption_chiller_dispatch_bank", bank)
-            setattr(self, "_absorption_chiller_dispatch_bank_capacity_kW", required_capacity_kW)
+        bank = self.dispatch_chiller_bank(peak_cooling_mw, exact_size=design_capacity_mw is not None)
 
         t_evap = self._dispatch_temperature_value(
             self.absorption_chiller_evaporator_temperature,
@@ -1042,6 +1051,19 @@ class SurfacePlantHeatingAndCooling(SurfacePlantAbsorptionChiller):
             ToolTipText="Percentage of extracted geothermal heat sent to the absorption chiller.",
         )
 
+        self.follow_both_demands = self.ParameterDict["Dispatch Follow Both Thermal Demands"] = boolParameter(
+            "Dispatch Follow Both Thermal Demands", DefaultValue=False,
+            UI={"tab": "SurfacePlant", "group": "Dispatch configuration", "order": 265,
+                "dependency": {"effect": "enable", "match": "all", "conditions": [
+                    {"parameter": "Operating Mode", "operator": "in", "values": [2, "Dispatchable"]},
+                    {"parameter": "Power Plant Type", "operator": "in", "values": [10]}],
+                    "reason": "Hourly allocation is available for combined heating and cooling dispatch."}},
+            ToolTipText="Adjust the geothermal heat split hourly to serve both loads. Dispatch Demand Source has priority.",
+        )
+        # Either profile can meter a coproduct, even when the other controls flow.
+        for parameter in (self.HeatingDemand, self.CoolingDemand):
+            parameter.UI["dependency"] = self.follow_both_demands.UI["dependency"].copy()
+
         self.direct_heat_input = self.OutputParameterDict["Heat Allocated to Direct Heating"] = OutputParameter(
             "Heat Allocated to Direct Heating", UnitType=Units.POWER, PreferredUnits=PowerUnit.MW, CurrentUnits=PowerUnit.MW)
         self.chiller_heat_input = self.OutputParameterDict["Chiller Driving Heat"] = OutputParameter(
@@ -1050,6 +1072,8 @@ class SurfacePlantHeatingAndCooling(SurfacePlantAbsorptionChiller):
 
     def read_parameters(self, model):
         super().read_parameters(model)
+        if self.follow_both_demands.value and self.operating_mode.value != OperatingMode.DISPATCHABLE:
+            raise ValueError("Dispatch Follow Both Thermal Demands requires Dispatchable operating mode.")
         if self.chiller_allocation.Provided and not self.chiller_allocation.Valid:
             raise ValueError("Heat Allocation to Chiller must be between 0 and 100 percent.")
 

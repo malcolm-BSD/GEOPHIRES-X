@@ -5894,6 +5894,7 @@ class Economics:
                 cooling_capacity_mw = np.max(model.surfaceplant.cooling_produced.value)
                 if model.surfaceplant.plant_type.value == PlantType.HEATING_AND_COOLING:
                     cooling_capacity_mw = self._dispatch_summary_metric(model, "design_cooling_produced_mw", cooling_capacity_mw)
+                    cooling_capacity_mw = self._dispatch_summary_metric(model, "installed_chiller_capacity_mw", cooling_capacity_mw)
                 self.chillercapex.value = (
                     self._indirect_cost_factor
                     * self._contingency_factor
@@ -6509,6 +6510,28 @@ class Economics:
             return hourly_exports_mw.reshape(-1, 8760).sum(axis=1) * 1000.
         return model.surfaceplant.NetkWhProduced.value[:model.surfaceplant.plant_lifetime.value]
 
+    def annual_variable_energy_cost(self, model, units):
+        """Energy purchases outside fixed O&M, in the requested currency per year."""
+        plant = model.surfaceplant
+        dispatch = getattr(model, 'dispatch_results', None) is not None
+        native_dispatch = dispatch and self.econmodel.value != EconomicModel.SAM_SINGLE_OWNER_PPA
+        if plant.plant_type.value != PlantType.HEATING_AND_COOLING and not native_dispatch:
+            return np.zeros(plant.plant_lifetime.value)
+
+        if plant.enduse_option.value.has_electricity_component:
+            # Pumping behind the meter is already deducted from electric generation.
+            net_mw = plant.NetElectricityProduced.quantity().to("MW").magnitude
+            imported_kwh = np.maximum(-net_mw, 0.).reshape(-1, 8760).sum(axis=1) * 1000.
+            energy = quantity(imported_kwh, "kWh/yr")
+        else:
+            energy = plant.PumpingkWh.quantity()
+            if plant.plant_type.value == PlantType.HEAT_PUMP:
+                energy = energy + plant.heat_pump_electricity_kwh_used.quantity()
+        costs = (energy * plant.electricity_cost_to_buy.quantity()).to(units).magnitude
+        if plant.plant_type.value == PlantType.DISTRICT_HEATING:
+            costs = costs + self.annualngcost.quantity().to(units).magnitude
+        return costs
+
     def customer_heat_kwh(self, model):
         plant = model.surfaceplant
         if plant.plant_type.value == PlantType.DISTRICT_HEATING:
@@ -6733,11 +6756,16 @@ class Economics:
 
             dispatch_district = (model.surfaceplant.plant_type.value == PlantType.DISTRICT_HEATING
                                  and getattr(model, 'dispatch_results', None) is not None)
+            electric_sales = model.surfaceplant.NetkWhProduced.value
+            if (getattr(model, 'dispatch_results', None) is not None and
+                    model.surfaceplant.enduse_option.value.has_electricity_component and
+                    self.econmodel.value != EconomicModel.SAM_SINGLE_OWNER_PPA):
+                electric_sales = self.royalty_electricity_kwh(model)
             # Based on the style of the project, calculate the revenue & cumulative revenue
             if model.surfaceplant.enduse_option.value == EndUseOptions.ELECTRICITY:
                 self.ElecRevenue.value, self.ElecCummRevenue.value = CalculateRevenue(
                     model.surfaceplant.plant_lifetime.value, model.surfaceplant.construction_years.value,
-                    model.surfaceplant.NetkWhProduced.value, self.ElecPrice.value)
+                    electric_sales, self.ElecPrice.value)
                 self.TotalRevenue.value = self.ElecRevenue.value.copy()
                 #self.TotalCummRevenue.value = self.ElecCummRevenue.value
             elif model.surfaceplant.enduse_option.value == EndUseOptions.HEAT and model.surfaceplant.plant_type.value not in [PlantType.ABSORPTION_CHILLER, PlantType.HEATING_AND_COOLING]:
@@ -6766,7 +6794,7 @@ class Economics:
                 # else:
                 self.ElecRevenue.value, self.ElecCummRevenue.value = CalculateRevenue(
                     model.surfaceplant.plant_lifetime.value, model.surfaceplant.construction_years.value,
-                    model.surfaceplant.NetkWhProduced.value, self.ElecPrice.value)
+                    electric_sales, self.ElecPrice.value)
                 self.HeatRevenue.value, self.HeatCummRevenue.value = CalculateRevenue(
                     model.surfaceplant.plant_lifetime.value, model.surfaceplant.construction_years.value,
                     model.surfaceplant.HeatkWhProduced.value, self.HeatPrice.value)
@@ -6812,16 +6840,10 @@ class Economics:
     #            model.surfaceplant.plant_lifetime.value, model.surfaceplant.construction_years.value, self.CCap.value,
     #                self.Coam.value, self.TotalRevenue.value, self.TotalCummRevenue.value)
 
-            # Do a one-time calculation that accounts for OPEX - no OPEX in the first year.
-            for i in range(model.surfaceplant.construction_years.value,
-                           model.surfaceplant.plant_lifetime.value + model.surfaceplant.construction_years.value, 1):
-                self.TotalRevenue.value[i] = self.TotalRevenue.value[i] - self.Coam.value
-                if dispatch_district or model.surfaceplant.plant_type.value == PlantType.HEATING_AND_COOLING:
-                    year = i - model.surfaceplant.construction_years.value
-                    if dispatch_district:
-                        self.TotalRevenue.value[i] -= self.annualngcost.value[year]
-                    self.TotalRevenue.value[i] -= (model.surfaceplant.PumpingkWh.value[year]
-                                                   * model.surfaceplant.electricity_cost_to_buy.value / 1e6)
+            construction = model.surfaceplant.construction_years.value
+            energy_costs = self.annual_variable_energy_cost(model, self.Coam.CurrentUnits.value)
+            for year, energy_cost in enumerate(energy_costs):
+                self.TotalRevenue.value[construction + year] -= self.Coam.value + energy_cost
 
             # Now do a one-time calculation that calculates the cumulative cash flow after everything else has been accounted for
             for i in range(1, model.surfaceplant.plant_lifetime.value + model.surfaceplant.construction_years.value, 1):

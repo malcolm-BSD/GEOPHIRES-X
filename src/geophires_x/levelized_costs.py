@@ -583,7 +583,14 @@ def build_levelized_cost_bases(econ: Economics, model: Model) -> dict[str, Level
         if getattr(model, 'dispatch_results', None) is not None:
             # Curtailment changes the energy sold, while the fixed geothermal split
             # still determines each product's share of the plant and its costs.
-            cooling_share = model.surfaceplant.chiller_allocation.value / 100.
+            plant = model.surfaceplant
+            cooling_share = plant.chiller_allocation.value / 100.
+            if plant.follow_both_demands.value:
+                direct_heat = plant.direct_heat_input.value.reshape(-1, 8760).sum(axis=1)
+                chiller_heat = plant.chiller_heat_input.value.reshape(-1, 8760).sum(axis=1)
+                total_input = np.sum((direct_heat + chiller_heat) * weights)
+                if total_input > 0:
+                    cooling_share = np.sum(chiller_heat * weights) / total_input
             heat_cost = total_cost * (1. - cooling_share)
             cooling_cost = total_cost * cooling_share
         else:

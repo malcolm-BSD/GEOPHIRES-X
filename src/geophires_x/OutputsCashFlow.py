@@ -81,13 +81,7 @@ def _annual_operating_costs(model, cost):
     if econ.has_royalties and econ.econmodel.value != EconomicModel.SAM_SINGLE_OWNER_PPA:
         costs[construction:] += (econ.annual_royalty_cost.quantity().to(cost.CurrentUnits).magnitude[construction:]
                                  - econ.royalties_average_annual_cost.quantity().to(cost.CurrentUnits).magnitude)
-    dispatch_district = (model.surfaceplant.plant_type.value == PlantType.DISTRICT_HEATING
-                         and getattr(model, "dispatch_results", None) is not None)
-    if dispatch_district:
-        costs[construction:] += econ.annualngcost.quantity().to(cost.CurrentUnits.value).magnitude
-    if dispatch_district or model.surfaceplant.plant_type.value == PlantType.HEATING_AND_COOLING:
-        costs[construction:] += (model.surfaceplant.PumpingkWh.quantity()
-                                 * model.surfaceplant.electricity_cost_to_buy.quantity()).to(cost.CurrentUnits.value).magnitude
+    costs[construction:] += econ.annual_variable_energy_cost(model, cost.CurrentUnits.value)
     return costs
 
 

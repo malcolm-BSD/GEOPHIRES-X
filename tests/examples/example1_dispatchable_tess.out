@@ -6,8 +6,8 @@ Simulation Metadata
 ----------------------
  GEOPHIRES Version: 3.21.2
  Simulation Date: 2026-12-09
- Simulation Time:  18:08
- Calculation Time:     20.818 sec
+ Simulation Time:  19:08
+ Calculation Time:     21.365 sec
 
                            ***SUMMARY OF RESULTS***
 
@@ -66,10 +66,10 @@ Simulation Metadata
       Accrued financing during construction:                 0.00 %
       Project lifetime:                                       5 yr
       Capacity factor:                                       20.3 %
-      Project NPV:                                         -57.27 MUSD
-      Project IRR:                                         -60.07 %
-      Project VIR=PI=PIR:                                    0.03
-      Project MOIC:                                         -0.82
+      Project NPV:                                         -57.44 MUSD
+      Project IRR:                                         -61.20 %
+      Project VIR=PI=PIR:                                    0.02
+      Project MOIC:                                         -0.83
       Project Payback Period:                                 N/A
 
                           ***ENGINEERING PARAMETERS***
@@ -171,8 +171,8 @@ Year            Electricity             |            Heat                  |    
 Since     Price   Ann. Rev.  Cumm. Rev. |   Price   Ann. Rev.   Cumm. Rev. |  Price   Ann. Rev.   Cumm. Rev.   |   Price   Ann. Rev.   Cumm. Rev.  | OPEX    Net Rev.      Net Cashflow
 Start    (cents/kWh)(MUSD/yr) (MUSD)    |(cents/kWh) (MUSD/yr)    (MUSD)   |(cents/kWh) (MUSD/yr)    (MUSD)    |(USD/lb)    (MUSD/yr)    (MUSD)    |(MUSD/yr) (MUSD/yr)    (MUSD)
 ________________________________________________________________________________________________________________________________________________________________________________________
-  1      5.50           0.00   0.00     |    2.50     2.42         2.42    |    2.50     0.00         0.00     |    0.00     0.00         0.00     |  2.05      0.36     -58.39
-  2      5.50           0.00   0.00     |    2.50     2.42         4.83    |    2.50     0.00         0.00     |    0.00     0.00         0.00     |  2.05      0.36     -58.03
+  1      5.50           0.00   0.00     |    2.50     2.42         2.42    |    2.50     0.00         0.00     |    0.00     0.00         0.00     |  2.10      0.32     -58.43
+  2      5.50           0.00   0.00     |    2.50     2.42         4.83    |    2.50     0.00         0.00     |    0.00     0.00         0.00     |  2.10      0.32     -58.11
 
 
 
