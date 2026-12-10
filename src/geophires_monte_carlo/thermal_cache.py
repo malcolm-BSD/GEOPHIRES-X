@@ -12,23 +12,23 @@ from geophires_x.OptionList import PlantType
 # Fixed-operation SBT reads these plant properties and the economics reporting grid.
 # Downstream prices, financing and costs cannot change a resolved prescribed history.
 PLANT_INPUTS = (
-    'rho_fluid',
-    'cp_fluid',
-    'mu_fluid',
-    'k_fluid',
-    'pump_efficiency',
-    'plant_lifetime',
-    'plant_type',
-    'enduse_option',
+    "rho_fluid",
+    "cp_fluid",
+    "mu_fluid",
+    "k_fluid",
+    "pump_efficiency",
+    "plant_lifetime",
+    "plant_type",
+    "enduse_option",
 )
 FIELDS = (
-    'depth',
-    'averagegradient',
-    'Trock',
-    'timevector',
-    'Tresoutput',
-    'InitialReservoirHeatContent',
-    'NonLinearTime_temperature',
+    "depth",
+    "averagegradient",
+    "Trock",
+    "timevector",
+    "Tresoutput",
+    "InitialReservoirHeatContent",
+    "NonLinearTime_temperature",
 )
 
 
@@ -49,9 +49,9 @@ def thermal_key(model, profiles):
     components = (model.reserv, model.wellbores, model.surfaceplant, model.economics)
     known = set().union(*(part.ParameterDict for part in components), model.outputs.ParameterDict)
     for name in model.InputParameters:
-        if name not in known or any(word in name.lower() for word in ('weather', 'dispatch', 'operating mode')):
+        if name not in known or any(word in name.lower() for word in ("weather", "dispatch", "operating mode")):
             return None
-        if 'file' in name.lower() and name not in profiles:
+        if "file" in name.lower() and name not in profiles:
             return None
 
     def encode(value):
@@ -85,21 +85,21 @@ def calculate_cached(model, key, directory, locks, solve):
         solve()
         return
     slot = int(key[:16], 16) % len(locks)
-    path = Path(directory) / f'{slot}.npz'
+    path = Path(directory) / f"{slot}.npz"
     reservoir = model.reserv
     condition = locks[slot]
-    claim = path.with_name(f'{key}.pending')
+    claim = path.with_name(f"{key}.pending")
     with condition:
         while claim.exists():
             condition.wait()
         if path.exists():
             with np.load(path, allow_pickle=False) as saved:
-                if str(saved['key']) == key:
+                if str(saved["key"]) == key:
                     for field in FIELDS:
                         value = saved[field]
                         getattr(reservoir, field).value = value.item() if value.ndim == 0 else value
-                    reservoir.loop_hydraulics = saved['times'], saved['hydraulics']
-                    reservoir.operating_profiles = tuple(saved[k] if saved[k].size else None for k in ('flow', 'inlet'))
+                    reservoir.loop_hydraulics = saved["times"], saved["hydraulics"]
+                    reservoir.operating_profiles = tuple(saved[k] if saved[k].size else None for k in ("flow", "inlet"))
                     return
         claim.touch()
     try:
@@ -111,7 +111,7 @@ def calculate_cached(model, key, directory, locks, solve):
             times=times, hydraulics=hydraulics, flow=[] if flow is None else flow, inlet=[] if inlet is None else inlet
         )
         if sum(np.asarray(value).nbytes for value in state.values()) <= 8 * 1024**2:
-            temporary = path.with_name(f'{key}.new.npz')
+            temporary = path.with_name(f"{key}.new.npz")
             np.savez(temporary, key=key, **state)
             with condition:
                 temporary.replace(path)

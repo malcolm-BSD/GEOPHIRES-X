@@ -21,13 +21,13 @@ def measure(label, operation):
     _, peak = get_traced_memory()
     stop()
     print(
-        f'{label}: {1000 * median(times):.2f} ms median ({1000 * min(times):.2f}-{1000 * max(times):.2f}), '
-        f'{peak / 2**20:.2f} MiB peak allocations'
+        f"{label}: {1000 * median(times):.2f} ms median ({1000 * min(times):.2f}-{1000 * max(times):.2f}), "
+        f"{peak / 2**20:.2f} MiB peak allocations"
     )
     return result
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     grid = np.logspace(-10, 8, 2000)
     arguments = np.logspace(-5, 5, 400)
 
@@ -40,8 +40,8 @@ if __name__ == '__main__':
         ]
 
     np.testing.assert_array_equal(
-        measure('Original cylinder table', original_table),
-        measure('Cached cylinder table', lambda: cylinder_response(arguments, grid, 2.5)),
+        measure("Original cylinder table", original_table),
+        measure("Cached cylinder table", lambda: cylinder_response(arguments, grid, 2.5)),
     )
     # Deterministic indices isolate allocation cost from the physics of neighbour selection.
     n, count, step = 330, 4, 121
@@ -53,6 +53,6 @@ if __name__ == '__main__':
         return pulses.T.ravel()[indices.astype(int)]
 
     np.testing.assert_array_equal(
-        measure('Original pulse lookup', original_lookup),
-        measure('Direct pulse lookup', lambda: pulses[order.ravel(), : step - 1]),
+        measure("Original pulse lookup", original_lookup),
+        measure("Direct pulse lookup", lambda: pulses[order.ravel(), : step - 1]),
     )

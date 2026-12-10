@@ -8,39 +8,39 @@ from geophires_x.Model import Model
 from geophires_x.OptionList import PlantType
 from geophires_x.SBTEconomics import SBTEconomics
 
-EXAMPLE = Path(__file__).resolve().parents[1] / 'examples' / 'example_SBT_ULoop.txt'
+EXAMPLE = Path(__file__).resolve().parents[1] / "examples" / "example_SBT_ULoop.txt"
 
 
 class SbtThermalEconomicsTestCase(unittest.TestCase):
     def run_plant(self, plant_type, allocation=None, laterals=1):
         params = {
-            'Number of Multilateral Sections': laterals,
-            'End-Use Option': 2,
-            'Power Plant Type': plant_type.int_value,
-            'Economic Model': 2,
-            'SBT Generate Wireframe Graphics': 'False',
-            'SBT Accuracy Desired': 1,
-            'Reservoir Impedance': 0.3,
-            'Discretization Length': 200,
-            'SBT Final Timestep Count': 12,
-            'Plant Lifetime': 3,
-            'Construction Years': 2,
-            'End-Use Efficiency Factor': 0.8,
-            'Absorption Chiller COP': 0.7,
-            'Starting Heat Sale Price': 0.04,
-            'Ending Heat Sale Price': 0.04,
-            'Starting Cooling Sale Price': 0.06,
-            'Ending Cooling Sale Price': 0.06,
-            'Royalty Rate': 0.04,
-            'Royalty Revenue Basis': 4,
+            "Number of Multilateral Sections": laterals,
+            "End-Use Option": 2,
+            "Power Plant Type": plant_type.int_value,
+            "Economic Model": 2,
+            "SBT Generate Wireframe Graphics": "False",
+            "SBT Accuracy Desired": 1,
+            "Reservoir Impedance": 0.3,
+            "Discretization Length": 200,
+            "SBT Final Timestep Count": 12,
+            "Plant Lifetime": 3,
+            "Construction Years": 2,
+            "End-Use Efficiency Factor": 0.8,
+            "Absorption Chiller COP": 0.7,
+            "Starting Heat Sale Price": 0.04,
+            "Ending Heat Sale Price": 0.04,
+            "Starting Cooling Sale Price": 0.06,
+            "Ending Cooling Sale Price": 0.06,
+            "Royalty Rate": 0.04,
+            "Royalty Revenue Basis": 4,
         }
         if allocation is not None:
-            params['Heat Allocation to Chiller'] = allocation
+            params["Heat Allocation to Chiller"] = allocation
         with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / 'sbt.txt'
+            path = Path(directory) / "sbt.txt"
             path.write_text(
-                EXAMPLE.read_text(encoding='utf-8') + '\n' + '\n'.join(f'{k}, {v}' for k, v in params.items()),
-                encoding='utf-8',
+                EXAMPLE.read_text(encoding="utf-8") + "\n" + "\n".join(f"{k}, {v}" for k, v in params.items()),
+                encoding="utf-8",
             )
             model = Model(enable_geophires_logging_config=False, input_file=path)
             model.read_parameters()
@@ -70,7 +70,7 @@ class SbtThermalEconomicsTestCase(unittest.TestCase):
             with self.subTest(plant=plant_type):
                 self.check_product_revenue(self.run_plant(plant_type), fraction)
 
-    @unittest.skipUnless('HEATING_AND_COOLING' in PlantType.__members__, 'Requires the combined plant from #559')
+    @unittest.skipUnless("HEATING_AND_COOLING" in PlantType.__members__, "Requires the combined plant from #559")
     def test_combined_product_sales_and_cashflow(self):
         for allocation, laterals in [(0, 1), (60, 1), (100, 1), (60, 2)]:
             with self.subTest(allocation=allocation, laterals=laterals):

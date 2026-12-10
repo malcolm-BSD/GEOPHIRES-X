@@ -87,34 +87,34 @@ class TestSBTSystem(unittest.TestCase):
 
     def model(self, extra=None, electricity=False):
         params = {
-            'Reservoir Model': 8,
-            'Is AGS': True,
-            'Well Geometry Configuration': 5,
-            'Plant Lifetime': 1,
-            'End-Use Option': 1 if electricity else 2,
-            'Power Plant Type': 1 if electricity else 9,
-            'Economic Model': 2,
-            'Number of Production Wells': 1,
-            'Number of Injection Wells': 1,
-            'Production Well Diameter': '8.5 inch',
-            'Injection Well Diameter': 7,
-            'Production Flow Rate per Well': 20,
-            'Nonvertical Wellbore Diameter': 0.2,
-            'Number of Multilateral Sections': 2,
-            'Vertical Section Length': 600,
-            'Vertical Wellbore Spacing': 1000,
-            'Junction Depth': 1000,
-            'Lateral Endpoint Depth': 1800,
-            'Lateral Inclination Angle': 30,
-            'Discretization Length': 120,
-            'Gradient 1': 65,
-            'SBT Generate Wireframe Graphics': False,
-            'SBT Surface Equipment Pressure Drop': 2000,
-            'Time steps per year': 5,
+            "Reservoir Model": 8,
+            "Is AGS": True,
+            "Well Geometry Configuration": 5,
+            "Plant Lifetime": 1,
+            "End-Use Option": 1 if electricity else 2,
+            "Power Plant Type": 1 if electricity else 9,
+            "Economic Model": 2,
+            "Number of Production Wells": 1,
+            "Number of Injection Wells": 1,
+            "Production Well Diameter": "8.5 inch",
+            "Injection Well Diameter": 7,
+            "Production Flow Rate per Well": 20,
+            "Nonvertical Wellbore Diameter": 0.2,
+            "Number of Multilateral Sections": 2,
+            "Vertical Section Length": 600,
+            "Vertical Wellbore Spacing": 1000,
+            "Junction Depth": 1000,
+            "Lateral Endpoint Depth": 1800,
+            "Lateral Inclination Angle": 30,
+            "Discretization Length": 120,
+            "Gradient 1": 65,
+            "SBT Generate Wireframe Graphics": False,
+            "SBT Surface Equipment Pressure Drop": 2000,
+            "Time steps per year": 5,
         }
         params.update(extra or {})
-        path = Path(self.directory.name) / 'loop.txt'
-        path.write_text(''.join(f'{k}, {v}\n' for k, v in params.items()))
+        path = Path(self.directory.name) / "loop.txt"
+        path.write_text("".join(f"{k}, {v}\n" for k, v in params.items()))
         model = Model(False, input_file=path)
         model.read_parameters()
         return model
@@ -124,12 +124,12 @@ class TestSBTSystem(unittest.TestCase):
         single.Calculate()
         pair = self.model(
             {
-                'Number of Production Wells': 2,
-                'Number of Injection Wells': 2,
-                'Production Well Diameter': '0.2159 meter',
-                'Reservoir Impedance': 0.05,
-                'Productivity Index': 3,
-                'Injectivity Index': 4,
+                "Number of Production Wells": 2,
+                "Number of Injection Wells": 2,
+                "Production Well Diameter": "0.2159 meter",
+                "Reservoir Impedance": 0.05,
+                "Productivity Index": 3,
+                "Injectivity Index": 4,
             }
         )
         pair.wellbores.productionwellpumping.value = False
@@ -159,12 +159,12 @@ class TestSBTSystem(unittest.TestCase):
 
     def test_uloop_flow_file_shut_in_restart_and_net_electricity(self):
         year = 365 * 86400
-        profile = Path(self.directory.name) / 'profile.xlsx'
-        pd.DataFrame({'seconds': np.array([0, 0.25, 0.75, 1]) * year, 'kg/s': [20, 0, 0, 20]}).to_excel(
+        profile = Path(self.directory.name) / "profile.xlsx"
+        pd.DataFrame({"seconds": np.array([0, 0.25, 0.75, 1]) * year, "kg/s": [20, 0, 0, 20]}).to_excel(
             profile, index=False
         )
         model = self.model(
-            {'Well Geometry Configuration': 1, 'Flowrate Model': 2, 'Flowrate File': str(profile)}, electricity=True
+            {"Well Geometry Configuration": 1, "Flowrate Model": 2, "Flowrate File": str(profile)}, electricity=True
         )
         model.Calculate()
         power = model.wellbores.PumpingPower.value
@@ -178,9 +178,9 @@ class TestSBTSystem(unittest.TestCase):
         np.testing.assert_allclose(plant.TotalkWhProduced.value - plant.NetkWhProduced.value, plant.PumpingkWh.value)
 
     def test_inlet_profile_preserves_user_input(self):
-        profile = Path(self.directory.name) / 'temperature.xlsx'
-        pd.DataFrame({'seconds': [0, 365 * 86400], 'degC': [20, 45]}).to_excel(profile, index=False)
-        model = self.model({'Injection Temperature Model': 2, 'Injection Temperature File': str(profile)})
+        profile = Path(self.directory.name) / "temperature.xlsx"
+        pd.DataFrame({"seconds": [0, 365 * 86400], "degC": [20, 45]}).to_excel(profile, index=False)
+        model = self.model({"Injection Temperature Model": 2, "Injection Temperature File": str(profile)})
         original_temperature = model.wellbores.Tinj.value
         model.Calculate()
         wells = model.wellbores
@@ -191,7 +191,7 @@ class TestSBTSystem(unittest.TestCase):
         np.testing.assert_allclose(model.surfaceplant.HeatExtracted.value, expected_heat)
 
     def test_unsupported_layouts(self):
-        with self.assertRaisesRegex(ValueError, 'one injection well'):
-            self.model({'Number of Injection Wells': 2}).Calculate()
-        with self.assertRaisesRegex(NotImplementedError, 'coaxial'):
-            self.model({'Well Geometry Configuration': 2}).Calculate()
+        with self.assertRaisesRegex(ValueError, "one injection well"):
+            self.model({"Number of Injection Wells": 2}).Calculate()
+        with self.assertRaisesRegex(NotImplementedError, "coaxial"):
+            self.model({"Well Geometry Configuration": 2}).Calculate()

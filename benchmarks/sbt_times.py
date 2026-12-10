@@ -13,8 +13,8 @@ from geophires_x.Model import Model
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('inputs', nargs='+', type=Path)
-    parser.add_argument('--repeat', type=int, default=3)
+    parser.add_argument("inputs", nargs="+", type=Path)
+    parser.add_argument("--repeat", type=int, default=3)
     args = parser.parse_args()
     for path in args.inputs:
         path = path.resolve()
@@ -23,7 +23,7 @@ def main():
             for _ in range(args.repeat):
                 start = time.perf_counter()
                 subprocess.run(  # noqa: S603
-                    [sys.executable, '-m', 'geophires_x', str(path), str(Path(directory) / 'case.out')],
+                    [sys.executable, "-m", "geophires_x", str(path), str(Path(directory) / "case.out")],
                     check=True,
                     stdout=subprocess.DEVNULL,
                 )
@@ -33,8 +33,8 @@ def main():
                 start = time.perf_counter()
                 model.reserv.Calculate(model)
                 warm.append(time.perf_counter() - start)
-        print(json.dumps({'case': path.name, 'cold': cold, 'warm': warm}), flush=True)
+        print(json.dumps({"case": path.name, "cold": cold, "warm": warm}), flush=True)
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()
