@@ -301,8 +301,9 @@ class GeophiresXSchemaGenerator:
             normalized_dependency = dict(dependency)
             conditions = normalized_dependency.get("conditions")
             if isinstance(conditions, list):
+                controllers = conditions + dependency.get("any_conditions", [])
                 normalized_dependency["depends_on"] = list(
-                    dict.fromkeys(condition.get("parameter") for condition in conditions if isinstance(condition, dict))
+                    dict.fromkeys(condition["parameter"] for condition in controllers)
                 )
             dependencies[name] = normalized_dependency
         return dependencies
@@ -403,6 +404,7 @@ class GeophiresXSchemaGenerator:
                     raise ValueError(f"Dependency metadata for {param_name} must use an all or any match strategy")
                 if not isinstance(conditions, list) or not conditions:
                     raise ValueError(f"Dependency metadata for {param_name} must define conditions")
+                conditions = conditions + dependency.get("any_conditions", [])
                 condition_parameters = [condition.get("parameter") for condition in conditions]
                 if set(condition_parameters) != set(dependency["depends_on"]):
                     raise ValueError(f"Dependency metadata for {param_name} must define every depends_on parameter")
@@ -445,9 +447,9 @@ class GeophiresXSchemaGenerator:
             if param_name not in properties:
                 raise ValueError(f"UI metadata references unknown parameter: {param_name}")
             required_ui_fields = {"tab", "group", "order", "dependency"}
-            if set(ui_metadata) != required_ui_fields:
+            if set(ui_metadata) - {"required_when", "warning"} != required_ui_fields:
                 raise ValueError(
-                    f"UI metadata for {param_name} must contain exactly these fields: {sorted(required_ui_fields)}"
+                    f"UI metadata for {param_name} must contain these placement fields: {sorted(required_ui_fields)}"
                 )
             if ui_metadata.get("tab") not in {
                 "project",
@@ -477,6 +479,16 @@ class GeophiresXSchemaGenerator:
         }
         if ui_metadata_by_parameter:
             request_schema["x-ui"] = {"tab_labels": dict(_UI_TAB_LABELS)}
+
+        # Draft 4 expresses "if P then Q" as "not P or Q". Share the same
+        # predicate with form clients so validation and required markers agree.
+        for name, metadata in ui_metadata_by_parameter.items():
+            predicate = metadata.get("required_when")
+            if predicate:
+                requirement = {"required": [name]}
+                if properties[name]["type"] == "array":
+                    requirement["properties"] = {name: {"minItems": 1}}
+                request_schema.setdefault("allOf", []).append({"anyOf": [{"not": predicate}, requirement]})
 
         result_schema = self.get_result_json_schema(output_params_json)
 

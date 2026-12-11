@@ -101,6 +101,8 @@ A production royalty pays the holder a fraction of selected energy sales. A supp
 
 ### Choose the sales covered by the agreement
 
+The form warns when a thermal-only project uses the electricity basis with a positive royalty rate. Select the basis specified by the contract. GEOPHIRES also warns on a positive operating-year rate when reading the model, including a rate supplied by schedule. Supplemental payments are independent of this choice.
+
 | Royalty Revenue Basis | Eligible sales |
 |---|---|
 | 1 (Electricity, default) | Electricity sold under the PPA, including the electricity portion of CHP. |

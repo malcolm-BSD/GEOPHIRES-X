@@ -101,6 +101,69 @@ class GeophiresXSchemaGeneratorTestCase(BaseTestCase):
                 }
                 self.assertEqual(source_dependency, emitted_dependency)
 
+    def test_campus_demand_enablement_and_required_markers(self):
+        fields = self.request_schema["properties"]
+        for product, source in (("Heat", 1), ("Cooling", 3)):
+            name = f"Annual {product} Demand"
+            rule = fields[name]["x-dependencies"]
+            self.assertEqual(
+                rule["conditions"], [{"parameter": "Operating Mode", "operator": "in", "values": [2, "Dispatchable"]}]
+            )
+            self.assertEqual(rule["match"], "all")
+            self.assertEqual(
+                rule["any_conditions"],
+                [
+                    {"parameter": "Power Plant Type", "operator": "in", "values": [10]},
+                    {"parameter": "Dispatch Demand Source", "operator": "in", "values": [source, name]},
+                ],
+            )
+            predicate = fields[name]["x-ui"]["required_when"]
+            self.assertEqual(
+                predicate["properties"],
+                {
+                    "Operating Mode": {"enum": [2, "Dispatchable"]},
+                    "Power Plant Type": {"enum": [10]},
+                    "Dispatch Follow Both Thermal Demands": {"enum": [True]},
+                },
+            )
+            self.assertEqual(set(predicate["required"]), set(predicate["properties"]))
+            self.assertIn(
+                {"anyOf": [{"not": predicate}, {"required": [name], "properties": {name: {"minItems": 1}}}]},
+                self.request_schema["allOf"],
+            )
+        allocation = fields["Heat Allocation to Chiller"]["x-dependencies"]
+        self.assertEqual(allocation["match"], "all")
+        self.assertEqual(
+            allocation["conditions"],
+            [
+                {"parameter": "Power Plant Type", "operator": "in", "values": [10]},
+                {"parameter": "Dispatch Follow Both Thermal Demands", "operator": "in", "values": [False]},
+            ],
+        )
+
+    def test_royalty_form_choices(self):
+        fields = self.request_schema["properties"]
+        rule = fields["District Heating Royalty Basis"]["x-dependencies"]
+        self.assertEqual(rule["match"], "all")
+        self.assertEqual(
+            rule["conditions"],
+            [
+                {"parameter": "Power Plant Type", "operator": "in", "values": [7]},
+                {"parameter": "Royalty Revenue Basis", "operator": "in", "values": [2, 4, "Heat", "All energy sales"]},
+            ],
+        )
+        warning = fields["Royalty Revenue Basis"]["x-ui"]["warning"]
+        self.assertEqual(
+            warning["when"]["properties"],
+            {
+                "End-Use Option": {"enum": [2]},
+                "Royalty Revenue Basis": {"enum": [1, "Electricity"]},
+                "Royalty Rate": {"type": "number", "minimum": 0, "exclusiveMinimum": True},
+            },
+        )
+        self.assertEqual(warning["when"]["required"], ["End-Use Option", "Royalty Rate"])
+        self.assertEqual(fields["Royalty Revenue Basis"]["default"], 1)
+
     def test_economic_model_dependencies_match_runtime_consumers(self):
         input_parameters = self.input_parameters
 

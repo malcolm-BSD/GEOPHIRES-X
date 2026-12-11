@@ -7294,7 +7294,7 @@
       }
     },
     "Annual Heat Demand": {
-      "description": "Historical annual heating demand profile",
+      "description": "Annual heating demand profile. Combined DISPATCH plants can meter both loads. Required when following both demands.",
       "type": "array",
       "units": "kWh",
       "category": "Surface Plant",
@@ -7312,6 +7312,15 @@
               2,
               "Dispatchable"
             ]
+          }
+        ],
+        "any_conditions": [
+          {
+            "parameter": "Power Plant Type",
+            "operator": "in",
+            "values": [
+              10
+            ]
           },
           {
             "parameter": "Dispatch Demand Source",
@@ -7322,9 +7331,10 @@
             ]
           }
         ],
-        "reason": "Selected as the dispatch demand profile for heat demand.",
+        "reason": "The selected load controls dispatch. Combined plants can also meter the other load.",
         "depends_on": [
           "Operating Mode",
+          "Power Plant Type",
           "Dispatch Demand Source"
         ]
       },
@@ -7343,6 +7353,15 @@
                 2,
                 "Dispatchable"
               ]
+            }
+          ],
+          "any_conditions": [
+            {
+              "parameter": "Power Plant Type",
+              "operator": "in",
+              "values": [
+                10
+              ]
             },
             {
               "parameter": "Dispatch Demand Source",
@@ -7353,12 +7372,37 @@
               ]
             }
           ],
-          "reason": "Selected as the dispatch demand profile for heat demand."
+          "reason": "The selected load controls dispatch. Combined plants can also meter the other load."
+        },
+        "required_when": {
+          "properties": {
+            "Operating Mode": {
+              "enum": [
+                2,
+                "Dispatchable"
+              ]
+            },
+            "Power Plant Type": {
+              "enum": [
+                10
+              ]
+            },
+            "Dispatch Follow Both Thermal Demands": {
+              "enum": [
+                true
+              ]
+            }
+          },
+          "required": [
+            "Operating Mode",
+            "Power Plant Type",
+            "Dispatch Follow Both Thermal Demands"
+          ]
         }
       }
     },
     "Annual Cooling Demand": {
-      "description": "Historical annual cooling demand profile",
+      "description": "Annual cooling demand profile. Combined DISPATCH plants can meter both loads. Required when following both demands.",
       "type": "array",
       "units": "kWh",
       "category": "Surface Plant",
@@ -7376,6 +7420,15 @@
               2,
               "Dispatchable"
             ]
+          }
+        ],
+        "any_conditions": [
+          {
+            "parameter": "Power Plant Type",
+            "operator": "in",
+            "values": [
+              10
+            ]
           },
           {
             "parameter": "Dispatch Demand Source",
@@ -7386,9 +7439,10 @@
             ]
           }
         ],
-        "reason": "Selected as the dispatch demand profile for cooling demand.",
+        "reason": "The selected load controls dispatch. Combined plants can also meter the other load.",
         "depends_on": [
           "Operating Mode",
+          "Power Plant Type",
           "Dispatch Demand Source"
         ]
       },
@@ -7407,6 +7461,15 @@
                 2,
                 "Dispatchable"
               ]
+            }
+          ],
+          "any_conditions": [
+            {
+              "parameter": "Power Plant Type",
+              "operator": "in",
+              "values": [
+                10
+              ]
             },
             {
               "parameter": "Dispatch Demand Source",
@@ -7417,7 +7480,32 @@
               ]
             }
           ],
-          "reason": "Selected as the dispatch demand profile for cooling demand."
+          "reason": "The selected load controls dispatch. Combined plants can also meter the other load."
+        },
+        "required_when": {
+          "properties": {
+            "Operating Mode": {
+              "enum": [
+                2,
+                "Dispatchable"
+              ]
+            },
+            "Power Plant Type": {
+              "enum": [
+                10
+              ]
+            },
+            "Dispatch Follow Both Thermal Demands": {
+              "enum": [
+                true
+              ]
+            }
+          },
+          "required": [
+            "Operating Mode",
+            "Power Plant Type",
+            "Dispatch Follow Both Thermal Demands"
+          ]
         }
       }
     },
@@ -9159,7 +9247,7 @@
       }
     },
     "Heat Allocation to Chiller": {
-      "description": "Percentage of extracted geothermal heat sent to the absorption chiller.",
+      "description": "Fixed percentage of extracted heat sent to the absorption chiller. Hourly dual-load dispatch determines its own split.",
       "type": "number",
       "units": "%",
       "category": "Surface Plant",
@@ -9176,11 +9264,19 @@
             "values": [
               10
             ]
+          },
+          {
+            "parameter": "Dispatch Follow Both Thermal Demands",
+            "operator": "in",
+            "values": [
+              false
+            ]
           }
         ],
         "reason": "Sets the heat split for a combined heating and cooling plant.",
         "depends_on": [
-          "Power Plant Type"
+          "Power Plant Type",
+          "Dispatch Follow Both Thermal Demands"
         ]
       },
       "x-ui": {
@@ -9196,6 +9292,13 @@
               "operator": "in",
               "values": [
                 10
+              ]
+            },
+            {
+              "parameter": "Dispatch Follow Both Thermal Demands",
+              "operator": "in",
+              "values": [
+                false
               ]
             }
           ],
@@ -16168,7 +16271,7 @@
       }
     },
     "Royalty Revenue Basis": {
-      "description": "Energy sales subject to the production royalty, valued at the sale tariff before production tax credits. 1: Electricity; 2: Heat; 3: Cooling; 4: All energy sales",
+      "description": "Energy sales subject to the production royalty, valued at the sale tariff before production tax credits. Electricity-only royalties yield zero production royalties on thermal sales. 1: Electricity; 2: Heat; 3: Cooling; 4: All energy sales",
       "type": "integer",
       "units": null,
       "category": "Economics",
@@ -16201,7 +16304,34 @@
         "tab": "economics",
         "group": "Royalty revenue basis",
         "order": 10,
-        "dependency": null
+        "dependency": null,
+        "warning": {
+          "when": {
+            "properties": {
+              "End-Use Option": {
+                "enum": [
+                  2
+                ]
+              },
+              "Royalty Revenue Basis": {
+                "enum": [
+                  1,
+                  "Electricity"
+                ]
+              },
+              "Royalty Rate": {
+                "type": "number",
+                "minimum": 0,
+                "exclusiveMinimum": true
+              }
+            },
+            "required": [
+              "End-Use Option",
+              "Royalty Rate"
+            ]
+          },
+          "message": "Electricity-only royalties yield zero production royalties on thermal sales. Select Heat, Cooling, or All energy sales if the contract covers those sales."
+        }
       }
     },
     "District Heating Royalty Basis": {
@@ -16234,11 +16364,22 @@
             "values": [
               7
             ]
+          },
+          {
+            "parameter": "Royalty Revenue Basis",
+            "operator": "in",
+            "values": [
+              2,
+              4,
+              "Heat",
+              "All energy sales"
+            ]
           }
         ],
         "reason": "Selects eligible heat sales for district heating royalties.",
         "depends_on": [
-          "Power Plant Type"
+          "Power Plant Type",
+          "Royalty Revenue Basis"
         ]
       },
       "x-ui": {
@@ -16254,6 +16395,16 @@
               "operator": "in",
               "values": [
                 7
+              ]
+            },
+            {
+              "parameter": "Royalty Revenue Basis",
+              "operator": "in",
+              "values": [
+                2,
+                4,
+                "Heat",
+                "All energy sales"
               ]
             }
           ],
@@ -22107,5 +22258,89 @@
     "tab_labels": {
       "project": "Project Control"
     }
-  }
+  },
+  "allOf": [
+    {
+      "anyOf": [
+        {
+          "not": {
+            "properties": {
+              "Operating Mode": {
+                "enum": [
+                  2,
+                  "Dispatchable"
+                ]
+              },
+              "Power Plant Type": {
+                "enum": [
+                  10
+                ]
+              },
+              "Dispatch Follow Both Thermal Demands": {
+                "enum": [
+                  true
+                ]
+              }
+            },
+            "required": [
+              "Operating Mode",
+              "Power Plant Type",
+              "Dispatch Follow Both Thermal Demands"
+            ]
+          }
+        },
+        {
+          "required": [
+            "Annual Heat Demand"
+          ],
+          "properties": {
+            "Annual Heat Demand": {
+              "minItems": 1
+            }
+          }
+        }
+      ]
+    },
+    {
+      "anyOf": [
+        {
+          "not": {
+            "properties": {
+              "Operating Mode": {
+                "enum": [
+                  2,
+                  "Dispatchable"
+                ]
+              },
+              "Power Plant Type": {
+                "enum": [
+                  10
+                ]
+              },
+              "Dispatch Follow Both Thermal Demands": {
+                "enum": [
+                  true
+                ]
+              }
+            },
+            "required": [
+              "Operating Mode",
+              "Power Plant Type",
+              "Dispatch Follow Both Thermal Demands"
+            ]
+          }
+        },
+        {
+          "required": [
+            "Annual Cooling Demand"
+          ],
+          "properties": {
+            "Annual Cooling Demand": {
+              "minItems": 1
+            }
+          }
+        }
+      ]
+    }
+  ]
 }

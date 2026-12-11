@@ -2418,19 +2418,30 @@ class Economics:
 
         self.royalty_revenue_basis = self.ParameterDict['Royalty Revenue Basis'] = intParameter(
             'Royalty Revenue Basis',
-            UI={'tab': 'Economics', 'group': 'Royalty revenue basis', 'order': 10},
+            UI={'tab': 'Economics', 'group': 'Royalty revenue basis', 'order': 10,
+                'warning': {
+                    'when': {'properties': {
+                        'End-Use Option': {'enum': [2]},
+                        'Royalty Revenue Basis': {'enum': [1, 'Electricity']},
+                        'Royalty Rate': {'type': 'number', 'minimum': 0, 'exclusiveMinimum': True},
+                    }, 'required': ['End-Use Option', 'Royalty Rate']},
+                    'message': 'Electricity-only royalties yield zero production royalties on thermal sales. '
+                               'Select Heat, Cooling, or All energy sales if the contract covers those sales.',
+                }},
             DefaultValue=RoyaltyRevenueBasis.ELECTRICITY.int_value,
             AllowableRange=[basis.int_value for basis in RoyaltyRevenueBasis],
             ValuesEnum=RoyaltyRevenueBasis,
             UnitType=Units.NONE,
             ToolTipText='Energy sales subject to the production royalty, valued at the sale tariff before '
-                        'production tax credits. ' + '; '.join(f'{b.int_value}: {b.value}' for b in RoyaltyRevenueBasis)
+                        'production tax credits. Electricity-only royalties yield zero production royalties on thermal sales. ' + '; '.join(f'{b.int_value}: {b.value}' for b in RoyaltyRevenueBasis)
         )
         self.district_heating_royalty_basis = self.ParameterDict['District Heating Royalty Basis'] = intParameter(
             'District Heating Royalty Basis',
             UI={'tab': 'Economics', 'group': 'Royalty revenue basis', 'order': 20,
                 'dependency': {'effect': 'enable', 'match': 'all',
-                               'conditions': [{'parameter': 'Power Plant Type', 'operator': 'in', 'values': [7]}],
+                               'conditions': [{'parameter': 'Power Plant Type', 'operator': 'in', 'values': [7]},
+                                              {'parameter': 'Royalty Revenue Basis', 'operator': 'in',
+                                               'values': [2, 4, 'Heat', 'All energy sales']}],
                                'reason': 'Selects eligible heat sales for district heating royalties.'}},
             DefaultValue=DistrictHeatingRoyaltyBasis.GEOTHERMAL.int_value,
             AllowableRange=[basis.int_value for basis in DistrictHeatingRoyaltyBasis],
@@ -6491,6 +6502,12 @@ class Economics:
     def validate_royalty_parameters(self, model):
         if self.royalty_rate.Provided and self.royalty_rate_schedule.Provided:
             raise ValueError(f'Only one of {self.royalty_rate.Name} and {self.royalty_rate_schedule.Name} may be provided.')
+
+        if (model.surfaceplant.enduse_option.value == EndUseOptions.HEAT
+                and self.royalty_revenue_basis.value in (RoyaltyRevenueBasis.ELECTRICITY, RoyaltyRevenueBasis.ELECTRICITY.int_value)
+                and self.has_production_based_royalties
+                and any(rate > 0 for rate in self.get_royalty_rate_schedule(model))):
+            model.logger.warning(self.royalty_revenue_basis.UI['warning']['message'])
 
         if self.royalty_rate_schedule.Provided:
             ignored_rate_modifiers = [

@@ -1044,11 +1044,12 @@ class SurfacePlantHeatingAndCooling(SurfacePlantAbsorptionChiller):
             name,
             UI={'tab': 'SurfacePlant', 'group': 'Absorption chiller', 'order': 805,
                 'dependency': {'effect': 'enable', 'match': 'all',
-                               'conditions': [{'parameter': 'Power Plant Type', 'operator': 'in', 'values': [10]}],
+                               'conditions': [{'parameter': 'Power Plant Type', 'operator': 'in', 'values': [10]},
+                                              {'parameter': 'Dispatch Follow Both Thermal Demands', 'operator': 'in', 'values': [False]}],
                                'reason': 'Sets the heat split for a combined heating and cooling plant.'}},
             DefaultValue=50., Min=0., Max=100., UnitType=Units.PERCENT,
             PreferredUnits=PercentUnit.PERCENT, CurrentUnits=PercentUnit.PERCENT,
-            ToolTipText="Percentage of extracted geothermal heat sent to the absorption chiller.",
+            ToolTipText="Fixed percentage of extracted heat sent to the absorption chiller. Hourly dual-load dispatch determines its own split.",
         )
 
         self.follow_both_demands = self.ParameterDict["Dispatch Follow Both Thermal Demands"] = boolParameter(
@@ -1060,10 +1061,6 @@ class SurfacePlantHeatingAndCooling(SurfacePlantAbsorptionChiller):
                     "reason": "Hourly allocation is available for combined heating and cooling dispatch."}},
             ToolTipText="Adjust the geothermal heat split hourly to serve both loads. Dispatch Demand Source has priority.",
         )
-        # Either profile can meter a coproduct, even when the other controls flow.
-        for parameter in (self.HeatingDemand, self.CoolingDemand):
-            parameter.UI["dependency"] = self.follow_both_demands.UI["dependency"].copy()
-
         self.direct_heat_input = self.OutputParameterDict["Heat Allocated to Direct Heating"] = OutputParameter(
             "Heat Allocated to Direct Heating", UnitType=Units.POWER, PreferredUnits=PowerUnit.MW, CurrentUnits=PowerUnit.MW)
         self.chiller_heat_input = self.OutputParameterDict["Chiller Driving Heat"] = OutputParameter(

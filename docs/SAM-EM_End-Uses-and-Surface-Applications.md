@@ -118,7 +118,7 @@ Set `Economic Model, 5` and `End-Use Option, 2`. GEOPHIRES simulates the equipme
 | District heating (type 7) | All heat supplied to meet network demand | Geothermal deliveries by default, or all customer heat under the contract election | Well-pumping electricity and boiler fuel. Boiler fuel input is the peaker's useful output divided by its efficiency. Network capital and maintenance remain in the project costs. |
 | Reservoir thermal energy storage (type 8, reservoir model 7) | Heat supplied to meet positive SUTRA customer demand | Recovered storage heat delivered to customers | Charging heat, well-pumping electricity and auxiliary boiler fuel |
 
-When `Royalty Revenue Basis` includes heat, set `District Heating Royalty Basis` to the number or label in the table. It applies only to district heating. A district selling 100 GWh at $50/MWh earns $5 million under either election. With 80 GWh of geothermal deliveries, 20 GWh from an auxiliary boiler, and a 4% royalty, the annual payments are:
+When `Royalty Revenue Basis` includes heat, set `District Heating Royalty Basis` to the number or label in the table. The form enables this choice for district heating when the revenue basis is Heat or All energy sales. A district selling 100 GWh at $50/MWh earns $5 million under either election. With 80 GWh of geothermal deliveries, 20 GWh from an auxiliary boiler, and a 4% royalty, the annual payments are:
 
 | District Heating Royalty Basis | Eligible sales | Annual royalty |
 |---|---:|---:|

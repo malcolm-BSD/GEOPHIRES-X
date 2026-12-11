@@ -1329,6 +1329,15 @@ class SurfacePlant:
                     'reason': 'Used by moving-average TESS charge control.'},
             },
         )
+        # Draft 4 predicate shared by the form's required markers and request validation.
+        dual_load_dispatch = {
+            "properties": {
+                "Operating Mode": {"enum": [2, "Dispatchable"]},
+                "Power Plant Type": {"enum": [10]},
+                "Dispatch Follow Both Thermal Demands": {"enum": [True]},
+            },
+            "required": ["Operating Mode", "Power Plant Type", "Dispatch Follow Both Thermal Demands"],
+        }
         self.HeatingDemand = self.ParameterDict["Annual Heat Demand"] = TimeSeriesParameter(
             "Annual Heat Demand",
             DefaultValue=[],
@@ -1342,20 +1351,21 @@ class SurfacePlant:
             CurrentYUnits=EnergyUnit.KWH,
             ResampleToHourlyYear=True,
             ErrMessage="assume default annual heat demand profile (none)",
-            ToolTipText="Historical annual heating demand profile",
+            ToolTipText="Annual heating demand profile. Combined DISPATCH plants can meter both loads. Required when following both demands.",
             UI={
                 "tab": "SurfacePlant",
                 "group": "Dispatch demand profiles",
                 "order": 270,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Operating Mode',
-                                          'operator': 'in',
-                                          'values': [2, 'Dispatchable']},
-                                      {   'parameter': 'Dispatch Demand Source',
-                                          'operator': 'in',
-                                          'values': [1, 'Annual Heat Demand']}],
-                    'reason': 'Selected as the dispatch demand profile for heat demand.'},
+                "dependency": {
+                    "effect": "enable", "match": "all",
+                    "conditions": [{"parameter": "Operating Mode", "operator": "in", "values": [2, "Dispatchable"]}],
+                    "any_conditions": [
+                        {"parameter": "Power Plant Type", "operator": "in", "values": [10]},
+                        {"parameter": "Dispatch Demand Source", "operator": "in", "values": [1, "Annual Heat Demand"]},
+                    ],
+                    "reason": "The selected load controls dispatch. Combined plants can also meter the other load.",
+                },
+                "required_when": dual_load_dispatch,
             },
         )
         self.HeatDemand = self.HeatingDemand
@@ -1372,20 +1382,21 @@ class SurfacePlant:
             CurrentYUnits=EnergyUnit.KWH,
             ResampleToHourlyYear=True,
             ErrMessage="assume default annual cooling demand profile (none)",
-            ToolTipText="Historical annual cooling demand profile",
+            ToolTipText="Annual cooling demand profile. Combined DISPATCH plants can meter both loads. Required when following both demands.",
             UI={
                 "tab": "SurfacePlant",
                 "group": "Dispatch demand profiles",
                 "order": 290,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Operating Mode',
-                                          'operator': 'in',
-                                          'values': [2, 'Dispatchable']},
-                                      {   'parameter': 'Dispatch Demand Source',
-                                          'operator': 'in',
-                                          'values': [3, 'Annual Cooling Demand']}],
-                    'reason': 'Selected as the dispatch demand profile for cooling demand.'},
+                "dependency": {
+                    "effect": "enable", "match": "all",
+                    "conditions": [{"parameter": "Operating Mode", "operator": "in", "values": [2, "Dispatchable"]}],
+                    "any_conditions": [
+                        {"parameter": "Power Plant Type", "operator": "in", "values": [10]},
+                        {"parameter": "Dispatch Demand Source", "operator": "in", "values": [3, "Annual Cooling Demand"]},
+                    ],
+                    "reason": "The selected load controls dispatch. Combined plants can also meter the other load.",
+                },
+                "required_when": dual_load_dispatch,
             },
         )
         self.ElectricityDemand = self.ParameterDict["Annual Electricity Demand"] = TimeSeriesParameter(

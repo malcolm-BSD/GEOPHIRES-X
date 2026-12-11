@@ -58,6 +58,20 @@ class CombinedHeatingCoolingTestCase(unittest.TestCase):
                     receipts,
                 )
 
+    def test_electricity_only_royalty_warns_before_thermal_project_runs(self):
+        cases = (
+            ("Royalty Rate, .04", True),
+            ("Royalty Rate Schedule, 0, .04", True),
+            ("Royalty Rate, 0", False),
+            ("Royalty Rate, .04\nRoyalty Revenue Basis, All energy sales", False),
+            ("Royalty Rate, .04\nRoyalty Revenue Basis, Heat", False),
+        )
+        for setting, should_warn in cases:
+            with self.subTest(setting=setting), self.assertLogs(level="INFO") as messages:
+                model = self.campus_model(extra=setting)
+                warning = model.economics.royalty_revenue_basis.UI["warning"]["message"]
+                self.assertEqual(any(record.getMessage() == warning for record in messages.records), should_warn)
+
     def test_sam_baseload_sales_credits_and_shared_costs(self):
         model = self.campus_model(
             extra="Economic Model, 5\nConstruction Years, 2\nPlant Lifetime, 3\nProduction Tax Credit Inflation Adjusted, False\nProduction Tax Credit Heat, 1\n"

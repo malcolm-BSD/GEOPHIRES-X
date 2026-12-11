@@ -10,7 +10,7 @@ from copy import deepcopy
 from typing import Any
 
 
-PARAMETER_UI_FIELDS = {"tab", "group", "order", "dependency"}
+PARAMETER_UI_FIELDS = {"tab", "group", "order", "dependency", "required_when", "warning"}
 PARAMETER_UI_DEFAULTS: dict[str, Any] = {
     "tab": "Project",
     "group": "",
