@@ -48,9 +48,12 @@ _TRUE_BOOL_INPUTS = frozenset({'1', 'true', 't', 'yes', 'y'})
 _VALID_BOOL_INPUTS = _FALSE_BOOL_INPUTS | _TRUE_BOOL_INPUTS
 
 
-def _resolve_input_source(candidate: str, model) -> str:
+def _resolve_input_source(candidate: str, model, parameter=None) -> str:
     if not isinstance(candidate, str):
         return candidate
+
+    if isinstance(parameter, SBTProfileParameter):
+        candidate = str(input_file_source(candidate))
 
     stripped = candidate.strip()
     if stripped == '' or '\n' in stripped or '\r' in stripped:
@@ -189,7 +192,7 @@ def _load_json_pointer_parameter_value(reference: str, parameter, model) -> Opti
     if source.strip() == '':
         raise ValueError('A JSON Pointer parameter reference must include a file path or URL before "#"')
 
-    resolved_source = _resolve_input_source(str(input_file_source(source)), model)
+    resolved_source = _resolve_input_source(source, model, parameter)
     cache = getattr(model, '_extended_input_json_cache', None)
     if cache is None:
         cache = {}
@@ -537,6 +540,10 @@ class filenameParameter(Parameter):
     json_parameter_type: str = _JSON_PARAMETER_TYPE_STRING
 
 
+class SBTProfileParameter(filenameParameter):
+    """Workbook input subject to the simulation file policy before validation and reading."""
+
+
 @dataclass
 class TimeSeriesParameter(listParameter):
     """
@@ -791,7 +798,7 @@ def ReadParameter(ParameterReadIn: ParameterEntry, ParamToModify, model, *, pres
         # for a filename, make sure the file exists. The user can also provide a URL, so make sure that is valid.
         # If they are OK, then just assign the input text string to the Parameter.
         # When the Parameter is used, the code is responsible for reading the content of the file or URL and using it correctly.
-        resolved_source = _resolve_input_source(str(input_file_source(ParameterReadIn.sValue)), model)
+        resolved_source = _resolve_input_source(ParameterReadIn.sValue, model, ParamToModify)
         if is_existing_file_path(resolved_source) or url_returns_content(resolved_source):
             ParamToModify.value = resolved_source
             ParamToModify.Provided = True

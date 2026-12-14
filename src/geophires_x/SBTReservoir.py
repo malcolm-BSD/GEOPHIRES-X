@@ -17,7 +17,7 @@ from .input_source_policy import input_file_source
 from .MatplotlibUtils import plt_show
 from .NumpyUtils import np_trapz
 from .OptionList import FlowrateModel, InjectionTemperatureModel, Configuration, WorkingFluid
-from .Parameter import intParameter, floatParameter, OutputParameter, filenameParameter, boolParameter
+from .Parameter import intParameter, floatParameter, OutputParameter, SBTProfileParameter, boolParameter
 from .Reservoir import Reservoir
 from .SBTLinearSolver import bessel_denominator, cylinder_response, solve_step, solver_method
 from .SBTHydraulics import balance_loop, upstream_weights
@@ -547,7 +547,7 @@ class SBTReservoir(CylindricalReservoir):
                     'reason': 'Used by implemented SBT U-loop and EavorLoop configurations.'},
             },
         )
-        self.flow_rate_file = self.ParameterDict[self.flow_rate_file.Name] = filenameParameter(
+        self.flow_rate_file = self.ParameterDict[self.flow_rate_file.Name] = SBTProfileParameter(
             "Flowrate File",
             DefaultValue="",
             UnitType=Units.NONE,
@@ -584,7 +584,7 @@ class SBTReservoir(CylindricalReservoir):
                     'reason': 'Used by implemented SBT U-loop and EavorLoop configurations.'},
             },
         )
-        self.injection_temperature_file = self.ParameterDict[self.injection_temperature_file.Name] = filenameParameter(
+        self.injection_temperature_file = self.ParameterDict[self.injection_temperature_file.Name] = SBTProfileParameter(
             "Injection Temperature File",
             DefaultValue="",
             UnitType=Units.NONE,
