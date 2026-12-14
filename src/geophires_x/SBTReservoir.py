@@ -16,7 +16,7 @@ from .GeoPHIRESUtils import number_of_time_steps
 from .MatplotlibUtils import plt_show
 from .NumpyUtils import np_trapz
 from .OptionList import FlowrateModel, InjectionTemperatureModel, Configuration, WorkingFluid
-from .Parameter import intParameter, floatParameter, OutputParameter, ReadParameter, filenameParameter, boolParameter
+from .Parameter import intParameter, floatParameter, OutputParameter, filenameParameter, boolParameter
 from .Reservoir import Reservoir
 from .SBTLinearSolver import bessel_denominator, cylinder_response, solve_step, solver_method
 from .SBTHydraulics import balance_loop, upstream_weights
@@ -528,12 +528,13 @@ class SBTReservoir(CylindricalReservoir):
 
         self.flow_rate_model = self.ParameterDict[self.flow_rate_model.Name] = intParameter(
             "Flowrate Model",
-            DefaultValue=FlowrateModel.USER_SUPPLIED,
+            DefaultValue=FlowrateModel.USER_SUPPLIED.int_value,
+            ValuesEnum=FlowrateModel,
             AllowableRange=[1, 2],
             UnitType=Units.NONE,
             ErrMessage="assume constant user-provided flowrate (1)",
-            ToolTipText="Must be 1 or 2. '1' means the user provides a constant mass flow rate. "
-                        "'2' means the user provides an Excel file with a mass flow rate profile.",
+            ToolTipText="1 uses the constant Production Flow Rate per Well. "
+                        "2 reads the mass flow rate profile from the Excel workbook selected in Flowrate File.",
             UI={
                 "tab": "WellBores",
                 "group": "Multilateral wells",
@@ -755,45 +756,12 @@ class SBTReservoir(CylindricalReservoir):
                 f'"{parameter_name}" is deprecated and ignored because the SBT solver uses an internal time grid.'
             )
 
-        # Deal with all the parameter values that the user has provided.  They should really only provide values
-        # that they want to change from the default values, but they can provide a value that is already set
-        # because it is a default value set in __init__.  It will ignore those.
-        # This also deals with all the special cases that need to be taken care of
-        # after a value has been read in and checked.
-        # If you choose to subclass this master class, you can also choose to override this method (or not),
-        # and if you do, do it before or after you call you own version of this method.  If you do, you can
-        # also choose to call this method from you class, which can effectively modify all these
-        # superclass parameters in your class.
-
-        if len(model.InputParameters) > 0:
-            # loop through all the parameters that the user wishes to set, looking for parameters that match this object
-            for item in self.ParameterDict.items():
-                ParameterToModify = item[1]
-                key = ParameterToModify.Name.strip()
-                if key in model.InputParameters:
-                    if key in deprecated_timestep_parameter_names:
-                        continue
-                    ParameterReadIn = model.InputParameters[key]
-
-                    # TODO: refactor GEOPHIRES such that parameters are read in immutably and only accessed with
-                    #  explicit units, with conversion only occurring in the getter as necessary
-
-                    ReadParameter(ParameterReadIn, ParameterToModify, model)  # this handles all non-special cases
-
-                    # handle special cases
-                    if ParameterToModify.Name == "Flowrate Model":
-                        if ParameterReadIn.sValue == '1':
-                            ParameterToModify.value = FlowrateModel.USER_SUPPLIED
-                        elif ParameterReadIn.sValue == '2':
-                            ParameterToModify.value = FlowrateModel.FILE_SUPPLIED
-
-                    elif ParameterToModify.Name == 'Injection Temperature Model':
-                        if ParameterReadIn.sValue == '1':
-                            ParameterToModify.value = InjectionTemperatureModel.USER_SUPPLIED
-                        elif ParameterReadIn.sValue == '2':
-                            ParameterToModify.value = InjectionTemperatureModel.FILE_SUPPLIED
-        else:
-            model.logger.info("No parameters read because no content provided")
+        # The base reader has already applied legacy aliases and converted gradients
+        # and layer thicknesses to SI. Re-reading raw inputs here undoes those conversions.
+        for parameter, enum in ((self.flow_rate_model, FlowrateModel),
+                                (self.injection_temperature_model, InjectionTemperatureModel)):
+            if not isinstance(parameter.value, enum):
+                parameter.value = enum.from_input_string(str(parameter.value))
 
         model.logger.info(f'complete {str(__class__)}: {sys._getframe().f_code.co_name}')
 
@@ -1579,9 +1547,6 @@ class SBTReservoir(CylindricalReservoir):
         Calculate the U-loop version of the SBT model
         """
         model.logger.info(f'Init {str(__class__)}: {sys._getframe().f_code.co_name}')
-        self.averagegradient.value = np.average(self.gradient.value[0:self.numseg.value])
-        self.Trock.value = self.Tsurf.value + (self.averagegradient.value * model.wellbores.lateral_endpoint_depth.value)
-
         wells = model.wellbores
         if wells.nprod.value != wells.ninj.value:
             raise ValueError('SBT closed loops require one injection well per production well')
@@ -1842,60 +1807,90 @@ class SBTReservoir(CylindricalReservoir):
         for i in range(N):
             SMatrix[i, :] = np.sqrt((elementcenters[i, 0] - elementcenters[:, 0])**2 + (elementcenters[i, 1] - elementcenters[:, 1])**2 + (elementcenters[i, 2] - elementcenters[:, 2])**2)
 
-        SortedIndices = np.argsort(SMatrix, axis=1, kind = 'stable') # Getting the indices of the sorted elements
-        SMatrixSorted = np.take_along_axis(SMatrix, SortedIndices, axis=1)  # Sorting the spacing matrix
+        # Use the same depth profile for the element initial conditions and reported BHT.
+        # The final geothermal layer extends to the deepest point of the actual wireframe.
+        def formation_temperature(depth):
+            temperature = np.full_like(depth, self.Tsurf.value, dtype=float)
+            top = 0.0
+            for layer in range(self.numseg.value):
+                span = np.maximum(depth - top, 0.0)
+                if layer < self.numseg.value - 1:
+                    thickness = self.layerthickness.value[layer]
+                    span = np.minimum(span, thickness)
+                    top += thickness
+                temperature += self.gradient.value[layer] * span
+            return temperature
 
-        SoverLSorted = SMatrixSorted / Deltaz
+        BBinitial = formation_temperature(-elementcenters[:, 2])
+        bottom = -np.min(z)
+        self.Trock.value = float(formation_temperature(bottom))
+        self.averagegradient.value = (self.Trock.value - self.Tsurf.value) / bottom
+        if self.Trock.value > self.Tmax.value:
+            model.logger.warning(
+                f"SBT wireframe reaches {self.Trock.value:.1f} degC at {bottom:.0f} m, "
+                f"above Maximum Temperature ({self.Tmax.value:g} degC).")
 
-        mindexNPCP = np.where(np.min(SoverLSorted, axis=0) < LimitSoverL)[0][-1]  # Finding the index where the ratio is less than the limit
+        # Sort receiver/source pairs together. Older pulses reach more distant pairs.
+        np.fill_diagonal(SMatrix, np.inf)
+        max_spacing = np.sqrt(alpha_m * times[-1] / LimitNPSpacingTime)
+        receivers, sources = np.nonzero(SMatrix <= max_spacing)
+        spacing = SMatrix[receivers, sources]
+        order = np.argsort(spacing, kind="stable")
+        receivers, sources, spacing = receivers[order], sources[order], spacing[order]
+        if np.any(spacing == 0):
+            raise ValueError("SBT wireframe has overlapping segment midpoints.")
+        del SMatrix
 
-        midpointsx = elementcenters[:, 0]  # x-coordinate of center of each element [m]
-        midpointsy = elementcenters[:, 1]  # y-coordinate of center of each element [m]
-        midpointsz = elementcenters[:, 2]  # z-coordinate of center of each element [m]
-        BBinitial = self.Tsurf.value - (self.gradient1.value / 1000.0) * midpointsz  # Initial temperature at center of each element [degC]
+        # A finite line integral depends on centre distance, length and the projection
+        # onto the source axis. Parallel laterals often share exactly the same integral.
+        # Reuse identical geometries without binning distances or temperatures.
+        directions = np.delete(np.diff(np.column_stack((x, y, z)), axis=0), interconnections, axis=0)
+        near = spacing <= LimitSoverL * Deltaz[sources]
+        separation = elementcenters[receivers[near]] - elementcenters[sources[near]]
+        projection = np.abs(np.einsum("ij,ij->i", separation, directions[sources[near]]))
+        geometry, inverse = np.unique(
+            np.column_stack((spacing[near], Deltaz[sources[near]], projection)), axis=0, return_inverse=True)
+        geometry_id = np.full(len(spacing), -1, dtype=int)
+        geometry_id[near] = inverse
+        offsets = np.linspace(-0.5, 0.5, M + 1)
+        weights = np.ones(M + 1) / M
+        weights[[0, -1]] *= 0.5
 
-        MaxSMatrixSorted = np.max(SMatrixSorted, axis=0)
+        def quadrature_distances(rows):
+            centre, length, projection = rows.T
+            return np.sqrt(centre[:, None]**2 + (length[:, None] * offsets)**2
+                           + 2 * projection[:, None] * offsets)
 
-        indicesyoucanneglectupfront = alpha_m * (np.ones((N-1, 1)) * times) / (MaxSMatrixSorted[1:].reshape(-1, 1) * np.ones((1, len(times))))**2 / LimitNPSpacingTime
-        indicesyoucanneglectupfront[indicesyoucanneglectupfront > 1] = 1
+        radii = None
+        if len(geometry) * (M + 1) * spacing.itemsize <= 8 * 1024**2:
+            radii = quadrature_distances(geometry)
 
-        lastneighbourtoconsider = np.zeros(len(times))
-        for i in range(len(times)):
-            lntc = np.where(indicesyoucanneglectupfront[:, i] == 1)[0]
-            if len(lntc) == 0:
-                lastneighbourtoconsider[i] = 1
-            else:
-                lastneighbourtoconsider[i] = max(2, lntc[-1] + 1)
+        def neighbour_pulse(older, younger):
+            """Return receiver, source and heat response for one previous or current pulse."""
+            limit = np.sqrt(alpha_m * older / LimitNPSpacingTime)
+            count = np.searchsorted(spacing, limit, side="right")
+            distance = spacing[:count]
+            # At high Fourier number the centre point approximates the finite line.
+            point_limit = np.sqrt(alpha_m * younger / 10)
+            point = (geometry_id[:count] < 0) | (distance < point_limit)
 
-        distributionx = np.zeros((len(x) - 1, M + 1))
-        distributiony = np.zeros((len(x) - 1, M + 1))
-        distributionz = np.zeros((len(x) - 1, M + 1))
+            def kernel(r):
+                result = erfc(r / np.sqrt(4 * alpha_m * older))
+                if younger > 0:
+                    result -= erfc(r / np.sqrt(4 * alpha_m * younger))
+                return result / r
 
-        for i in range(len(x) - 1):
-            distributionx[i, :] = np.linspace(x[i], x[i + 1], M + 1).reshape(-1)
-            distributiony[i, :] = np.linspace(y[i], y[i + 1], M + 1).reshape(-1)
-            distributionz[i, :] = np.linspace(z[i], z[i + 1], M + 1).reshape(-1)
-
-        # Remove duplicates
-        distributionx = np.delete(distributionx, interconnections, axis=0)
-        distributiony = np.delete(distributiony, interconnections, axis=0)
-        distributionz = np.delete(distributionz, interconnections, axis=0)
-
-        quadrature_weights = np.ones(M + 1)
-        quadrature_weights[[0, -1]] = 0.5
-        # Neighbour rank is the outer index in the finite line-source pulse table.
-        # Compute only the distance rows that this trajectory can actually reference.
-        max_rank = int(max(lastneighbourtoconsider))
-        source_by_rank = SortedIndices[:, 1:max_rank + 1].T.ravel()
-
-        def segment_distance(receiver, source):
-            return np.sqrt((midpointsx[receiver, None] - distributionx[source])**2
-                           + (midpointsy[receiver, None] - distributiony[source])**2
-                           + (midpointsz[receiver, None] - distributionz[source])**2)
-
-        segment_distances = None
-        if source_by_rank.size * (M + 1) * Deltaz.itemsize <= 8 * 1024**2:
-            segment_distances = segment_distance(np.arange(source_by_rank.size) % N, source_by_rank)
+            values = np.empty(count)
+            values[point] = kernel(distance[point])
+            # np.unique sorted the geometry rows by centre distance. Only the
+            # contiguous interval between these two diffusion limits is needed.
+            start = np.searchsorted(geometry[:, 0], point_limit)
+            stop = np.searchsorted(geometry[:, 0], limit, side="right")
+            distances = radii[start:stop] if radii is not None else quadrature_distances(geometry[start:stop])
+            line_response = np.sum(kernel(distances) * weights, axis=1)
+            values[~point] = line_response[geometry_id[:count][~point] - start]
+            values *= Deltaz[sources[:count]] / (4 * np.pi * self.krock.value)
+            return receivers[:count], sources[:count], values
 
         # Initialize SBT algorithm linear system of equation matrices
         method = solver_method()
@@ -1905,7 +1900,7 @@ class SBTReservoir(CylindricalReservoir):
         Twprevious = BBinitial                       # At time zero, the initial fluid temperature corresponds to the initial local rock temperature
         self.Tresoutput.value[0] = self.Tsurf.value                           # At time zero, the outlet temperature is the initial local fluid temperature at the surface, which corresponds to the surface temperature
         charge_pa = wells.loop_charge_pressure.quantity().to('Pa').magnitude
-        property_pressure = charge_pa - 1000 * 9.81 * midpointsz
+        property_pressure = charge_pa - 1000 * 9.81 * elementcenters[:, 2]
         surface_loss_kpa = wells.surface_equipment_drop.quantity().to('kPa').magnitude
         inlet_density = CP.PropsSI('D', 'T', Tinstore + 273.15, 'P', charge_pa, 'Water')
 
@@ -1955,168 +1950,40 @@ class SBTReservoir(CylindricalReservoir):
 
             # CPOP (= Current pipe, old pulses)
             if i > 1:  # After the second time step, we need to keep track of previous heat pulses
-                CPOP = np.zeros((N, i-1))
-                indexpsstart = 0
-                indexpsend = np.where(timeforpointssource < (times[i] - times[1:i]))[-1]
-                if indexpsend.size > 0:
-                    indexpsend = indexpsend[-1] + 1
-                else:
-                    indexpsend = indexpsstart - 1
-                if indexpsend >= indexpsstart:  # Use point source model if allowed
-
-                    CPOP[:, 0:indexpsend] = Deltaz * np.ones((N, indexpsend)) / (4 * np.pi * np.sqrt(alpha_m * np.pi) * self.krock.value) * (
-                            np.ones(N) * (1 / np.sqrt(times[i] - times[indexpsstart + 1:indexpsend + 2]) -
-                            1 / np.sqrt(times[i] - times[indexpsstart:indexpsend+1])))
-                indexlsstart = indexpsend + 1
-                indexlsend = np.where(timeforlinesource < (times[i] - times[1:i]))[0]
-                if indexlsend.size == 0:
-                    indexlsend = indexlsstart - 1
-                else:
-                    indexlsend = indexlsend[-1]
-
-                if indexlsend >= indexlsstart:  # Use line source model for more recent heat pulse events
-
-                    CPOP[:, indexlsstart:indexlsend+1] = np.ones((N,1)) * 1 / (4*np.pi*self.krock.value) * (exp1((radiusvector**2).reshape(len(radiusvector ** 2),1) / (4*alpha_m*(times[i]-times[indexlsstart:indexlsend+1])).reshape(1,len(4 * alpha_m * (times[i] - times[indexlsstart:indexlsend+1]))))-\
-                        exp1((radiusvector**2).reshape(len(radiusvector ** 2),1) / (4 * alpha_m * (times[i]-times[indexlsstart+1:indexlsend+2])).reshape(1,len(4 * alpha_m * (times[i] - times[indexlsstart+1:indexlsend+2])))))
-                    #pdb.set_trace()
-                indexcsstart = max(indexpsend, indexlsend) + 1
-                indexcsend = i - 2
-
-                if indexcsstart <= indexcsend:  # Use cylindrical source model for the most recent heat pulses
-
-                    CPOPPH = np.zeros((CPOP[:, indexcsstart:indexcsend+1].shape))
-                    CPOPdim = CPOP[:, indexcsstart:indexcsend+1].shape
-                    CPOPPH = CPOPPH.T.ravel()
-                    CPOPPH = (np.ones(N) * (
-                                np.interp(alpha_m * (times[i] - times[indexcsstart:indexcsend+1]).reshape(len(times[i] - times[indexcsstart:indexcsend+1]),1) / (radiusvector ** 2).reshape(len(radiusvector ** 2),1).T, argumentbesselvec, besselcylinderresult) - \
-                                np.interp(alpha_m * (times[i] - times[indexcsstart+1: indexcsend+2]).reshape(len(times[i] - times[indexcsstart+1:indexcsend+2]),1) / (radiusvector ** 2).reshape(len(radiusvector ** 2),1).T, argumentbesselvec, besselcylinderresult))).reshape(-1,1)
-                    CPOPPH=CPOPPH.reshape((CPOPdim),order='F')
-                    CPOP[:, indexcsstart:indexcsend+1] = CPOPPH
-                indexflsstart = indexpsend + 1
-                indexflsend = np.where(timeforfinitelinesource < (times[i] - times[1:i]))[-1]
-                if indexflsend.size == 0:
-                    indexflsend = indexflsstart - 1
-                else:
-                    indexflsend = indexflsend[-1] - 1
-
-                if indexflsend >= indexflsstart:  # Perform finite length correction if needed
-                    CPOP[:, indexflsstart:indexflsend+2] = CPOP[:, indexflsstart:indexflsend+2] + (np.interp(np.matmul((Deltaz.reshape(len(Deltaz),1) ** 2),np.ones((1,indexflsend-indexflsstart+2))) / np.matmul(np.ones((N,1)),(4 * alpha_m * (times[i] - times[indexflsstart:indexflsend+2]).reshape(len(times[i] - times[indexflsstart:indexflsend+2]),1)).T), Amin1vector, finitecorrectiony) - \
-                    np.interp(np.matmul((Deltaz.reshape(len(Deltaz),1) ** 2),np.ones((1,indexflsend-indexflsstart+2))) / np.matmul(np.ones((N,1)),(4 * alpha_m * (times[i] - times[indexflsstart+1:indexflsend+3]).reshape(len(times[i] - times[indexflsstart:indexflsend+2]),1)).T), Amin1vector, finitecorrectiony))
+                # Each column is the response of an element to its own previous pulse.
+                older = times[i] - times[:i-1]
+                younger = times[i] - times[1:i]
+                point = younger > timeforpointssource
+                line = ~point & (younger > timeforlinesource)
+                cylinder = ~(point | line)
+                CPOP = np.empty((N, i-1))
+                CPOP[:, point] = (Deltaz[:, None] / (4 * np.pi * self.krock.value * np.sqrt(np.pi * alpha_m))
+                                  * (1 / np.sqrt(younger[point]) - 1 / np.sqrt(older[point])))
+                radial_time = radiusvector[:, None]**2 / (4 * alpha_m)
+                CPOP[:, line] = (exp1(radial_time / older[line]) - exp1(radial_time / younger[line])) / (
+                    4 * np.pi * self.krock.value)
+                cylinder_scale = alpha_m / radiusvector[:, None]**2
+                CPOP[:, cylinder] = (
+                    np.interp(cylinder_scale * older[cylinder], argumentbesselvec, besselcylinderresult)
+                    - np.interp(cylinder_scale * younger[cylinder], argumentbesselvec, besselcylinderresult))
+                finite = ~point & (younger > timeforfinitelinesource)
+                length_time = Deltaz[:, None]**2 / (4 * alpha_m)
+                CPOP[:, finite] += (
+                    np.interp(length_time / older[finite], Amin1vector, finitecorrectiony)
+                    - np.interp(length_time / younger[finite], Amin1vector, finitecorrectiony))
 
             NPCP = np.zeros((N, N))
             np.fill_diagonal(NPCP, CPCP)
 
-            spacingtest = alpha_m * Deltat / SMatrixSorted[:, 1:]**2 / LimitNPSpacingTime
-            maxspacingtest = np.max(spacingtest,axis=0)
+            pulse_receivers, pulse_sources, response = neighbour_pulse(Deltat, 0)
+            NPCP[pulse_receivers, pulse_sources] = response
 
-            if maxspacingtest[0] < 1:
-                    maxindextoconsider = 0
-            else:
-                   maxindextoconsider = np.where(maxspacingtest > 1)[0][-1]+1
-
-            if mindexNPCP < maxindextoconsider + 1:
-                indicestocalculate = SortedIndices[:, mindexNPCP + 1:maxindextoconsider + 1]
-                indicestocalculatetranspose = indicestocalculate.T
-                indicestocalculatelinear = indicestocalculate.ravel()
-                indicestostorematrix = (indicestocalculate - 1) * N + np.arange(1, N) * np.ones((1, maxindextoconsider - mindexNPCP + 1))
-                indicestostorematrixtranspose = indicestostorematrix.T
-                indicestostorelinear = indicestostorematrix.ravel()
-                NPCP[indicestostorelinear] = Deltaz[indicestocalculatelinear] / (4 * np.pi * self.krock.value * SMatrix[indicestostorelinear]) * erf(SMatrix[indicestostorelinear] / np.sqrt(4 * alpha_m * Deltat))
-
-            # Calculate and store neighbouring pipes for current pulse as set of line sources
-            if mindexNPCP > 1 and maxindextoconsider > 0:
-                lastindexfls = min(mindexNPCP, maxindextoconsider + 1)
-                indicestocalculate = SortedIndices[:, 1:lastindexfls]
-                indicestocalculatetranspose = indicestocalculate.T
-                indicestocalculatelinear = indicestocalculate.ravel()
-                indicestostorematrix = (indicestocalculate) * N + np.arange(N).reshape(-1,1) * np.ones((1, lastindexfls - 1), dtype=int)
-                indicestostorematrixtranspose = indicestostorematrix.T
-                indicestostorelinear = indicestostorematrix.ravel()
-                midpointindices = np.matmul(np.ones((lastindexfls - 1, 1)), np.arange( N ).reshape(1,N)).T
-                midpointsindices = midpointindices.ravel().astype(int)
-                rultimate = np.sqrt(np.square((midpointsx[midpointsindices].reshape(len(midpointsindices),1)*( np.ones((1, M + 1))) - distributionx[indicestocalculatelinear,:])) +
-                                    np.square((midpointsy[midpointsindices].reshape(len(midpointsindices),1)*( np.ones((1, M + 1))) - distributiony[indicestocalculatelinear,:])) +
-                                    np.square((midpointsz[midpointsindices].reshape(len(midpointsindices),1)*( np.ones((1, M + 1))) - distributionz[indicestocalculatelinear,:])))
-
-                NPCP[np.unravel_index(indicestostorelinear, NPCP.shape, 'F')] =  Deltaz[indicestocalculatelinear] / M * np.sum((1 - erf(rultimate / np.sqrt(4 * alpha_m * Deltat))) / (4 * np.pi * self.krock.value * rultimate) * np.matmul(np.ones((N*(lastindexfls-1),1)),np.concatenate((np.array([1/2]), np.ones(M-1), np.array([1/2]))).reshape(-1,1).T), axis=1)
-
-            # NPOP (= Neighbouring pipes, old pulses)
-            BB = np.zeros((N, 1))
-            if i > 1 and lastneighbourtoconsider[i] > 0:
-                SMatrixRelevant = SMatrixSorted[:, 1 : int(lastneighbourtoconsider[i] + 1)]
-                SoverLRelevant = SoverLSorted[:, 1 : int(lastneighbourtoconsider[i]) + 1]
-                SortedIndicesRelevant = SortedIndices[:, 1 : int(lastneighbourtoconsider[i]) + 1]
-                pair_count = SortedIndicesRelevant.size
-                maxtimeindexmatrix = (alpha_m * (times[i] - times[1:i]) /
-                                      SMatrixRelevant.reshape(-1, 1)**2)
-                allindices = np.arange(pair_count * (i - 1))
-                # Delete everything smaller than LimitNPSpacingTime
-                indicestoneglect = np.where((maxtimeindexmatrix.transpose()).ravel() < LimitNPSpacingTime)[0]
-
-                maxtimeindexmatrix = np.delete(maxtimeindexmatrix, indicestoneglect)
-                allindices = np.delete(allindices, indicestoneglect)
-                indicesFoSlargerthan = np.where(maxtimeindexmatrix.ravel() > 10)[0]
-                indicestotakeforpsFoS = allindices[indicesFoSlargerthan]
-
-                allindices2 = allindices.copy()
-                allindices2[indicesFoSlargerthan] = []
-                SoverLinearized = SoverLRelevant.ravel().reshape(len(SoverLRelevant.ravel()),1) * np.ones((1, i - 1))
-                indicestotakeforpsSoverL = np.where(SoverLinearized.transpose().ravel()[allindices2] > LimitSoverL)[0]
-                overallindicestotakeforpsSoverL = allindices2[indicestotakeforpsSoverL]
-                remainingindices = allindices2.copy()
-
-                remainingindices=np.delete(remainingindices,indicestotakeforpsSoverL)
-
-                NPOP = np.zeros((N * int(lastneighbourtoconsider[i]), i - 1))
-
-                if len(indicestotakeforpsFoS) or len(overallindicestotakeforpsSoverL):
-                    pipeheatcomesfrom = np.broadcast_to(SortedIndicesRelevant.T.reshape(-1, 1),
-                                                        (pair_count, i - 1))
-
-                # Use point source model when FoS is very large
-                if len(indicestotakeforpsFoS) > 0:
-                    deltatlinear1 = np.ones(N * int(lastneighbourtoconsider[i]), 1) * (times[i] - times[1:i-1])
-                    deltatlinear1 = deltatlinear1.ravel()[indicestotakeforpsFoS]
-                    deltatlinear2 = np.ones((N * int(lastneighbourtoconsider[i]), 1)) * (times[i] - times[0:i-2])
-                    deltatlinear2 = deltatlinear2[indicestotakeforpsFoS]
-                    deltazlinear = pipeheatcomesfrom[indicestotakeforpsFoS]
-                    SMatrixlinear = SMatrixRelevant.flatten(order='F')
-                    NPOPFoS = Deltaz[deltazlinear] / (4 * np.pi * self.krock.value * SMatrixlinear[indicestotakeforpsFoS]) * (erfc(SMatrixlinear[indicestotakeforpsFoS] / np.sqrt(4 * alpha_m * deltatlinear2)) -
-                        erfc(SMatrixlinear[indicestotakeforpsFoS] / np.sqrt(4 * alpha_m * deltatlinear1)))
-
-                    NPOP[indicestotakeforpsFoS] = NPOPFoS
-
-                # Use point source model when SoverL is very large
-                if len(overallindicestotakeforpsSoverL) > 0:
-                    deltatlinear1 = np.ones((N * int(lastneighbourtoconsider[i]), 1)) * (times[i] - times[1:i-2]).ravel()
-                    deltatlinear1 = deltatlinear1[overallindicestotakeforpsSoverL]
-                    deltatlinear2 = np.ones((N * int(lastneighbourtoconsider[i]), 1)) * (times[i] - times[0:i-2]).ravel()
-                    deltatlinear2 = deltatlinear2[overallindicestotakeforpsSoverL]
-                    deltazlinear = pipeheatcomesfrom[overallindicestotakeforpsSoverL]
-                    SMatrixlinear = SMatrixRelevant.flatten(order='F')
-                    NPOPSoverL = Deltaz[deltazlinear] / (4 * np.pi * self.krock.value * SMatrixlinear[overallindicestotakeforpsSoverL]) * (erfc(SMatrixlinear[overallindicestotakeforpsSoverL] / np.srt(4 * alpha_m * deltatlinear2)) -
-                        erfc(SMatrixlinear[overallindicestotakeforpsSoverL] / np.sqrt(4 * alpha_m * deltatlinear1)))
-
-                    NPOP[overallindicestotakeforpsSoverL] = NPOPSoverL
-
-                # Use finite line source model for remaining pipe segments
-                if len(remainingindices) > 0:
-                    lag, pair = np.divmod(remainingindices, pair_count)
-                    source = source_by_rank[pair]
-                    distance = (segment_distances[pair] if segment_distances is not None
-                                else segment_distance(pair % N, source))
-                    earlier = np.sqrt(4 * alpha_m * (times[i] - times[lag]))[:, None]
-                    later = np.sqrt(4 * alpha_m * (times[i] - times[lag + 1]))[:, None]
-                    influence = (-erf(distance / earlier) + erf(distance / later)) / (
-                        4 * np.pi * self.krock.value * distance)
-                    NPOP[pair, lag] = Deltaz[source] / M * np.sum(influence * quadrature_weights, axis=1)
-
-            # Put everything together and calculate BB (= impact of all previous heat pulses from old neighbouring elements on current element at current time)
-                neighbours = SortedIndicesRelevant.shape[1]
-                # Preserve the historical flattened Q lookup (time starts at column zero)
-                # and the Fortran ordering used to regroup pipe contributions.
-                Qlinear = Q[SortedIndicesRelevant.ravel(), :i-1]
-                BB = np.sum(np.sum(NPOP * Qlinear, axis=1).reshape(neighbours, N).T, axis=1)
+            # Q[:, j] is the pulse on (times[j-1], times[j]]. Column zero
+            # is the initial condition, not heat from the first interval.
+            BB = np.zeros(N)
+            for j in range(1, i):
+                pulse_receivers, pulse_sources, response = neighbour_pulse(times[i] - times[j-1], times[i] - times[j])
+                BB += np.bincount(pulse_receivers, weights=response * Q[pulse_sources, j], minlength=N)
 
             if i > 1:
                 BBCPOP = np.sum(CPOP * Q[:, 1:i], axis=1)
@@ -2163,16 +2030,10 @@ class SBTReservoir(CylindricalReservoir):
         times_years[0] = 0.0  # Ensure the first time step is 0.0
         times_years[-1] = model.surfaceplant.plant_lifetime.value  # Ensure the last time step is the plant lifetime
 
-        # Calculate the maximum temperature for the SBT output.
-        max_temperature = np.max(self.Tresoutput.value)
-
-        # Replace the first year of values in the SBT output array
-        # with the maximum temperature for the first year of the SBT output.
-        # This moderates the behavior for the first few months of the SBT output.
-        i = 0
-        while times_years[i] < 1.0:
-            self.Tresoutput.value[i] = max_temperature
-            i = i + 1
+        # The reporting grid uses the first year's startup peak. Preserve the
+        # raw trajectory above and do not bring a later operating year's peak forward.
+        startup = times_years < 1.0
+        self.Tresoutput.value[startup] = np.max(self.Tresoutput.value[times_years <= 1.0])
 
         linear_values = []
         # interpolate the values of self.Tresoutput.value to the linear time array

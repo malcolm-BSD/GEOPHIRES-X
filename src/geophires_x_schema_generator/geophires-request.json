@@ -1400,13 +1400,25 @@
       }
     },
     "Flowrate Model": {
-      "description": "Must be 1 or 2. '1' means the user provides a constant mass flow rate. '2' means the user provides an Excel file with a mass flow rate profile.",
+      "description": "1 uses the constant Production Flow Rate per Well. 2 reads the mass flow rate profile from the Excel workbook selected in Flowrate File.",
       "type": "integer",
       "units": null,
       "category": "Reservoir",
-      "default": "",
+      "default": 1,
       "minimum": 1,
       "maximum": 2,
+      "enum_values": [
+        {
+          "name": "USER_SUPPLIED",
+          "value": "user supplied",
+          "int_value": 1
+        },
+        {
+          "name": "FILE_SUPPLIED",
+          "value": "file supplied",
+          "int_value": 2
+        }
+      ],
       "x-dependencies": {
         "effect": "enable",
         "match": "all",

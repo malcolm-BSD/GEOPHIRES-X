@@ -927,15 +927,21 @@ class Reservoir:
             model.logger.warning(msg)
             model.reserv.numseg.value = derived_numseg
 
+        legacy_gradients = (self.gradient1, self.gradient2, self.gradient3, self.gradient4)
         for position in range(len(model.reserv.gradient.value)):
-            if model.reserv.gradient.value[position] > 1.0:
+            # SBT input decks supply gradients in the preferred degC/km. The
+            # built-in array default is already in degC/m.
+            sbt_input = self.resoption.value is ReservoirModel.SBT and (
+                self.gradient.Name in model.InputParameters
+                or (position < len(legacy_gradients) and legacy_gradients[position].Provided))
+            if sbt_input or model.reserv.gradient.value[position] > 1.0:
                 # TODO refactor to avoid heuristic-based unit conversions
                 model.reserv.gradient.value[position] = model.reserv.gradient.value[
                                                             position] / 1000.0  # convert to C/m
                 model.reserv.gradient.CurrentUnits = TemperatureGradientUnit.DEGREESCPERM
 
-            if model.reserv.gradient.value[position] < 1e-6:
-                # convert 0 C/m gradients to very small number, avoids divide by zero errors later
+            if self.resoption.value is not ReservoirModel.SBT and model.reserv.gradient.value[position] < 1e-6:
+                # Conventional reservoir depth calculations divide by gradient. SBT integrates it over a known depth.
                 model.reserv.gradient.value[position] = 1e-6
 
         for position in range(len(model.reserv.layerthickness.value)):

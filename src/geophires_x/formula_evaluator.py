@@ -21,11 +21,19 @@ _ALLOWED_UNARY_OPERATORS = {
     ast.USub: operator.neg,
 }
 
+def _round(value, digits=None):
+    if digits is None:
+        return round(value)
+    if not digits.is_integer():
+        raise ValueError("round precision must be an integer")
+    return round(value, int(digits))
+
+
 _ALLOWED_FUNCTIONS = {
     'abs': abs,
     'max': max,
     'min': min,
-    'round': round,
+    'round': _round,
     'sqrt': math.sqrt,
 }
 
@@ -67,12 +75,47 @@ def _evaluate_ast_node(node: ast.AST, resolve_symbol) -> float:
         return operator_fn(_evaluate_ast_node(node.operand, resolve_symbol))
 
     if isinstance(node, ast.Call):
-        if not isinstance(node.func, ast.Name) or node.func.id not in _ALLOWED_FUNCTIONS:
+        if node.keywords or not isinstance(node.func, ast.Name) or node.func.id not in _ALLOWED_FUNCTIONS:
             raise ValueError('Unsupported function in formula.')
         args = [_evaluate_ast_node(arg, resolve_symbol) for arg in node.args]
         return float(_ALLOWED_FUNCTIONS[node.func.id](*args))
 
     raise ValueError(f'Unsupported formula syntax: {ast.dump(node)}')
+
+
+def formula_symbols(expression: str) -> set[str]:
+    """Validate expression structure without evaluating arithmetic or reading inputs."""
+    names = set()
+
+    def visit(node):
+        if isinstance(node, ast.Name):
+            symbol = normalize_parameter_name(node.id)
+            names.add(_LEGACY_PARAMETER_NAME_ALIASES.get(symbol, symbol))
+        elif isinstance(node, ast.Constant) and type(node.value) in (int, float):
+            pass
+        elif isinstance(node, ast.UnaryOp) and type(node.op) in _ALLOWED_UNARY_OPERATORS:
+            visit(node.operand)
+        elif isinstance(node, ast.BinOp) and type(node.op) in _ALLOWED_BINARY_OPERATORS:
+            visit(node.left)
+            visit(node.right)
+        elif isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+            name = node.func.id
+            if name not in _ALLOWED_FUNCTIONS or node.keywords:
+                raise ValueError("Use abs, min, max, round or sqrt with positional arguments.")
+            count = len(node.args)
+            if ((name in {"min", "max"} and count < 2) or (name == "round" and count not in (1, 2))
+                    or (name in {"abs", "sqrt"} and count != 1)):
+                raise ValueError(f"Wrong number of arguments for {name}.")
+            for arg in node.args:
+                visit(arg)
+        else:
+            raise ValueError("Use numeric literals, parameter names, supported functions and arithmetic operators.")
+
+    try:
+        visit(ast.parse(expression, mode="eval").body)
+    except SyntaxError as error:
+        raise ValueError(f"Check formula syntax near column {error.offset or 1}.") from error
+    return names
 
 
 def evaluate_formula_expression(expression: str, resolve_symbol) -> float:

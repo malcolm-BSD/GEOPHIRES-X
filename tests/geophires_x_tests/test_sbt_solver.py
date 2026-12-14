@@ -45,6 +45,45 @@ class JunctionTest(unittest.TestCase):
         temperatures = np.array([22.0, 70.0, 33.0, 40.0, 44.0, 100.0])
         self.assertEqual(weights[1] @ temperatures, (15 * 40 + 45 * 100) / 60)
 
+    def test_uloop_fine_mesh_with_layered_gradient(self):
+        # Close laterals reach the point-source regime during the 30-year history.
+        template = Path(__file__).resolve().parents[1] / "examples/example_SBT_ULoop.txt"
+        with tempfile.TemporaryDirectory() as directory:
+            deck = Path(directory) / "fine-loop.txt"
+            deck.write_text(
+                template.read_text()
+                + """
+Vertical Section Length, 500
+Vertical Wellbore Spacing, 250
+Lateral Spacing, 8
+Discretization Length, 25
+Number of Multilateral Sections, 6
+Surface Temperature, 20
+Gradients, 0.5, 33
+Thicknesses, 0.25, 1.0
+Plant Lifetime, 30
+SBT Generate Wireframe Graphics, False
+"""
+            )
+            model = Model(False, deck)
+            model.read_parameters()
+            model.Calculate()
+
+        reservoir, wells, plant = model.reserv, model.wellbores, model.surfaceplant
+        expected_rock = 20 + 0.25 * 0.5 + 0.25 * 33
+        self.assertAlmostEqual(reservoir.Trock.value, expected_rock)
+        native = reservoir.NonLinearTime_temperature.value[:, 1]
+        self.assertGreater(np.max(native), 20)
+        self.assertLessEqual(np.max(native), expected_rock)
+        np.testing.assert_allclose(
+            plant.HeatExtracted.value,
+            wells.nprod.value
+            * wells.prodwellflowrate.value
+            * reservoir.cpwater.value
+            * (wells.ProducedTemperature.value - wells.Tinj.value)
+            / 1e6,
+        )
+
     def test_isothermal_trajectories(self):
         fixture = Path(__file__).resolve().parents[2] / "benchmarks/rice_sbt.txt"
         with tempfile.TemporaryDirectory() as directory:

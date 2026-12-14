@@ -359,8 +359,8 @@ class XLCOETestCase(BaseTestCase):
             read_and_calculate=True,
         )
 
-        # Reference from the integrated SBT solver on the original calibrated input deck.
-        self.assertAlmostEqual(8.52115, model.economics.LCOE.value, places=4)
+        # SBT reference for Example_XLCOE80_low_case (cents/kWh).
+        self.assertAlmostEqual(8.47861, model.economics.LCOE.value, places=4)
         self.assertGreater(model.economics.XLCOE_Market.value, 0.0)
         self.assertGreater(model.economics.XLCOE_MarketSocial.value, 0.0)
         self.assertLess(model.economics.XLCOE_Market.value, model.economics.LCOE.value)

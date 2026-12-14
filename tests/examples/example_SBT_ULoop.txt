@@ -20,6 +20,7 @@ Surface Temperature, 12,            -- degC
 Heat Transfer Fluid, 1,             -- Water
 Water Thermal Conductivity, 0.6,    -- Default; reasonable assumption
 Production Flow Rate per Well, 20,  -- kg/s
+Injection Temperature Model, 1,       -- Constant injection temperature
 Injection Temperature, 20,          -- degC
 
 # VERTICAL WELLS
