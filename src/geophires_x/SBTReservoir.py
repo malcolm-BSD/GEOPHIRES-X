@@ -13,6 +13,7 @@ import CoolProp.CoolProp as CP
 import geophires_x.Model as Model
 from .CylindricalReservoir import CylindricalReservoir
 from .GeoPHIRESUtils import number_of_time_steps
+from .input_source_policy import input_file_source
 from .MatplotlibUtils import plt_show
 from .NumpyUtils import np_trapz
 from .OptionList import FlowrateModel, InjectionTemperatureModel, Configuration, WorkingFluid
@@ -1699,7 +1700,7 @@ class SBTReservoir(CylindricalReservoir):
 
         # Include operating profile breakpoints so a shut-in or restart occurs at its specified time.
         def read_profile(filename):
-            data = pd.read_excel(filename).iloc[:, :2].to_numpy(dtype=float)
+            data = pd.read_excel(input_file_source(filename)).iloc[:, :2].to_numpy(dtype=float)
             if (len(data) < 2 or not np.all(np.isfinite(data)) or data[0, 0] != 0
                     or abs(data[-1, 0] - end_time) > 1e-5 or np.any(np.diff(data[:, 0]) <= 0)):
                 raise ValueError('SBT operating profiles require increasing times from 0 to plant lifetime in seconds')

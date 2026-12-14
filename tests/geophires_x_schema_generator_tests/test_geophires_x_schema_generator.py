@@ -92,7 +92,7 @@ class GeophiresXSchemaGeneratorTestCase(BaseTestCase):
             for name, definition in request_schema["properties"].items()
             if "x-dependencies" in definition
         }
-        self.assertEqual(325, len(source_dependencies))
+        self.assertEqual(323, len(source_dependencies))
         self.assertEqual(set(source_dependencies), set(schema_dependencies))
         for name, source_dependency in source_dependencies.items():
             with self.subTest(parameter=name):
@@ -1311,11 +1311,13 @@ class GeophiresXSchemaGeneratorTestCase(BaseTestCase):
                 self.assertEqual("Project", ui["tab"])
                 self.assertEqual("Model controls", ui["group"])
                 self.assertEqual(order, ui["order"])
-                self.assertEqual(weather_dependency, ui["dependency"])
-                self.assertEqual(
-                    {**weather_dependency, "depends_on": ["Use Weather Data"]},
-                    properties[parameter_name]["x-dependencies"],
-                )
+                self.assertIsNone(ui["dependency"])
+                self.assertNotIn("x-dependencies", properties[parameter_name])
+
+        self.assertEqual(
+            {**weather_dependency, "depends_on": ["Use Weather Data"]},
+            properties["Weather Data Year"]["x-dependencies"],
+        )
 
         self.assertEqual(
             [

@@ -147,7 +147,7 @@ def _assign_resolved_value(parameter, value: float) -> None:
         parameter.coerce_value_to_enum()
     elif isinstance(parameter, floatParameter):
         resolved_value = float(value)
-        if resolved_value < float(parameter.Min) or resolved_value > float(parameter.Max):
+        if not float(parameter.Min) <= resolved_value <= float(parameter.Max):
             raise ValueError(
                 f'Error: Parameter given ({resolved_value}) for {parameter.Name} outside of valid range.'
             )

@@ -5300,41 +5300,11 @@
       "default": 0.0,
       "minimum": -90.0,
       "maximum": 90.0,
-      "x-dependencies": {
-        "effect": "enable",
-        "match": "all",
-        "conditions": [
-          {
-            "parameter": "Use Weather Data",
-            "operator": "in",
-            "values": [
-              true
-            ]
-          }
-        ],
-        "reason": "Used only when weather data are enabled.",
-        "depends_on": [
-          "Use Weather Data"
-        ]
-      },
       "x-ui": {
         "tab": "project",
         "group": "Model controls",
         "order": 13,
-        "dependency": {
-          "effect": "enable",
-          "match": "all",
-          "conditions": [
-            {
-              "parameter": "Use Weather Data",
-              "operator": "in",
-              "values": [
-                true
-              ]
-            }
-          ],
-          "reason": "Used only when weather data are enabled."
-        }
+        "dependency": null
       }
     },
     "Project Longitude": {
@@ -5345,41 +5315,11 @@
       "default": 0.0,
       "minimum": -180.0,
       "maximum": 180.0,
-      "x-dependencies": {
-        "effect": "enable",
-        "match": "all",
-        "conditions": [
-          {
-            "parameter": "Use Weather Data",
-            "operator": "in",
-            "values": [
-              true
-            ]
-          }
-        ],
-        "reason": "Used only when weather data are enabled.",
-        "depends_on": [
-          "Use Weather Data"
-        ]
-      },
       "x-ui": {
         "tab": "project",
         "group": "Model controls",
         "order": 14,
-        "dependency": {
-          "effect": "enable",
-          "match": "all",
-          "conditions": [
-            {
-              "parameter": "Use Weather Data",
-              "operator": "in",
-              "values": [
-                true
-              ]
-            }
-          ],
-          "reason": "Used only when weather data are enabled."
-        }
+        "dependency": null
       }
     },
     "Weather Data Year": {

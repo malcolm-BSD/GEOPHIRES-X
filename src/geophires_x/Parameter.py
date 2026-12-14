@@ -23,6 +23,7 @@ from abc import ABC
 from pint.facets.plain import PlainQuantity
 from pint.errors import UndefinedUnitError
 
+from geophires_x.input_source_policy import input_file_source
 from geophires_x.OptionList import GeophiresInputEnum
 from geophires_x.Units import *
 from geophires_x.GeoPHIRESUtils import is_numeric_sequence_string, is_existing_file_path, url_returns_content, \
@@ -188,7 +189,7 @@ def _load_json_pointer_parameter_value(reference: str, parameter, model) -> Opti
     if source.strip() == '':
         raise ValueError('A JSON Pointer parameter reference must include a file path or URL before "#"')
 
-    resolved_source = _resolve_input_source(source, model)
+    resolved_source = _resolve_input_source(str(input_file_source(source)), model)
     cache = getattr(model, '_extended_input_json_cache', None)
     if cache is None:
         cache = {}
@@ -790,7 +791,7 @@ def ReadParameter(ParameterReadIn: ParameterEntry, ParamToModify, model, *, pres
         # for a filename, make sure the file exists. The user can also provide a URL, so make sure that is valid.
         # If they are OK, then just assign the input text string to the Parameter.
         # When the Parameter is used, the code is responsible for reading the content of the file or URL and using it correctly.
-        resolved_source = _resolve_input_source(ParameterReadIn.sValue, model)
+        resolved_source = _resolve_input_source(str(input_file_source(ParameterReadIn.sValue)), model)
         if is_existing_file_path(resolved_source) or url_returns_content(resolved_source):
             ParamToModify.value = resolved_source
             ParamToModify.Provided = True

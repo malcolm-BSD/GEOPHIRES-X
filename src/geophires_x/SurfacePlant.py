@@ -512,10 +512,7 @@ class SurfacePlant:
                 "tab": "Project",
                 "group": "Model controls",
                 "order": 13,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Use Weather Data', 'operator': 'in', 'values': [True]}],
-                    'reason': 'Used only when weather data are enabled.'},
+                "dependency": None,
             },
         )
         self.project_longitude = self.ParameterDict["Project Longitude"] = floatParameter(
@@ -531,10 +528,7 @@ class SurfacePlant:
                 "tab": "Project",
                 "group": "Model controls",
                 "order": 14,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Use Weather Data', 'operator': 'in', 'values': [True]}],
-                    'reason': 'Used only when weather data are enabled.'},
+                "dependency": None,
             },
         )
         self.weather_data_year = self.ParameterDict["Weather Data Year"] = intParameter(
