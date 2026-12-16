@@ -16,7 +16,14 @@ def _result(power: float):
             "metadata": {"output_file_path": "unused.out"},
             "Simulation Metadata": {"time": "unused"},
             "ECONOMIC PARAMETERS": {"After-tax IRR": {"value": float("nan")}},
-            "SUMMARY OF RESULTS": {"power": power},
+            "SUMMARY OF RESULTS": {
+                "Average Net Electricity Production": {"value": 3.15, "unit": "MW"},
+                "Electricity breakeven price": {"value": 16.12, "unit": "cents/kWh"},
+                "Average Direct-Use Heat Production": {"value": power, "unit": "MW"},
+            },
+            "SURFACE EQUIPMENT SIMULATION RESULTS": {
+                "Average Net Electricity Generation": {"value": 3.15, "unit": "MW"},
+            },
         }
     )
 
@@ -38,7 +45,7 @@ def test_example_harness_runs_once_and_checks_results(calculated_power):
         if calculated_power == 10.0:
             case.test_geophires_examples()
         else:
-            with pytest.raises(AssertionError):
+            with pytest.raises(AssertionError, match="regenerate-example-result"):
                 case.test_geophires_examples()
 
         client.return_value.get_geophires_result.assert_called_once()
