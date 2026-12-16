@@ -41,6 +41,7 @@ Multilaterals Cased, False,         -- open hole; assume sealed with proprietary
 Number of Multilateral Sections, 2, -- number of laterals
 SBT Accuracy Desired, 5,            -- model calculation accuracy
 Discretization Length, 80,          -- line source discretization
+SBT Pipe Segment Subdivisions, 2,   -- resolve the startup sizing peak on the same drilled route
 SBT Generate Wireframe Graphics, True, -- show modeled geometry = True; don't show = False
 
 # CLG SBT LATERAL GEOMETRY (2-LATERAL U-LOOP)

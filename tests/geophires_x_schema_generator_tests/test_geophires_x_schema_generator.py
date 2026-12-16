@@ -92,7 +92,7 @@ class GeophiresXSchemaGeneratorTestCase(BaseTestCase):
             for name, definition in request_schema["properties"].items()
             if "x-dependencies" in definition
         }
-        self.assertEqual(323, len(source_dependencies))
+        self.assertEqual(324, len(source_dependencies))
         self.assertEqual(set(source_dependencies), set(schema_dependencies))
         for name, source_dependency in source_dependencies.items():
             with self.subTest(parameter=name):
@@ -1130,6 +1130,7 @@ class GeophiresXSchemaGeneratorTestCase(BaseTestCase):
                 "Injection Temperature File",
                 "SBT Accuracy Desired",
                 "SBT Percent Implicit Euler Scheme",
+                "SBT Pipe Segment Subdivisions",
                 "SBT Generate Wireframe Graphics",
             ],
             "SUTRA output files": [
@@ -1150,7 +1151,7 @@ class GeophiresXSchemaGeneratorTestCase(BaseTestCase):
             for name, parameter in input_parameters.items()
             if parameter["UI"]["tab"] == "Reservoir"
         }
-        self.assertEqual(52, len(reservoir_parameters))
+        self.assertEqual(53, len(reservoir_parameters))
         self.assertEqual(
             set(reservoir_parameters),
             {name for names in expected_group_members.values() for name in names},
@@ -1224,7 +1225,7 @@ class GeophiresXSchemaGeneratorTestCase(BaseTestCase):
         request_schema = self.request_schema
         properties = request_schema["properties"]
 
-        self.assertEqual(383, len(properties))
+        self.assertEqual(384, len(properties))
         self.assertTrue(all("x-ui" in definition for definition in properties.values()))
         self.assertTrue(all("UI" in definition for definition in input_parameters.values()))
         normalized_tabs = {

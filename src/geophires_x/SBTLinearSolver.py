@@ -10,6 +10,59 @@ from scipy.special import jv, yv
 from .NumpyUtils import np_trapz
 
 
+class NeighbourHistory:
+    """Superpose source-rate changes on the finite-line and point-source step responses."""
+
+    log_width = 0.005  # Knots spaced by about 0.5% in diffusion time.
+
+    def __init__(self, step, spacing, receivers, sources, diffusivity, threshold):
+        self.spacing = spacing
+        self.diffusivity = diffusivity
+        self.threshold = threshold
+        self.receivers = receivers
+        self.sources = sources
+        # Cache only local model geometry. A knot also needs values for pairs entering
+        # the diffusion cutoff over the next two knots of the cubic stencil.
+        cache_size = min(4096, max(4, 64 * 1024**2 // max(8, spacing.nbytes)))
+        log_width = self.log_width
+
+        @lru_cache(maxsize=cache_size)
+        def at(knot):
+            return step(np.exp(knot * log_width), np.exp((knot + 3) * log_width))[2]
+
+        self.at = at
+
+    def sum(self, ages, increments):
+        """Apply each column of heat-rate increments at its age, oldest first."""
+        size = increments.shape[0]
+        result = np.zeros(size)
+        counts = np.searchsorted(self.spacing, np.sqrt(self.diffusivity * ages / self.threshold), side='right')
+        active = np.count_nonzero(counts)
+        if not active:
+            return result
+        coordinate = np.log(ages[:active]) / self.log_width
+        bins = np.floor(coordinate).astype(int)
+        f = coordinate - bins
+        weights = np.stack((-f*(f-1)*(f-2)/6, (f+1)*(f-1)*(f-2)/2,
+                            -(f+1)*f*(f-2)/2, (f+1)*f*(f-1)/6), axis=1)
+        # All pulses in a group see the identical sparse interaction pattern.
+        # Sum their weighted heat increments before applying each spatial response.
+        cuts = np.flatnonzero((np.diff(bins) != 0) | (np.diff(counts[:active]) != 0)) + 1
+        start = 0
+        for end in np.append(cuts, active):
+            count, knot = counts[start], bins[start]
+            sources = self.sources[:count]
+            if end == start + 1:
+                response = sum(weights[start, j] * self.at(knot + j - 1)[:count] for j in range(4))
+                contribution = response * increments[sources, start]
+            else:
+                pulses = increments[:, start:end] @ weights[start:end]
+                contribution = sum(self.at(knot + j - 1)[:count] * pulses[sources, j] for j in range(4))
+            result += np.bincount(self.receivers[:count], weights=contribution, minlength=size)
+            start = end
+        return result
+
+
 @lru_cache(maxsize=5)
 def _bessel_denominator(dtype, grid_bytes):
     # The five accuracy levels use distinct float grids. Cache by contents so
@@ -59,9 +112,9 @@ def solve_step(dt, theta, rates, upstream, heat_coefficient, resistance, respons
     values = np.concatenate((1/dt + theta*rates, heat_coefficient, ones, -ones, resistance, ones,
                              -theta*rates[outlets]*upstream[outlets, inlets], response[receivers, emitters]))
     size = 3*n
-    # At 312 unknowns the bundled low-temperature case saves little solve time
-    # and the coupled branch flows amplify pivot-order roundoff over 30 years.
-    sparse = method == 'sparse' or (method == 'auto' and size >= 384 and len(values) < size**2 / 5)
+    # Small systems favor dense assembly. At 96 elements and above a sparse
+    # factorization also avoids starting a threaded dense BLAS solve for each trial.
+    sparse = method == 'sparse' or (method == 'auto' and n >= 96 and len(values) < size**2 / 5)
     if sparse:
         matrix = coo_matrix((values, (rows, cols)), shape=(size, size)).tocsc()
     else:

@@ -1753,6 +1753,68 @@
         }
       }
     },
+    "SBT Pipe Segment Subdivisions": {
+      "description": "Number of thermal and hydraulic cells per straight segment of the drilled route. Increasing this setting refines the numerical solution while preserving all well coordinates.",
+      "type": "integer",
+      "units": null,
+      "category": "Reservoir",
+      "default": 1,
+      "minimum": 1,
+      "maximum": 100,
+      "x-dependencies": {
+        "effect": "enable",
+        "match": "all",
+        "conditions": [
+          {
+            "parameter": "Reservoir Model",
+            "operator": "in",
+            "values": [
+              8
+            ]
+          },
+          {
+            "parameter": "Well Geometry Configuration",
+            "operator": "in",
+            "values": [
+              1,
+              5
+            ]
+          }
+        ],
+        "reason": "Controls the computational mesh for SBT U-loop and EavorLoop wells.",
+        "depends_on": [
+          "Reservoir Model",
+          "Well Geometry Configuration"
+        ]
+      },
+      "x-ui": {
+        "tab": "reservoir",
+        "group": "SBT model",
+        "order": 625,
+        "dependency": {
+          "effect": "enable",
+          "match": "all",
+          "conditions": [
+            {
+              "parameter": "Reservoir Model",
+              "operator": "in",
+              "values": [
+                8
+              ]
+            },
+            {
+              "parameter": "Well Geometry Configuration",
+              "operator": "in",
+              "values": [
+                1,
+                5
+              ]
+            }
+          ],
+          "reason": "Controls the computational mesh for SBT U-loop and EavorLoop wells."
+        }
+      }
+    },
     "SBT Percent Implicit Euler Scheme": {
       "description": "Should be between 0 and 1. Most stable is setting it to 1 which results in a fully implicit Euler scheme when calculating the fluid temperature at each time step. With a value of 0, the convective term is modelled using explicit Euler. A value of 0.5 would model the convective term 50% explicit and 50% implicit, which may be slightly more accurate than fully implicit.",
       "type": "number",

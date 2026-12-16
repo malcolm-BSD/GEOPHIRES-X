@@ -155,6 +155,11 @@ class SurfacePlant:
         etauul = D21*TenteringPP**2 + D11*TenteringPP + D01
         etau = (1.-Tfraction)*etaull + Tfraction*etauul
 
+        # On the cold side of the fitted efficiency curve the plant shuts down.
+        # A negative efficiency on its hot, descending side is outside the fit.
+        slope = (1 - Tfraction) * (2 * C21 * TenteringPP + C11) + Tfraction * (2 * D21 * TenteringPP + D11)
+        etau = np.where((etau < 0) & (slope >= 0), 0., etau)
+
         reinjtll = C22*TenteringPP**2 + C12*TenteringPP + C02
         reinjtul = D22*TenteringPP**2 + D12*TenteringPP + D02
         ReinjTemp = (1.-Tfraction)*reinjtll + Tfraction*reinjtul
@@ -205,14 +210,7 @@ class SurfacePlant:
         # next do the electricity produced - the same for all, except enduse=5, where it is recalculated
         ElectricityProduced = availability * etau * nprod * prodwellflowrate
         if np.any(ElectricityProduced < 0):
-            # We can't produce negative electricity in any case, so it is likely just an artifact of our calculation method
-            # Remove negative numerical artifacts while retaining intervals with positive generation.
-            if abs(np.sum(ElectricityProduced)) < 0.1:
-                ElectricityProduced = _clamp_electricity(ElectricityProduced)
-            else:
-                # if it is negative and large, then we have a problem
-            # TODO: make message more informative (possibly by hinting that maximum temperature may be too high)
-                raise RuntimeError('Electricity production calculated as negative and large. Is Max temperature too high?')
+            raise RuntimeError('Electricity production calculated as negative outside the power plant correlation range.')
 
         if enduse_option == EndUseOptions.ELECTRICITY:
             # pure electricity
@@ -1678,9 +1676,9 @@ class SurfacePlant:
         )
         self.RemainingReservoirHeatContent = self.OutputParameterDict[self.RemainingReservoirHeatContent.Name] = OutputParameter(
             Name="Remaining Reservoir Heat Content",
-            UnitType=Units.POWER,
-            PreferredUnits=PowerUnit.MW,
-            CurrentUnits=PowerUnit.MW
+            UnitType=Units.ENERGY,
+            PreferredUnits=EnergyUnit.PJ,
+            CurrentUnits=EnergyUnit.PJ
         )
         self.project_location = self.OutputParameterDict[self.project_location.Name] = OutputParameter(
             Name='Project location',
@@ -1895,6 +1893,8 @@ class SurfacePlant:
                         if end_use_option == EndUseOptions.HEAT:
                             # TODO https://github.com/NatLabRockies/GEOPHIRES-X/issues/477?title=Validate+surface+application+for+direct-use+heat-only+end+use+(ORC/flash+plants+are+not+applicable)
                             self.plant_type.value = PlantType.INDUSTRIAL
+                        elif self.plant_type.Name not in model.InputParameters:
+                            self.plant_type.value = PlantType.from_int(self.plant_type.DefaultValue)
                     elif ParameterToModify.Name == 'Operating Mode':
                         ParameterToModify.value = OperatingMode.from_input_string(ParameterReadIn.sValue)
                     elif ParameterToModify.Name == 'Dispatch Demand Source':

@@ -5631,6 +5631,7 @@ class Economics:
             nvs_value = model.wellbores.numnonverticalsections.value if has_nvs_param else 0
             cost_nonverticals_explicitly = has_nvs_param and (nvs_value is not None) and (nvs_value > 0)
 
+            production_depth = model.reserv.depth
             if cost_nonverticals_explicitly:
                 self.cost_lateral_section.value = 0.0
                 if not model.wellbores.IsAGS.value:
@@ -5638,7 +5639,8 @@ class Economics:
                     output_vert_depth_km = 0.0
                 else:
                     input_vert_depth_km = model.reserv.InputDepth.quantity().to('km').magnitude
-                    output_vert_depth_km = model.reserv.OutputDepth.quantity().to('km').magnitude
+                    production_depth = model.reserv.OutputDepth
+                    output_vert_depth_km = production_depth.quantity().to('km').magnitude
                 model.wellbores.injection_reservoir_depth.value = quantity(input_vert_depth_km, 'km').to(
                     model.wellbores.injection_reservoir_depth.CurrentUnits).magnitude
 
@@ -5663,7 +5665,7 @@ class Economics:
 
             self.cost_one_production_well.value = calculate_cost_of_one_vertical_well(
                 model,
-                model.reserv.depth.quantity().to('m').magnitude,
+                production_depth.quantity().to('m').magnitude,
                 self.wellcorrelation.value,
                 self.Vertical_drilling_cost_per_m.value,
                 self.per_production_well_cost.Name,
@@ -5811,7 +5813,7 @@ class Economics:
         design_heat_extracted_mw = Economics._dispatch_summary_metric(
             model,
             'design_heat_extracted_mw',
-            np.max(model.surfaceplant.HeatExtracted.value),
+            getattr(model.surfaceplant, 'design_heat_extracted_mw', np.max(model.surfaceplant.HeatExtracted.value)),
         )
         design_pumping_power_mw = Economics._dispatch_summary_metric(
             model,
@@ -5871,7 +5873,7 @@ class Economics:
         design_heat_extracted_mw = Economics._dispatch_summary_metric(
             model,
             'design_heat_extracted_mw',
-            Economics._safe_max(model.surfaceplant.HeatExtracted.value),
+            getattr(model.surfaceplant, 'design_heat_extracted_mw', Economics._safe_max(model.surfaceplant.HeatExtracted.value)),
         )
         design_heat_produced_mw = Economics._dispatch_summary_metric(
             model,
@@ -5881,7 +5883,7 @@ class Economics:
         design_electricity_produced_mw = Economics._dispatch_summary_metric(
             model,
             'design_gross_electricity_produced_mw',
-            Economics._safe_max(model.surfaceplant.ElectricityProduced.value),
+            getattr(model.surfaceplant, "design_gross_power_mw", Economics._safe_max(model.surfaceplant.ElectricityProduced.value)),
         )
         # plant costs
         if (model.surfaceplant.enduse_option.value == EndUseOptions.HEAT
@@ -6003,7 +6005,7 @@ class Economics:
                 self.Cplantcorrelation = CCAPP1 * z * x * 1000. / 1E6
 
             elif model.surfaceplant.plant_type.value == PlantType.SUPER_CRITICAL_ORC:
-                MaxProducedTemperature = np.max(model.surfaceplant.TenteringPP.value)
+                MaxProducedTemperature = getattr(model.surfaceplant, "design_inlet_temperature", np.max(model.surfaceplant.TenteringPP.value))
                 if MaxProducedTemperature < 150.:
                     C3 = -1.458333E-3
                     C2 = 7.6875E-1
@@ -6014,8 +6016,7 @@ class Economics:
                     CCAPP1 = 2231 - 2 * (MaxProducedTemperature - 150.)
                     _check_temperature_for_ORC(MaxProducedTemperature)
                 # factor 1.1 to make supercritical 10% more expansive than subcritical
-                self.Cplantcorrelation = 1.1 * CCAPP1 * math.pow(
-                    design_electricity_produced_mw / 15., -0.06) * design_electricity_produced_mw * 1000. / 1E6
+                self.Cplantcorrelation = 1.1 * CCAPP1 * 15 * (design_electricity_produced_mw / 15.) ** 0.94 / 1000
 
             elif model.surfaceplant.plant_type.value == PlantType.SINGLE_FLASH:
                 if design_electricity_produced_mw < 10.:
@@ -6332,12 +6333,12 @@ class Economics:
             design_heat_extracted_mw = Economics._dispatch_summary_metric(
                 model,
                 'design_heat_extracted_mw',
-                np.max(model.surfaceplant.HeatExtracted.value),
+                getattr(model.surfaceplant, 'design_heat_extracted_mw', np.max(model.surfaceplant.HeatExtracted.value)),
             )
             design_electricity_produced_mw = Economics._dispatch_summary_metric(
                 model,
                 'design_gross_electricity_produced_mw',
-                Economics._safe_max(model.surfaceplant.ElectricityProduced.value),
+                getattr(model.surfaceplant, "design_gross_power_mw", Economics._safe_max(model.surfaceplant.ElectricityProduced.value)),
             )
             # labor cost
             if model.surfaceplant.enduse_option.value == EndUseOptions.ELECTRICITY:  # electricity

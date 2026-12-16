@@ -78,23 +78,26 @@ class SurfacePlantIndustrialHeat(SurfacePlant):
         # useful direct-use heat provided to application [MWth]
         self.HeatProduced.value = self.HeatExtracted.value * self.enduse_efficiency_factor.value
 
-        # Calculate annual electricity/heat production because all end-use options have "heat extracted from reservoir"
-        # and pumping kWs
-        self.HeatkWhExtracted.value = np.zeros(self.plant_lifetime.value)
-        self.PumpingkWh.value = np.zeros(self.plant_lifetime.value)
+        if getattr(model.reserv, 'loop_hydraulics', None) is not None:
+            self._integrate_sbt_heat(model)
+        else:
+            # Calculate annual electricity/heat production because all end-use options have "heat extracted from reservoir"
+            # and pumping kWs
+            self.HeatkWhExtracted.value = np.zeros(self.plant_lifetime.value)
+            self.PumpingkWh.value = np.zeros(self.plant_lifetime.value)
 
-        def _integrate_slice(series, _i):
-            return SurfacePlant.integrate_time_series_slice(
-                series, _i, model.economics.timestepsperyear.value, self.utilization_factor.value
-            )
+            def _integrate_slice(series, _i):
+                return SurfacePlant.integrate_time_series_slice(
+                    series, _i, model.economics.timestepsperyear.value, self.utilization_factor.value
+                )
 
-        for i in range(0, self.plant_lifetime.value):
-            self.HeatkWhExtracted.value[i] = _integrate_slice(self.HeatExtracted.value, i)
-            self.PumpingkWh.value[i] = _integrate_slice(model.wellbores.PumpingPower.value, i)
+            for i in range(0, self.plant_lifetime.value):
+                self.HeatkWhExtracted.value[i] = _integrate_slice(self.HeatExtracted.value, i)
+                self.PumpingkWh.value[i] = _integrate_slice(model.wellbores.PumpingPower.value, i)
 
-        self.HeatkWhProduced.value = np.zeros(self.plant_lifetime.value)
-        for i in range(0, self.plant_lifetime.value):
-            self.HeatkWhProduced.value[i] = _integrate_slice(self.HeatProduced.value, i)
+            self.HeatkWhProduced.value = np.zeros(self.plant_lifetime.value)
+            for i in range(0, self.plant_lifetime.value):
+                self.HeatkWhProduced.value[i] = _integrate_slice(self.HeatProduced.value, i)
 
         # calculate reservoir heat content
         self.RemainingReservoirHeatContent.value = SurfacePlant.remaining_reservoir_heat_content(
@@ -102,3 +105,46 @@ class SurfacePlantIndustrialHeat(SurfacePlant):
 
         self._calculate_derived_outputs(model)
         model.logger.info(f"complete {self.__class__.__name__}: {__name__}")
+
+    def _integrate_sbt_heat(self, model):
+        """Integrate prescribed SBT flow and outlet temperature over calendar years."""
+        reservoir, wells = model.reserv, model.wellbores
+        time, head = reservoir.loop_hydraulics
+        outlet = reservoir.NonLinearTime_temperature.value[:, 1]
+        flow, inlet = reservoir.operating_profiles
+        flow = np.full_like(time, wells.prodwellflowrate.value) if flow is None else flow
+        delta = outlet - (wells.Tinj.value if inlet is None else inlet)
+        # Useful heat switches off where the outlet crosses the injection temperature.
+        crosses = np.flatnonzero(delta[:-1] * delta[1:] < 0)
+        zeros = time[crosses] - np.diff(time)[crosses] * delta[crosses] / np.diff(delta)[crosses]
+        knots = np.union1d(time, np.r_[zeros, np.arange(1, self.plant_lifetime.value)])
+        dt = np.diff(knots)
+        mid = knots[:-1] + dt / 2
+        year = np.floor(mid).astype(int)
+        scale = wells.nprod.value * reservoir.cpwater.value / 1e6
+
+        def extracted(t):
+            return scale * np.interp(t, time, flow) * np.interp(t, time, delta)
+
+        # The product of two linear profiles is quadratic on each interval.
+        edges, middle = extracted(knots), extracted(mid)
+        year_weights = dt * 8760 * 1000 * self.utilization_factor.value
+
+        def annual(edge, center):
+            mean = (edge[:-1] + 4 * center + edge[1:]) / 6
+            return np.bincount(year, weights=year_weights * mean, minlength=self.plant_lifetime.value)
+
+        self.HeatkWhExtracted.value = annual(edges, middle)
+        self.HeatkWhProduced.value = self.enduse_efficiency_factor.value * annual(
+            np.maximum(edges, 0.), np.maximum(middle, 0.))
+        self.HeatProduced.value = np.maximum(self.HeatProduced.value, 0.)
+        pump = head[:, 5] * wells.nprod.value
+        self.PumpingkWh.value = annual(np.interp(knots, time, pump), np.interp(mid, time, pump))
+
+        # A quadratic interval can have an interior design peak with variable flow.
+        df, dd = np.diff(flow), np.diff(delta)
+        curvature = df * dd
+        fraction = np.divide(-(flow[:-1] * dd + delta[:-1] * df), 2 * curvature,
+                             out=np.zeros_like(curvature), where=curvature < 0)
+        extrema = time[:-1] + np.clip(fraction, 0, 1) * np.diff(time)
+        self.design_heat_extracted_mw = max(0., edges.max(), extracted(extrema).max())

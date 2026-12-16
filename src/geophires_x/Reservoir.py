@@ -22,7 +22,8 @@ def derive_numseg_from_gradient_thickness(gradient_values: list[float], thicknes
     if not gradient_values or not thickness_values:
         raise ValueError('Gradient and thickness arrays are required to derive number of segments')
 
-    return min(len(gradient_values), len(thickness_values))
+    # The last gradient extends below the final finite layer boundary.
+    return min(len(gradient_values), len(thickness_values) + 1)
 
 
 _MAX_ALLOWED_FRACTURES = 1_000_000
@@ -751,9 +752,9 @@ class Reservoir:
             self.InitialReservoirHeatContent.Name] = OutputParameter(
             Name="Initial Reservoir Heat Content",
             value=-999.9,
-            UnitType=Units.POWER,
-            PreferredUnits=PowerUnit.MW,
-            CurrentUnits=PowerUnit.MW
+            UnitType=Units.ENERGY,
+            PreferredUnits=EnergyUnit.PJ,
+            CurrentUnits=EnergyUnit.PJ
         )
 
         self.timevector = self.OutputParameterDict[self.timevector.Name] = OutputParameter(
@@ -916,7 +917,6 @@ class Reservoir:
 
         coerce_int_params_to_enum_values(self.ParameterDict)
 
-        #if model.reserv.gradient.Provided and model.reserv.layerthickness.Provided:
         derived_numseg = derive_numseg_from_gradient_thickness(model.reserv.gradient.value, model.reserv.layerthickness.value)
         if model.reserv.numseg.value != derived_numseg:
             msg = (
@@ -1020,7 +1020,7 @@ class Reservoir:
 
         # some additional preprocessing calculations
         # calculate maximum well depth (m)
-        intersecttemperature = [1000., 1000., 1000., 1000.]
+        intersecttemperature = [math.inf] * self.numseg.value
         if self.numseg.value == 1:
             maxdepth = (self.Tmax.value - self.Tsurf.value) / self.gradient.value[0]
         else:

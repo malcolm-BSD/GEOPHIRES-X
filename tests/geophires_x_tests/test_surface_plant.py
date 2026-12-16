@@ -13,6 +13,25 @@ from tests.base_test_case import BaseTestCase
 
 
 class SurfacePlantTestCase(BaseTestCase):
+    def test_plant_selection_by_end_use(self):
+        from geophires_x.SurfacePlantDoubleFlash import SurfacePlantDoubleFlash
+        from geophires_x.SurfacePlantIndustrialHeat import SurfacePlantIndustrialHeat
+        from geophires_x.SurfacePlantSubcriticalORC import SurfacePlantSubcriticalOrc
+
+        for end_use, plant_type, expected in (
+            ("1", None, SurfacePlantSubcriticalOrc),
+            ("42", None, SurfacePlantSubcriticalOrc),
+            ("42", "4", SurfacePlantDoubleFlash),
+            ("2", None, SurfacePlantIndustrialHeat),
+        ):
+            with self.subTest(end_use=end_use, plant_type=plant_type):
+                model = self._workaround_module_initialization_order_dependency()
+                model.InputParameters = {"End-Use Option": ParameterEntry("End-Use Option", end_use)}
+                if plant_type is not None:
+                    model.InputParameters["Power Plant Type"] = ParameterEntry("Power Plant Type", plant_type)
+                model.read_parameters()
+                self.assertIsInstance(model.surfaceplant, expected)
+
     def test_missing_plant_outlet_pressure_silently_uses_default_behavior(self):
         test_cases = [
             ("Subcritical ORC", "1", True),

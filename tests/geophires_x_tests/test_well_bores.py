@@ -241,6 +241,23 @@ class WellBoresTestCase(BaseTestCase):
                 )
             )
 
+    def test_wanju_vertical_well_cost_uses_each_leg_depth(self):
+        from geophires_x.OptionList import WellDrillingCostCorrelation
+
+        example = self._get_test_file_path("../examples/Wanju_Yuan_Closed-Loop_Geothermal_Energy_Recovery.txt")
+        model = Model(enable_geophires_logging_config=False, input_file=str(example))
+        model.InputParameters["Cylindrical Reservoir Output Depth"] = ParameterEntry(
+            "Cylindrical Reservoir Output Depth", "3"
+        )
+        model.read_parameters()
+        model.reserv.Calculate(model)
+        economics = model.economics
+        economics.wellcorrelation.value = WellDrillingCostCorrelation.SIMPLE
+        economics.Vertical_drilling_cost_per_m.value = 1000
+        economics.calculate_wellfield_costs(model)
+        self.assertAlmostEqual(3.0, economics.cost_one_production_well.value)
+        self.assertAlmostEqual(4.0, economics.cost_one_injection_well.value)
+
     def test_wanju_temperature_at_shared_output_times(self):
         example = self._get_test_file_path("../examples/Wanju_Yuan_Closed-Loop_Geothermal_Energy_Recovery.txt")
         annual = None

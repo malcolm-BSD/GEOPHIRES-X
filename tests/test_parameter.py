@@ -1245,7 +1245,8 @@ class ParameterTestCase(BaseTestCase):
         self.assertTrue(np.allclose(param.value[0], 0.0))
 
     def test_derive_numseg_from_gradient_thickness(self):
-        self.assertEqual(3, derive_numseg_from_gradient_thickness([1.0, 2.0, 3.0, 4.0, 5.0], [10.0, 20.0, 30.0]))
+        self.assertEqual(4, derive_numseg_from_gradient_thickness([50, 40, 30, 50], [1, 1, 1]))
+        self.assertEqual(4, derive_numseg_from_gradient_thickness([1, 2, 3, 4, 5], [10, 20, 30]))
 
     def test_convert_cost_per_mass(self):
         result: GeophiresXResult = GeophiresXClient().get_geophires_result(

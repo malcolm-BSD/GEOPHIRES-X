@@ -5,6 +5,7 @@ import numpy as np
 
 import geophires_x.Model as Model
 from .GeoPHIRESUtils import heat_capacity_water_J_per_kg_per_K
+from .OptionList import Configuration
 from .Parameter import floatParameter
 from .Units import AngleUnit, LengthUnit, PressureUnit, Units
 from .WellBores import WellBores, calculate_total_drilling_lengths_m
@@ -270,6 +271,14 @@ class SBTWellbores(WellBores):
 
         model.logger.info(f'complete {str(__class__)}: {sys._getframe().f_code.co_name}')
 
+    def uloop_wireframe(self, graphics=False):
+        from .SBTReservoir import generate_wireframe_model_ULOOP
+        return generate_wireframe_model_ULOOP(
+            self.lateral_endpoint_depth.value, self.numnonverticalsections.value, self.lateral_spacing.value,
+            self.element_length.value, self.junction_depth.value, self.vertical_section_length.value,
+            self.lateral_inclination_angle.quantity().to('radian').magnitude,
+            self.vertical_wellbore_spacing.value, graphics)
+
     def Calculate(self, model: Model) -> None:
         """
         The calculate function verifies, initializes, and extracts the values from the AGS model
@@ -281,29 +290,32 @@ class SBTWellbores(WellBores):
         self.Tini = np.max(model.reserv.Tresoutput.value)  # initial temperature of the reservoir
         self.ProducedTemperature.value = np.array(model.reserv.Tresoutput.value)
 
-        # Calculate the drilled lengths
-        self.tot_vert_m.value = self.vertical_section_length.quantity().to('km').magnitude
-        input_vert_depth_km = self.vertical_section_length.quantity().to('km').magnitude
-        output_vert_depth_km = self.lateral_endpoint_depth.quantity().to('km').magnitude
-        junction_depth_km = self.junction_depth.quantity().to('km').magnitude
-        angle_rad = ((90.0 * np.pi) / 180) - self.lateral_inclination_angle.quantity().to('radians').magnitude
-
-        # Use the parents class implementation of calculate_total_drilling_lengths_m
-        self.total_drilled_length.value, self.tot_vert_m.value, self.tot_lateral_m.value, self.tot_to_junction_m.value = \
-            calculate_total_drilling_lengths_m(self.Configuration.value,
-                                               self.numnonverticalsections.value,
-                                               self.Nonvertical_length.value / 1000.0,
-                                               input_vert_depth_km,
-                                               output_vert_depth_km,
-                                               self.nprod.value,
-                                               self.ninj.value,
-                                               junction_depth_km,
-                                               angle_rad)
-        self.total_drilled_length.value = self.total_drilled_length.value / 1000.0  # convert to km
+        if self.Configuration.value == Configuration.ULOOP:
+            # Both vertical wells end at the horizontal laterals. Measure the bends
+            # on the same wireframe used for thermal exchange and pressure loss.
+            *_, xlat, ylat, zlat = self.uloop_wireframe()
+            segments = np.diff(np.stack((xlat, ylat, zlat)), axis=1)
+            self.tot_lateral_m.value = np.linalg.norm(segments, axis=0).sum()
+            self.tot_vert_m.value = ((self.ninj.value + self.nprod.value)
+                                     * self.vertical_section_length.quantity().to('m').magnitude)
+            self.tot_to_junction_m.value = 0.
+            total_m = self.tot_vert_m.value + self.tot_lateral_m.value * self.nprod.value
+        else:
+            angle = np.pi / 2 - self.lateral_inclination_angle.quantity().to('radians').magnitude
+            total_m, self.tot_vert_m.value, self.tot_lateral_m.value, self.tot_to_junction_m.value = (
+                calculate_total_drilling_lengths_m(
+                    self.Configuration.value, self.numnonverticalsections.value, self.Nonvertical_length.value / 1000.,
+                    self.vertical_section_length.quantity().to('km').magnitude,
+                    self.lateral_endpoint_depth.quantity().to('km').magnitude, self.nprod.value, self.ninj.value,
+                    self.junction_depth.quantity().to('km').magnitude, angle))
+        self.total_drilled_length.value = total_m / 1000.
 
         # The reservoir advances the thermal and hydraulic state on the same native grid.
-        self._flow_profile, self._injection_profile = model.reserv.operating_profiles
         times, history = model.reserv.loop_hydraulics
+        self._flow_profile, self._injection_profile = (
+            None if profile is None else np.interp(model.reserv.timevector.value, times, profile)
+            for profile in model.reserv.operating_profiles
+        )
         for output, series in zip((self.DPInjWell, self.DPProdWell, self.NonverticalPressureDrop,
                                    self.DPBouyancy, self.DPOverall, self.PumpingPower), history.T):
             output.value = np.interp(model.reserv.timevector.value, times, series)
@@ -313,8 +325,10 @@ class SBTWellbores(WellBores):
         self.PumpingPowerInj.value = self.PumpingPower.value.copy()
         self.PumpingPowerProd.value = np.zeros_like(self.PumpingPower.value)
         self.DPReserv.value = np.zeros_like(self.DPOverall.value)
+        native_temperature = model.reserv.NonLinearTime_temperature.value[:, 1]
+        mean_temperature = np.average((native_temperature[1:] + native_temperature[:-1]) / 2, weights=np.diff(times))
         model.reserv.cpwater.value = heat_capacity_water_J_per_kg_per_K(
-            np.average(self.ProducedTemperature.value), model.reserv.hydrostatic_pressure())
+            mean_temperature, model.reserv.hydrostatic_pressure())
 
         self._sync_output_params_from_input_params()
 

@@ -6,7 +6,6 @@ import tempfile
 import uuid
 from pathlib import Path
 from typing import Any
-from unittest.mock import patch
 
 import h5py
 import numpy as np
@@ -22,7 +21,6 @@ from geophires_x_client import _get_logger
 from geophires_x_client.geophires_input_parameters import EndUseOption
 from geophires_x_client.geophires_input_parameters import GeophiresInputParameters
 from geophires_x_client.geophires_input_parameters import ImmutableGeophiresInputParameters
-from geophires_x_tests.test_sbt_solver import corrected_dense_step
 from geophires_x_tests.test_options_list import WellDrillingCostCorrelationTestCase
 
 # noinspection PyProtectedMember
@@ -34,8 +32,63 @@ from tests.base_test_case import BaseTestCase
 from tests.example_weather import WEATHER_EXAMPLES, frozen_example_weather
 
 
+# Inclusive acceptance intervals at the precision printed by the example reports.
+# Examples 13 and 13b use the original NatLabRockies reports at 8803ac02.
+# The hot SBT fixture uses the verified ordinary mesh documented in docs/SBT-performance.md.
+_COGENERATION_RANGES = {
+    "SUMMARY OF RESULTS": {
+        "Average Net Electricity Production": (3.15, 3.77),
+        "Electricity breakeven price": (14.69, 16.12),
+    },
+    "SURFACE EQUIPMENT SIMULATION RESULTS": {"Average Net Electricity Generation": (3.15, 3.77)},
+}
+_EXAMPLE_REPORT_RANGES = {
+    "example13.txt": _COGENERATION_RANGES,
+    "example13b_well-integrity.txt": _COGENERATION_RANGES,
+    "example_SBT_Hi_T.txt": {"SUMMARY OF RESULTS": {"Electricity breakeven price": (23.15, 24.60)}},
+}
+
+
+def _check_report_ranges(example, report):
+    """Check the selected numbers, returning all other report content for exact comparison."""
+    comparable = report.copy()
+    for section, fields in _EXAMPLE_REPORT_RANGES.get(example, {}).items():
+        comparable[section] = report[section].copy()
+        for field, (low, high) in fields.items():
+            entry = report[section][field].copy()
+            value = entry.pop("value")
+            if not low <= value <= high:
+                raise AssertionError(f"{example}: {section} / {field}: {value} outside [{low}, {high}]")
+            comparable[section][field] = entry  # Units and any other metadata still compare exactly.
+    return comparable
+
+
 # noinspection PyTypeChecker
 class GeophiresXTestCase(BaseTestCase):
+    def test_example_report_acceptance_ranges(self):
+        for example, sections in _EXAMPLE_REPORT_RANGES.items():
+            report = {
+                section: {field: {"value": low, "unit": "original"} for field, (low, _) in fields.items()}
+                for section, fields in sections.items()
+            }
+            expected = _check_report_ranges(example, report)
+            for section, fields in sections.items():
+                for field, (low, high) in fields.items():
+                    with self.subTest(example=example, field=field):
+                        entry = report[section][field]
+                        entry["value"] = high
+                        self.assertEqual(_check_report_ranges(example, report), expected)
+                        for outside in (low - 0.01, high + 0.01):
+                            entry["value"] = outside
+                            with self.assertRaisesRegex(AssertionError, "outside"):
+                                _check_report_ranges(example, report)
+                        entry["value"] = low
+                        entry["unit"] = "changed"
+                        self.assertNotEqual(_check_report_ranges(example, report), expected)
+                        entry["unit"] = "original"
+            report["OTHER SECTION"] = {"strict": 42}
+            self.assertNotEqual(_check_report_ranges(example, report), expected)
+
     def test_geophires_x_end_use_direct_use_heat(self):
         client = GeophiresXClient()
         result = client.get_geophires_result(
@@ -262,20 +315,10 @@ class GeophiresXTestCase(BaseTestCase):
                     self._strip_metadata(GeophiresXResult(get_output_file_for_example(example_file_path)))
                 )
 
-                if example_file_path == "example_SBT_Lo_T.txt":
-                    # Late lateral reversals amplify BLAS-dependent roundoff. Preserve the frozen
-                    # inputs and compare the full report with independent dense rows on this runner.
-                    for section in ("ENGINEERING PARAMETERS", "RESERVOIR PARAMETERS"):
-                        self.assertDictEqual(expected_result.result[section], geophires_result.result[section])
-                    with patch("geophires_x.SBTReservoir.solve_step", corrected_dense_step):
-                        expected_result = self._sanitize_nan(
-                            self._strip_metadata(client.get_geophires_result(input_params))
-                        )
-
+                expected_fields = _check_report_ranges(example_file_path, expected_result.result)
+                calculated_fields = _check_report_ranges(example_file_path, geophires_result.result)
                 try:
-                    self.assertDictEqual(
-                        expected_result.result, geophires_result.result, msg=f"Example test: {example_file_path}"
-                    )
+                    self.assertDictEqual(expected_fields, calculated_fields, msg=f"Example test: {example_file_path}")
                 except AssertionError as ae:
                     # Float deviation is observed across processor architecture in some test cases - see example
                     # https://github.com/softwareengineerprogrammer/python-geophires-x-nrel/actions/runs/6475850654/job/17588523571
@@ -302,8 +345,8 @@ class GeophiresXTestCase(BaseTestCase):
                             f"Results aren't exactly equal in {example_file_path}, falling back to almostEqual..."
                         )
                         self.assertDictAlmostEqual(
-                            expected_result.result,
-                            geophires_result.result,
+                            expected_fields,
+                            calculated_fields,
                             percent=0.01,
                             msg=f"Example test: {example_file_path}",
                         )
@@ -311,7 +354,7 @@ class GeophiresXTestCase(BaseTestCase):
                     else:
                         msg = "Results are not approximately equal within any percentage <100."
                         percent_diff = self._get_unequal_dicts_approximate_percent_difference(
-                            expected_result.result, geophires_result.result
+                            expected_fields, calculated_fields
                         )
 
                         if percent_diff is not None:

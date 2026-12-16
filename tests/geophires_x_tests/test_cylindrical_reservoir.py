@@ -107,11 +107,14 @@ class CylindricalReservoirTestCase(BaseTestCase):
         )
         assert reservoir.SurfaceArea.value == expected_surface_area
 
-    def test_calculate_depth_as_total_drilled_length(self):
+    def test_calculate_mean_vertical_depth(self):
         model = self._new_model_with_cylindrical_reservoir()
         reservoir = model.reserv
+        reservoir.InputDepth.value = 3.0
+        reservoir.OutputDepth.value = 4.0
+        reservoir.Length.value = 5.0
         reservoir.Calculate(model)
-        self.assertAlmostEqual(10.0, reservoir.depth.quantity().to("km").magnitude, places=8)
+        self.assertAlmostEqual(3.5, reservoir.depth.quantity().to("km").magnitude, places=8)
 
     def test_calculate_heat_capacity_water(self):
         """Calculates the heat capacity of water"""

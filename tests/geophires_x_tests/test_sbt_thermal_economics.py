@@ -56,6 +56,29 @@ class SbtThermalEconomicsTestCase(unittest.TestCase):
         plant, econ = model.surfaceplant, model.economics
         operating = slice(plant.construction_years.value, None)
         available = np.asarray(plant.HeatkWhExtracted.value) * 0.8
+        if plant.plant_type.value == PlantType.INDUSTRIAL:
+            # A cold outlet cannot supply saleable heat. Independently integrate
+            # the positive temperature lift, including crossings during startup.
+            native = model.reserv.NonLinearTime_temperature.value
+            time = native[:, 0] / (365 * 86400)
+            lift = native[:, 1] - model.wellbores.Tinj.value
+            crosses = np.flatnonzero(lift[:-1] * lift[1:] < 0)
+            zeros = time[crosses] - lift[crosses] * np.diff(time)[crosses] / np.diff(lift)[crosses]
+            knots = np.union1d(time, zeros)
+            positive = np.maximum(0.0, np.interp(knots, time, lift))
+            degree_years = np.bincount(
+                np.floor((knots[1:] + knots[:-1]) / 2).astype(int),
+                weights=np.diff(knots) * (positive[1:] + positive[:-1]) / 2,
+            )
+            available = (
+                degree_years
+                * 8760
+                * plant.utilization_factor.value
+                * 0.8
+                * model.wellbores.prodwellflowrate.value
+                * model.reserv.cpwater.value
+                / 1000
+            )
         self.assertTrue(np.all(available > 0))
         heat = available * (1 - chiller_fraction) * 0.04 / 1e6
         cooling = available * chiller_fraction * 0.7 * 0.06 / 1e6

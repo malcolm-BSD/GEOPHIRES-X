@@ -172,6 +172,7 @@ class EnergyUnit(str, Enum):
     KWH = "kWh"
     MWH = "MWh"
     GWH = "GWh"
+    PJ = "PJ"
     MMBTU = "MMBTU"
 
 

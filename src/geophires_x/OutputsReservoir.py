@@ -228,6 +228,10 @@ def write_reservoir_simulation_results(model: Model, f: TextIOWrapper, dispatch_
         f.write(NL)
         f.write("                           ***RESERVOIR SIMULATION RESULTS***\n")
         f.write(NL)
+        if getattr(model.reserv, "loop_hydraulics", None) is not None:
+            peak = np.max(model.reserv.NonLinearTime_temperature.value[:, 1])
+            f.write(f"      Peak SBT outlet temperature on the solver time grid: {peak:7.1f} degC" + NL)
+            f.write("      Production temperature statistics at the requested reporting times" + NL)
         f.write(f"      Maximum Production Temperature:                  {np.max(model.wellbores.ProducedTemperature.value):10.1f} " + model.wellbores.ProducedTemperature.PreferredUnits.value + NL)
         f.write(f"      Average Production Temperature:                  {np.average(model.wellbores.ProducedTemperature.value):10.1f} " + model.wellbores.ProducedTemperature.PreferredUnits.value + NL)
         f.write(f"      Minimum Production Temperature:                  {np.min(model.wellbores.ProducedTemperature.value):10.1f} " + model.wellbores.ProducedTemperature.PreferredUnits.value + NL)

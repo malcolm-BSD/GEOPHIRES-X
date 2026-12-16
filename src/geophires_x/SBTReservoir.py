@@ -19,10 +19,14 @@ from .NumpyUtils import np_trapz
 from .OptionList import FlowrateModel, InjectionTemperatureModel, Configuration, WorkingFluid
 from .Parameter import intParameter, floatParameter, OutputParameter, SBTProfileParameter, boolParameter
 from .Reservoir import Reservoir
-from .SBTLinearSolver import bessel_denominator, cylinder_response, solve_step, solver_method
-from .SBTHydraulics import balance_loop, upstream_weights
+from .SBTLinearSolver import NeighbourHistory, bessel_denominator, cylinder_response, solve_step, solver_method
+from .SBTHydraulics import WaterPropertyPredictor, balance_loop, solve_coupled_flow, startup_time_points, upstream_weights
 from .Units import *
 from functools import lru_cache
+
+
+# The highest requested accuracy also refines the thermal and hydraulic time grid.
+_SBT_FINE_LOG_INTERVALS = 296
 
 
 def interpolator(time_value: float, times: np.ndarray, values: np.ndarray) -> float:
@@ -43,6 +47,16 @@ def interpolator(time_value: float, times: np.ndarray, values: np.ndarray) -> fl
             value_diff = values[i] - values[i - 1]
             ratio = (time_value - times[i - 1]) / time_diff
             return values[i - 1] + ratio * value_diff
+
+
+def subdivide_pipe_nodes(nodes, subdivisions):
+    """Split each straight segment while retaining every vertex of the drilled route."""
+    if subdivisions == 1:
+        return nodes
+    fractions = np.arange(subdivisions) / subdivisions
+    coordinates = nodes.reshape(len(nodes), -1)
+    new = coordinates[:-1, None] + fractions[None, :, None] * np.diff(coordinates, axis=0)[:, None]
+    return np.vstack((new.reshape(-1, coordinates.shape[1]), coordinates[-1])).reshape((-1, *nodes.shape[1:]))
 
 
 def generate_wireframe_model_ULOOP(lateral_endpoint_depth: float, number_of_laterals: int, lateral_spacing: float, element_length: float,
@@ -624,6 +638,24 @@ class SBTReservoir(CylindricalReservoir):
                     'reason': 'Used by implemented SBT U-loop, coaxial, and EavorLoop configurations.'},
             },
         )
+        self.pipe_subdivisions = self.ParameterDict[self.pipe_subdivisions.Name] = intParameter(
+            "SBT Pipe Segment Subdivisions",
+            DefaultValue=1,
+            AllowableRange=list(range(1, 101)),
+            UnitType=Units.NONE,
+            ToolTipText="Number of thermal and hydraulic cells per straight segment of the drilled route. "
+                        "Increasing this setting refines the numerical solution while preserving all well coordinates.",
+            UI={
+                "tab": "Reservoir", "group": "SBT model", "order": 625,
+                "dependency": {
+                    "effect": "enable", "match": "all",
+                    "conditions": [
+                        {"parameter": "Reservoir Model", "operator": "in", "values": [8]},
+                        {"parameter": "Well Geometry Configuration", "operator": "in", "values": [1, 5]}],
+                    "reason": "Controls the computational mesh for SBT U-loop and EavorLoop wells.",
+                },
+            },
+        )
         self.percent_implicit = self.ParameterDict[self.percent_implicit.Name] = floatParameter(
             "SBT Percent Implicit Euler Scheme",
             DefaultValue=1.0,
@@ -773,11 +805,13 @@ class SBTReservoir(CylindricalReservoir):
         """
         model.logger.info(f'Init {str(__class__)}: {sys._getframe().f_code.co_name}')
 
-        # calculate the reservoir depth because there is no one single depth as there are for other reservoirs.
-        # Make the depth at which this pressure is calculates to be the average of the junction box depth and
-        # the lateral endpoint depths
-        self.depth.value = (model.wellbores.junction_depth.quantity().to('km').magnitude +
-                 model.wellbores.lateral_endpoint_depth.quantity().to('km').magnitude) / 2.0
+        wells = model.wellbores
+        if wells.Configuration.value == Configuration.ULOOP:
+            # The U-loop laterals are horizontal at the foot of the two vertical wells.
+            self.depth.value = wells.vertical_section_length.quantity().to(self.depth.CurrentUnits.value).magnitude
+        else:
+            depth = (wells.junction_depth.quantity() + wells.lateral_endpoint_depth.quantity()) / 2
+            self.depth.value = depth.to(self.depth.CurrentUnits.value).magnitude
 
         if model.wellbores.Configuration.value in [Configuration.ULOOP, Configuration.EAVORLOOP]:
             self.Calculate_Uloop(model)
@@ -1563,11 +1597,8 @@ class SBTReservoir(CylindricalReservoir):
         end_time = model.surfaceplant.plant_lifetime.value * seconds_per_year
         times_1 = np.arange(0, 1000, 100)
         times_2 = np.arange(1000, 10000, 1000)
-        times_3 = np.logspace(
-            np.log10(10000),
-            np.log10(end_time),
-            75
-        )
+        log_intervals = _SBT_FINE_LOG_INTERVALS if self.SBTAccuracyDesired.value == 5 else 74
+        times_3 = np.logspace(4, np.log10(end_time), log_intervals + 1)
         times_3[-1] = end_time
         year_times = np.arange(
             1,
@@ -1610,16 +1641,14 @@ class SBTReservoir(CylindricalReservoir):
                                                                                     self.generate_wireframe_graphics.value)
             plt_show(block=False)
         elif model.wellbores.Configuration.value == Configuration.ULOOP:
-            xinj, yinj, zinj, xprod, yprod, zprod, xlat, ylat, zlat = generate_wireframe_model_ULOOP(model.wellbores.lateral_endpoint_depth.value,
-                                                                        model.wellbores.numnonverticalsections.value,
-                                                                        model.wellbores.lateral_spacing.value,
-                                                                        model.wellbores.element_length.value,
-                                                                        model.wellbores.junction_depth.value,
-                                                                        model.wellbores.vertical_section_length.value,
-                                                                        model.wellbores.lateral_inclination_angle.value * np.pi / 180.0,
-                                                                        model.wellbores.vertical_wellbore_spacing.value,
-                                                                        self.generate_wireframe_graphics.value)
+            xinj, yinj, zinj, xprod, yprod, zprod, xlat, ylat, zlat = wells.uloop_wireframe(
+                self.generate_wireframe_graphics.value)
             plt_show(block=False)
+
+        if self.pipe_subdivisions.value > 1:
+            xinj, yinj, zinj, xprod, yprod, zprod, xlat, ylat, zlat = (
+                subdivide_pipe_nodes(nodes, self.pipe_subdivisions.value)
+                for nodes in (xinj, yinj, zinj, xprod, yprod, zprod, xlat, ylat, zlat))
 
         # Merge x-, y-, and z-coordinates
         x = np.concatenate((xinj.ravel(), xprod.ravel()))
@@ -1698,6 +1727,18 @@ class SBTReservoir(CylindricalReservoir):
                 model.logger.info(f'Complete {str(__name__)}: {sys._getframe().f_code.co_name}')
                 raise ValueError(msg)
 
+        def formation_temperature(depth):
+            temperature = np.full_like(depth, self.Tsurf.value, dtype=float)
+            top = 0.0
+            for layer in range(self.numseg.value):
+                span = np.maximum(depth - top, 0.0)
+                if layer < self.numseg.value - 1:
+                    thickness = self.layerthickness.value[layer]
+                    span = np.minimum(span, thickness)
+                    top += thickness
+                temperature += self.gradient.value[layer] * span
+            return temperature
+
         # Include operating profile breakpoints so a shut-in or restart occurs at its specified time.
         def read_profile(filename):
             data = pd.read_excel(input_file_source(filename)).iloc[:, :2].to_numpy(dtype=float)
@@ -1716,6 +1757,15 @@ class SBTReservoir(CylindricalReservoir):
         if self.injection_temperature_model.value == InjectionTemperatureModel.FILE_SUPPLIED:
             temperature_profile = read_profile(self.injection_temperature_file.value)
             times = np.union1d(times, temperature_profile[0])
+        if self.SBTAccuracyDesired.value == 5:
+            startup_flow = wells.prodwellflowrate.value if flow_profile is None else flow_profile[1, 0]
+            lateral_lengths = Deltaz[n_inj + n_prod:].reshape(n_branches, n_lateral).T
+            production_cell_volume = np.min(Deltaz[n_inj:n_inj + n_prod]) * np.pi * Dvector[n_inj]**2 / 4
+            extra_times = startup_time_points(
+                startup_flow, Dvector[-1], lateral_lengths, zlat, formation_temperature(-zlat),
+                wells.loop_charge_pressure.quantity().to('Pa').magnitude, model.surfaceplant.rho_fluid.value,
+                production_cell_volume)
+            times = np.union1d(times, extra_times[extra_times < end_time])
         mstore = (np.full_like(times, wells.prodwellflowrate.value) if flow_profile is None
                   else np.interp(times, *flow_profile))
         Tinstore = (np.full_like(times, wells.Tinj.value) if temperature_profile is None
@@ -1810,18 +1860,6 @@ class SBTReservoir(CylindricalReservoir):
 
         # Use the same depth profile for the element initial conditions and reported BHT.
         # The final geothermal layer extends to the deepest point of the actual wireframe.
-        def formation_temperature(depth):
-            temperature = np.full_like(depth, self.Tsurf.value, dtype=float)
-            top = 0.0
-            for layer in range(self.numseg.value):
-                span = np.maximum(depth - top, 0.0)
-                if layer < self.numseg.value - 1:
-                    thickness = self.layerthickness.value[layer]
-                    span = np.minimum(span, thickness)
-                    top += thickness
-                temperature += self.gradient.value[layer] * span
-            return temperature
-
         BBinitial = formation_temperature(-elementcenters[:, 2])
         bottom = -np.min(z)
         self.Trock.value = float(formation_temperature(bottom))
@@ -1866,32 +1904,52 @@ class SBTReservoir(CylindricalReservoir):
         if len(geometry) * (M + 1) * spacing.itemsize <= 8 * 1024**2:
             radii = quadrature_distances(geometry)
 
-        def neighbour_pulse(older, younger):
-            """Return receiver, source and heat response for one previous or current pulse."""
-            limit = np.sqrt(alpha_m * older / LimitNPSpacingTime)
+        def neighbour_step(age, support_age=None):
+            """Temperature response to a unit step in heat flux at the source."""
+            limit = np.sqrt(alpha_m * (age if support_age is None else support_age) / LimitNPSpacingTime)
             count = np.searchsorted(spacing, limit, side="right")
             distance = spacing[:count]
-            # At high Fourier number the centre point approximates the finite line.
-            point_limit = np.sqrt(alpha_m * younger / 10)
-            point = (geometry_id[:count] < 0) | (distance < point_limit)
+            # Even at steady state the near-field integral depends on the
+            # source length. Only geometrically distant segments act as points.
+            point = geometry_id[:count] < 0
 
             def kernel(r):
-                result = erfc(r / np.sqrt(4 * alpha_m * older))
-                if younger > 0:
-                    result -= erfc(r / np.sqrt(4 * alpha_m * younger))
-                return result / r
+                return erfc(r / np.sqrt(4 * alpha_m * age)) / r
 
             values = np.empty(count)
             values[point] = kernel(distance[point])
-            # np.unique sorted the geometry rows by centre distance. Only the
-            # contiguous interval between these two diffusion limits is needed.
-            start = np.searchsorted(geometry[:, 0], point_limit)
             stop = np.searchsorted(geometry[:, 0], limit, side="right")
-            distances = radii[start:stop] if radii is not None else quadrature_distances(geometry[start:stop])
+            distances = radii[:stop] if radii is not None else quadrature_distances(geometry[:stop])
             line_response = np.sum(kernel(distances) * weights, axis=1)
-            values[~point] = line_response[geometry_id[:count][~point] - start]
+            values[~point] = line_response[geometry_id[:count][~point]]
             values *= Deltaz[sources[:count]] / (4 * np.pi * self.krock.value)
             return receivers[:count], sources[:count], values
+
+        neighbours = NeighbourHistory(neighbour_step, spacing, receivers, sources, alpha_m, LimitNPSpacingTime)
+        radial, radial_index = np.unique(radiusvector**2 / (4 * alpha_m), return_inverse=True)
+
+        def pipe_step(ages):
+            """One continuous step response for both current and historical heat pulses."""
+            ages = np.asarray(ages)
+            line_factor = 1 / (4 * np.pi * self.krock.value)
+            switch = timeforlinesource
+            radial_time = radial[:, None]
+            at_switch = np.interp(switch / (4 * radial_time), argumentbesselvec, besselcylinderresult)
+            line_age = np.minimum(ages, timeforpointssource)
+            result = np.where(
+                ages <= switch,
+                np.interp(ages / (4 * radial_time), argumentbesselvec, besselcylinderresult),
+                at_switch + line_factor * (exp1(radial_time / line_age) - exp1(radial_time / switch)))[radial_index]
+            length_time = Deltaz[:, None]**2 / (4 * alpha_m)
+            finite = line_age > timeforfinitelinesource
+            if np.any(finite):
+                result[:, finite] += (np.interp(length_time / line_age[finite], Amin1vector, finitecorrectiony)
+                                      - np.interp(length_time / timeforfinitelinesource, Amin1vector, finitecorrectiony))
+            point = ages > timeforpointssource
+            if np.any(point):
+                result[:, point] += (Deltaz[:, None] * line_factor / np.sqrt(np.pi * alpha_m)
+                                     * (1 / np.sqrt(timeforpointssource) - 1 / np.sqrt(ages[point])))
+            return result
 
         # Initialize SBT algorithm linear system of equation matrices
         method = solver_method()
@@ -1908,13 +1966,21 @@ class SBTReservoir(CylindricalReservoir):
         if not np.all(np.isfinite(inlet_density)) or np.any(inlet_density <= 0):
             raise ValueError('Invalid SBT pump inlet water density')
 
-        def hydraulics(temperatures, flow):
-            props = CP.PropsSI(['D', 'V'], 'T', temperatures + 273.15, 'P', property_pressure, 'Water')
+        predictor = None
+        if n_branches > 1:
+            temperature_range = np.array([min(Tinstore.min(), BBinitial.min()),
+                                          max(Tinstore.max(), BBinitial.max())]) + 273.15
+            predictor = WaterPropertyPredictor(property_pressure, temperature_range)
+
+        def hydraulics(temperatures, flow, predict=False, trial_flows=None):
+            kelvin = temperatures + 273.15
+            props = (predictor(kelvin) if predict else
+                     CP.PropsSI(['D', 'V'], 'T', kelvin, 'P', property_pressure, 'Water'))
             if not np.all(np.isfinite(props)) or np.any(props <= 0):
                 raise ValueError('Invalid SBT circulating water properties at the specified temperature and pressure')
             surface_loss = surface_loss_kpa * (flow / wells.prodwellflowrate.value) ** 2
             return balance_loop(flow, Deltaz, elevation_change, Dvector, props[:, 0], props[:, 1],
-                                n_inj, n_prod, n_branches, surface_loss)
+                                n_inj, n_prod, n_branches, surface_loss, trial_flows)
 
         history = np.empty((len(times), 6))
 
@@ -1926,88 +1992,106 @@ class SBTReservoir(CylindricalReservoir):
         balance = hydraulics(Twprevious, mstore[0])
         record_balance(0, balance)
         fluid = model.surfaceplant
-        for i in range(1, len(times)):
+        i = 1
+        while i < len(times):
+            previous_balance = balance
             Deltat = times[i] - times[i - 1]
-            # Explicit thermal/hydraulic coupling: advect with the previous temperature
-            # field at the current prescribed flow, then balance the updated field.
-            if mstore[i] != mstore[i - 1]:
-                balance = hydraulics(Twprevious, mstore[i])
-            element_flow = np.concatenate((np.full(n_inj + n_prod, mstore[i]),
-                                           np.repeat(np.abs(balance.branch_flows), n_lateral)))
-            uvector = element_flow / (fluid.rho_fluid.value * np.pi * radiusvector**2)
-            reynolds = fluid.rho_fluid.value * uvector * Dvector / fluid.mu_fluid.value
-            nusselt = np.where(reynolds > 0, np.maximum(1., 0.023 * reynolds**0.8 * Pr_f**0.4), 1.)
-            Rtvector = 1 / (np.pi * nusselt * fluid.k_fluid.value)
-            upstream = upstream_weights(n_inj, n_prod, n_lateral, balance.branch_flows, mstore[i])
-
-            # CPCP (= Current pipe, current pulses)
-            if alpha_m * Deltat / max(radiusvector)**2 > LimitCylinderModelRequired:
-                CPCP = np.ones(N) * 1 / (4 * np.pi * self.krock.value) * exp1(radiusvector**2 / (4 * alpha_m * Deltat)) # Use line source model if possible
-            else:
-                CPCP = np.ones(N) * np.interp(alpha_m * Deltat / radiusvector**2, argumentbesselvec, besselcylinderresult) # Use cylindrical source model if required
-
-            if Deltat > timeforfinitelinesource:  # For long time steps, the finite length correction should be applied
-                CPCP = CPCP + np.interp(Deltaz**2 / (4 * alpha_m * Deltat), Amin1vector, finitecorrectiony)
-
-            # CPOP (= Current pipe, old pulses)
-            if i > 1:  # After the second time step, we need to keep track of previous heat pulses
-                # Each column is the response of an element to its own previous pulse.
-                older = times[i] - times[:i-1]
-                younger = times[i] - times[1:i]
-                point = younger > timeforpointssource
-                line = ~point & (younger > timeforlinesource)
-                cylinder = ~(point | line)
-                CPOP = np.empty((N, i-1))
-                CPOP[:, point] = (Deltaz[:, None] / (4 * np.pi * self.krock.value * np.sqrt(np.pi * alpha_m))
-                                  * (1 / np.sqrt(younger[point]) - 1 / np.sqrt(older[point])))
-                radial_time = radiusvector[:, None]**2 / (4 * alpha_m)
-                CPOP[:, line] = (exp1(radial_time / older[line]) - exp1(radial_time / younger[line])) / (
-                    4 * np.pi * self.krock.value)
-                cylinder_scale = alpha_m / radiusvector[:, None]**2
-                CPOP[:, cylinder] = (
-                    np.interp(cylinder_scale * older[cylinder], argumentbesselvec, besselcylinderresult)
-                    - np.interp(cylinder_scale * younger[cylinder], argumentbesselvec, besselcylinderresult))
-                finite = ~point & (younger > timeforfinitelinesource)
-                length_time = Deltaz[:, None]**2 / (4 * alpha_m)
-                CPOP[:, finite] += (
-                    np.interp(length_time / older[finite], Amin1vector, finitecorrectiony)
-                    - np.interp(length_time / younger[finite], Amin1vector, finitecorrectiony))
-
-            NPCP = np.zeros((N, N))
-            np.fill_diagonal(NPCP, CPCP)
-
-            pulse_receivers, pulse_sources, response = neighbour_pulse(Deltat, 0)
-            NPCP[pulse_receivers, pulse_sources] = response
-
-            # Q[:, j] is the pulse on (times[j-1], times[j]]. Column zero
-            # is the initial condition, not heat from the first interval.
+            # Superpose changes in line heat rate. Evaluating the same unit step at
+            # every age makes a constant heat pulse invariant to interval subdivision.
+            ages = times[i] - times[:i]
+            response = pipe_step(ages)
+            NPCP = np.diag(response[:, -1])
+            BBCPOP = np.sum((response[:, :-1] - response[:, 1:]) * Q[:, 1:i], axis=1)
+            pulse_receivers, pulse_sources, current = neighbour_step(Deltat)
+            NPCP[pulse_receivers, pulse_sources] = current
             BB = np.zeros(N)
-            for j in range(1, i):
-                pulse_receivers, pulse_sources, response = neighbour_pulse(times[i] - times[j-1], times[i] - times[j])
-                BB += np.bincount(pulse_receivers, weights=response * Q[pulse_sources, j], minlength=N)
+            np.add.at(BB, pulse_receivers, -current * Q[pulse_sources, i-1])
+            BB += neighbours.sum(ages[:-1], np.diff(Q[:, :i], axis=1))
 
-            if i > 1:
-                BBCPOP = np.sum(CPOP * Q[:, 1:i], axis=1)
-            else:
-                BBCPOP = np.zeros(N)
+            rock_rhs = BBinitial - self.Tsurf.value - BBCPOP - BB
+            previous = Twprevious - self.Tsurf.value
+            flow = mstore[i]
 
-            Sol = solve_step(Deltat, self.percent_implicit.value, uvector / Deltaz, upstream, heat_coefficient,
-                             Rtvector, NPCP, Twprevious - self.Tsurf.value, Tinstore[i] - self.Tsurf.value,
-                             -BBCPOP - BB.ravel() + (BBinitial - self.Tsurf.value), method)
+            def thermal_step(branch_flows):
+                element_flow = np.concatenate((np.full(n_inj + n_prod, mstore[i]),
+                                               np.repeat(np.abs(branch_flows), n_lateral)))
+                uvector = element_flow / (fluid.rho_fluid.value * np.pi * radiusvector**2)
+                reynolds = fluid.rho_fluid.value * uvector * Dvector / fluid.mu_fluid.value
+                nusselt = np.where(reynolds > 0, np.maximum(1., 0.023 * reynolds**0.8 * Pr_f**0.4), 1.)
+                Rtvector = 1 / (np.pi * nusselt * fluid.k_fluid.value)
+                upstream = upstream_weights(n_inj, n_prod, n_lateral, branch_flows, mstore[i])
+                return solve_step(Deltat, self.percent_implicit.value, uvector / Deltaz, upstream,
+                                  heat_coefficient, Rtvector, NPCP, previous, Tinstore[i] - self.Tsurf.value,
+                                  rock_rhs, method).ravel()
 
-            # Extracting Q array for current heat pulses
-            Q[:, i] = Sol.ravel()[2::3]
+            # Enforce pressure balance on the temperatures produced by this very step.
+            # The last branch carries the remainder so mass is conserved at every trial.
+            use_predictor = predictor is not None and predictor.table is not None and flow > 0
 
-            # Update hydraulics with the solved element fluid temperatures.
-            Twprevious = Sol.ravel()[0::3] + self.Tsurf.value
-            balance = hydraulics(Twprevious, mstore[i])
+            def evaluate(independent):
+                flows = np.append(independent, flow - sum(independent))
+                solution = thermal_step(flows)
+                temperatures = solution[0::3] + self.Tsurf.value
+                balanced = hydraulics(temperatures, flow, use_predictor, flows if use_predictor else None)
+                return flows[:-1] - balanced.branch_flows[:-1], solution, balanced
+
+            guess = balance.branch_flows[:-1] if flow == mstore[i - 1] else np.full(n_branches - 1, flow / n_branches)
+            tolerance = 1e-8 * max(1., flow)
+            certified = False
+            if use_predictor:
+                try:
+                    residual, solution, balance = solve_coupled_flow(evaluate, guess, tolerance)
+                    if np.all(np.abs(residual) <= tolerance):
+                        # Certify the same thermal trial with direct properties and
+                        # an independently initialized hydraulic balance.
+                        trial = residual + balance.branch_flows[:-1]
+                        balance = hydraulics(solution[0::3] + self.Tsurf.value, flow)
+                        guess = trial
+                        residual = guess - balance.branch_flows[:-1]
+                        certified = np.all(np.abs(residual) <= tolerance)
+                except (ValueError, ArithmeticError):
+                    # A stencil can cross a property-domain limit even when the
+                    # actual state is valid. Retry that interval with direct properties.
+                    pass
+                use_predictor = False
+            if not certified:
+                residual, solution, balance = solve_coupled_flow(evaluate, guess, tolerance)
+            if residual.size and (not np.all(np.isfinite(residual)) or np.max(np.abs(residual)) > tolerance):
+                # Resolve the transition in time, keeping only accepted heat
+                # pulses in the convolution. Retain all scheduled profile knots.
+                if Deltat <= 1.0:
+                    raise RuntimeError(f'SBT thermal/hydraulic balance at {times[i]:g} s failed: '
+                                       f'mass flow residual {np.max(np.abs(residual)):g} kg/s')
+                midpoint = (times[i-1] + times[i]) / 2
+                min_argument = alpha_m * (midpoint - times[i-1]) / max(radiusvector)**2
+                if min_argument < argumentbesselvec[0]:
+                    # Extend the cylinder table down to the smallest accepted
+                    # retry step, retaining the precomputed response at larger ages.
+                    min_argument = alpha_m * 0.5 / max(radiusvector)**2
+                    extra = np.geomspace(min_argument, argumentbesselvec[0],
+                                         NoArgumentsInfCylIntegration)[:-1]
+                    argumentbesselvec = np.concatenate((extra, argumentbesselvec))
+                    besselcylinderresult = np.concatenate((
+                        cylinder_response(extra, deltazbessel, self.krock.value), besselcylinderresult))
+                times = np.insert(times, i, midpoint)
+                mstore = np.insert(mstore, i, (mstore[i-1] + mstore[i]) / 2)
+                Tinstore = np.insert(Tinstore, i, (Tinstore[i-1] + Tinstore[i]) / 2)
+                density = CP.PropsSI('D', 'T', Tinstore[i] + 273.15, 'P', charge_pa, 'Water')
+                inlet_density = np.insert(inlet_density, i, density)
+                Q = np.insert(Q, i, 0., axis=1)
+                self.Tresoutput.value = np.insert(self.Tresoutput.value, i, 0.)
+                history = np.insert(history, i, 0., axis=0)
+                balance = previous_balance
+                continue
+
+            Q[:, i] = solution[2::3]
+            Twprevious = solution[0::3] + self.Tsurf.value
             record_balance(i, balance)
 
             # Calculating the fluid outlet temperature at the top of the first element
             top_element_index = len(xinj) + len(xprod) - 3
             self.Tresoutput.value[i] = Twprevious[top_element_index] + (Twprevious[top_element_index] - Twprevious[top_element_index - 1]) * 0.5
-            if False:
-                print(times[i] / 3.154e+7, ',', self.Tresoutput.value[i])
+            i += 1
 
         # Save the nonlinear Time results as 2D array Output Parameter
         self.NonLinearTime_temperature.value = np.column_stack((times, self.Tresoutput.value))
@@ -2024,25 +2108,14 @@ class SBTReservoir(CylindricalReservoir):
         # times locally are in seconds, so convert to years to match the linear time array, which is in years
         times_years = times / seconds_per_year
         self.loop_hydraulics = times_years, history
-        self.operating_profiles = (
-            np.interp(self.timevector.value, times_years, mstore) if flow_profile is not None else None,
-            np.interp(self.timevector.value, times_years, Tinstore) if temperature_profile is not None else None,
-        )
-        times_years[0] = 0.0  # Ensure the first time step is 0.0
-        times_years[-1] = model.surfaceplant.plant_lifetime.value  # Ensure the last time step is the plant lifetime
+        self.operating_profiles = (mstore if flow_profile is not None else None,
+                                   Tinstore if temperature_profile is not None else None)
+        self.Tresoutput.value = np.interp(self.timevector.value, times_years, self.Tresoutput.value)
 
-        # The reporting grid uses the first year's startup peak. Preserve the
-        # raw trajectory above and do not bring a later operating year's peak forward.
-        startup = times_years < 1.0
-        self.Tresoutput.value[startup] = np.max(self.Tresoutput.value[times_years <= 1.0])
-
-        linear_values = []
-        # interpolate the values of self.Tresoutput.value to the linear time array
-        for t in self.timevector.value:
-            linear_values.append(interpolator(t, times_years, self.Tresoutput.value))
-        self.Tresoutput.value = linear_values
-
-        # Calculate the Initial Reservoir Heat Content
-        self.InitialReservoirHeatContent.value = mstore[0] * model.surfaceplant.cp_fluid.value * (self.Tresoutput.value[0] - Tinstore[0]) / 1e6  # Calculates the heat production [MW]
+        # Bulk sensible heat above injection temperature, using the specified reservoir
+        # volume and undisturbed formation temperature at the midpoint of the target interval.
+        target_depth = self.depth.quantity().to('m').magnitude
+        rock_delta = formation_temperature(target_depth) - Tinstore[0]
+        self.InitialReservoirHeatContent.value = self.resvol.value * self.rhorock.value * self.cprock.value * rock_delta / 1e15
 
         model.logger.info(f'complete {str(__class__)}: {sys._getframe().f_code.co_name}')

@@ -75,7 +75,11 @@ def write_engineering_parameters(model: Model, f: TextIOWrapper) -> None:
         + model.wellbores.Tinj.CurrentUnits.value
         + NL
     )
-    if model.wellbores.rameyoptionprod.value:
+    if getattr(model.reserv, "loop_hydraulics", None) is not None:
+        f.write("      SBT includes wellbore heat exchange to the surface. Additional production well adjustment\n")
+        f.write(f"      Average production well temperature drop:        {0.:10.1f} "
+                + model.wellbores.ProdTempDrop.PreferredUnits.value + NL)
+    elif model.wellbores.rameyoptionprod.value:
         f.write("      Production Wellbore heat transmission calculated with Ramey's model\n")
         f.write(
             f"      Average production well temperature drop:        {np.average(model.wellbores.ProdTempDrop.value):10.1f} "

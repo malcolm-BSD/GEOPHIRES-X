@@ -1,17 +1,75 @@
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import numpy as np
 import pandas as pd
+from CoolProp.CoolProp import PropsSI
 
 from geophires_x.Model import Model
+from geophires_x.SBTHydraulics import WaterPropertyPredictor
 from geophires_x.SBTHydraulics import balance_loop
 from geophires_x.SBTHydraulics import friction_drop_pa
 from geophires_x.SBTHydraulics import upstream_weights
 
 
 class TestLoopBalance(unittest.TestCase):
+    def test_inaccurate_trial_properties_trigger_exact_correction(self):
+        from types import SimpleNamespace
+
+        from geophires_x.SBTLinearSolver import solve_step
+
+        deck = Path(__file__).resolve().parents[1] / "examples" / "example_SBT_Hi_T.txt"
+
+        class EndFirstStep(Exception):
+            pass
+
+        def accepted_temperatures(predictor):
+            model = Model(False, input_file=str(deck))
+            model.read_parameters()
+            first_previous = None
+            accepted = None
+
+            def record(*args):
+                nonlocal first_previous, accepted
+                previous = args[7]
+                if first_previous is None:
+                    first_previous = previous
+                if previous is not first_previous:
+                    accepted = previous.copy()
+                    raise EndFirstStep
+                return solve_step(*args)
+
+            with (
+                patch("geophires_x.SBTReservoir.WaterPropertyPredictor", return_value=predictor),
+                patch("geophires_x.SBTReservoir.solve_step", record),
+                self.assertRaises(EndFirstStep),
+            ):
+                model.reserv.Calculate(model)
+            return accepted
+
+        # Uniform density deliberately removes the hot branches' buoyancy feedback.
+        # An exact correction must recover the directly calculated temperature in every cell.
+        bad_predictor = unittest.mock.Mock(side_effect=lambda t: np.tile([1000.0, 0.001], (len(t), 1)))
+        bad_predictor.table = True
+        exact = accepted_temperatures(SimpleNamespace(table=None))
+        corrected = accepted_temperatures(bad_predictor)
+        self.assertTrue(bad_predictor.called)
+        np.testing.assert_allclose(corrected, exact, atol=1e-7, rtol=0)
+
+    def test_water_property_stencils_at_fixed_pressures(self):
+        pressure = np.array([2e7, 101325.0, 101325.0, 2e7, 1e7])
+        predict = WaterPropertyPredictor(pressure, (290.0, 410.0))
+        for offset in (0.0, 0.01):
+            temperature = np.array([330.11, 373.09, 373.15, 285.0, 330.11]) + offset
+            with self.subTest(offset=offset):
+                exact = PropsSI(["D", "V"], "T", temperature, "P", pressure, "Water")
+                actual = predict(temperature)
+                np.testing.assert_allclose(actual, exact, rtol=1e-9, atol=0)
+                # The saturation-crossing stencil and out-of-table temperature use HEOS directly.
+                np.testing.assert_array_equal(actual[1:4], exact[1:4])
+
     def balance(self, flow=0.01, lengths=(100, 100, 200), densities=(1000, 1000, 1000), surface=0):
         n = len(lengths)
         return balance_loop(
@@ -26,6 +84,28 @@ class TestLoopBalance(unittest.TestCase):
             n - 2,
             surface,
         )
+
+    def test_high_temperature_startup_resolves_buoyancy_feedback(self):
+        # For the hot example the rock temperature gradient, initial water density
+        # derivative and incremental Darcy loss give a 28.6 s feedback time.
+        # Stop at the first thermal solve so this exercises the real input deck.
+        deck = Path(__file__).resolve().parents[1] / "examples" / "example_SBT_Hi_T.txt"
+        model = Model(False, input_file=str(deck))
+        model.read_parameters()
+        # With one cell per segment, advection alone permits a larger startup step.
+        # This isolates the faster buoyancy feedback on the original drilled route.
+        model.reserv.pipe_subdivisions.value = 1
+
+        class FirstStep(Exception):
+            pass
+
+        def check(dt, *args):
+            self.assertGreater(dt, 0)
+            self.assertLessEqual(dt, 28.6 / 4)
+            raise FirstStep
+
+        with patch("geophires_x.SBTReservoir.solve_step", check), self.assertRaises(FirstStep):
+            model.reserv.Calculate(model)
 
     def test_laminar_loop_and_signed_gravity(self):
         flow = 0.01
@@ -149,8 +229,23 @@ class TestSBTSystem(unittest.TestCase):
         power = pair.wellbores.PumpingPower.value
         self.assertTrue(np.all(power > 0))
         np.testing.assert_allclose(power, 2 * single.wellbores.PumpingPower.value)
-        # One year with uniformly spaced reporting samples. Integrate MW to kWh independently.
-        annual_kwh = (power[:-1] + power[1:]).mean() / 2 * 8760000 * pair.surfaceplant.utilization_factor.value
+        # Convert native pressure head to field pump kW and integrate elapsed
+        # calendar time independently of both the plant and reporting grid.
+        from CoolProp.CoolProp import PropsSI
+
+        time, head = single.reserv.loop_hydraulics
+        density = PropsSI(
+            "D", "T", wells.Tinj.value + 273.15, "P", wells.loop_charge_pressure.quantity().to("Pa").magnitude, "Water"
+        )
+        pump_kw = (
+            2
+            * wells.prodwellflowrate.value
+            * np.maximum(0, head[:, 4])
+            / (density * pair.surfaceplant.pump_efficiency.value)
+        )
+        annual_kwh = (
+            np.sum(np.diff(time) * (pump_kw[1:] + pump_kw[:-1]) / 2) * 8760 * pair.surfaceplant.utilization_factor.value
+        )
         np.testing.assert_allclose(pair.surfaceplant.PumpingkWh.value, annual_kwh)
         self.assertAlmostEqual(
             pair.economics.averageannualpumpingcosts.value,

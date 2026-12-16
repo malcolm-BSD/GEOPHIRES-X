@@ -132,8 +132,9 @@ def write_surface_equipment_simulation_results(
         f.write(f"      Average Annual Net Electricity Generation:        {np.average(model.surfaceplant.NetkWhProduced.value / 1E6):10.2f} GWh" + NL)
 
         if model.wellbores.PumpingPower.value[0] > 0.0:
-            ipp_nip = model.wellbores.PumpingPower.value[0] / model.surfaceplant.NetElectricityProduced.value[0]
-            f.write(f"      Initial pumping power/net installed power:        {(ipp_nip * 100):10.2f} %\n")
+            initial_net = model.surfaceplant.NetElectricityProduced.value[0]
+            ratio = f"{100 * model.wellbores.PumpingPower.value[0] / initial_net:10.2f} %" if initial_net > 0 else "       N/A"
+            f.write(f"      Initial pumping power/net installed power:        {ratio}\n")
 
     if not dispatch_report and writes_surface_heat_results(model.surfaceplant.enduse_option.value):
         f.write(f"      Maximum Net Heat Production:                      {np.max(model.surfaceplant.HeatProduced.value):10.2f} " + model.surfaceplant.HeatProduced.PreferredUnits.value + NL)

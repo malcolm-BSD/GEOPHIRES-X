@@ -304,12 +304,12 @@ class ReservoirTestCase(BaseTestCase):
                     from_file_path=self._get_test_file_path("generic-egs-case.txt"),
                     params={
                         "Number of Segments": 3,
+                        "Gradient 1": "40",
                         "Gradient 2": "40",
                         "Gradient 3": "40",
-                        "Gradient 4": "40",
                         "Thickness 1": "2.5",
                         "Thickness 2": "0.49",
-                        "Thicknesses": "2.5,0.49,0.87",
+                        # "Thicknesses": "2.5,0.49,0.87",
                         "Thickness 3": "0.65",
                         "Thickness 4": "0.85",
                     },
@@ -320,7 +320,7 @@ class ReservoirTestCase(BaseTestCase):
         summary = r.result["SUMMARY OF RESULTS"]
 
         expected = {
-            "Segment 1   Geothermal gradient": {"unit": "degC/km", "value": 36.7},
+            "Segment 1   Geothermal gradient": {"unit": "degC/km", "value": 40},
             "Segment 1   Thickness": {"unit": "kilometer", "value": 2.5},
             "Segment 2   Geothermal gradient": {"unit": "degC/km", "value": 40},
             "Segment 2   Thickness": {"unit": "kilometer", "value": 0.49},

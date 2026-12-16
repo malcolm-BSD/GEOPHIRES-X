@@ -289,9 +289,9 @@ class CylindricalReservoir(Reservoir):
         self.Trock.value = self.Tsurf.value + (self.gradient.value[0] * (self.InputDepth.value * 1000.0))
         # initialize with the Initial reservoir temperature
         self.Tresoutput.value = np.array(len(self.timevector.value) * [self.Trock.value])
-        # depth in this case is actually the total length of the drilled assembly
-        self.depth.value = ((self.InputDepth.quantity() + self.OutputDepth.quantity() + self.Length.quantity()
-             ).to(self.depth.CurrentUnits).magnitude)
+        # The reservoir depth is the mean vertical depth of the two ends of the lateral.
+        mean_depth = (self.InputDepth.quantity() + self.OutputDepth.quantity()) / 2
+        self.depth.value = mean_depth.to(self.depth.CurrentUnits).magnitude
 
         # Total volume of all laterals but hollow cylinder - doesn't include drilled-out area, units = m3
         self.resvolcalc.value = (

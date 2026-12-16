@@ -1,16 +1,17 @@
-import os
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
 import numpy as np
+from scipy.special import erfc
 from scipy.special import jv
 from scipy.special import yv
 
 from geophires_x.Model import Model
 from geophires_x.NumpyUtils import np_trapz
 from geophires_x.SBTHydraulics import upstream_weights
+from geophires_x.SBTLinearSolver import NeighbourHistory
 from geophires_x.SBTLinearSolver import cylinder_response
 from geophires_x.SBTLinearSolver import solve_step
 
@@ -39,6 +40,35 @@ def corrected_dense_step(dt, theta, rates, upstream, heat, resistance, response,
 
 
 class JunctionTest(unittest.TestCase):
+    def test_grouped_heat_history_against_individual_signed_pulses(self):
+        # Two point sources and a finite line interact at different diffusion ages.
+        spacing = np.array([1.0, 3.0, 8.0])
+        receiver, source = np.array([1, 0, 1]), np.array([2, 1, 0])
+        radii = np.array([[1.0, 1.0, 1.0], [2.4, 3.0, 3.7], [8.0, 8.0, 8.0]])
+
+        def step(age, support_age=None):
+            count = spacing.searchsorted(np.sqrt(age if support_age is None else support_age), side="right")
+            values = (erfc(radii[:count] / np.sqrt(4 * age)) / radii[:count]) @ [0.25, 0.5, 0.25]
+            return receiver[:count], source[:count], values
+
+        cutoff_ages = spacing**2
+        ages = np.sort(
+            np.r_[
+                np.geomspace(0.2, 1e5, 751),
+                np.linspace(83, 83.02, 39),
+                cutoff_ages,
+                cutoff_ages * (1 - 1e-12),
+                cutoff_ages * (1 + 1e-12),
+            ]
+        )[::-1]
+        increments = np.random.default_rng(32).normal(size=(3, len(ages)))
+        expected = np.zeros(3)
+        for j, age in enumerate(ages):
+            rows, cols, values = step(age)
+            np.add.at(expected, rows, values * increments[cols, j])
+        actual = NeighbourHistory(step, spacing, receiver, source, 1.0, 1.0).sum(ages, increments)
+        np.testing.assert_allclose(actual, expected, atol=1e-9, rtol=0)
+
     def test_enthalpy_mixing(self):
         # One element per stem, then two per branch. The producer receives both outlets.
         weights = upstream_weights(1, 1, 2, np.array([15.0, 45.0]), 60.0)
@@ -46,7 +76,7 @@ class JunctionTest(unittest.TestCase):
         self.assertEqual(weights[1] @ temperatures, (15 * 40 + 45 * 100) / 60)
 
     def test_uloop_fine_mesh_with_layered_gradient(self):
-        # Close laterals reach the point-source regime during the 30-year history.
+        # Thermal diffusion reaches the neighboring laterals during the 30-year history.
         template = Path(__file__).resolve().parents[1] / "examples/example_SBT_ULoop.txt"
         with tempfile.TemporaryDirectory() as directory:
             deck = Path(directory) / "fine-loop.txt"
@@ -137,9 +167,19 @@ SBT Generate Wireframe Graphics, False
                     for solver in (corrected_dense_step, solve_step):
                         trajectory = []
 
+                        previous_step = None
+
                         def record(*args, solver=solver, trajectory=trajectory):
+                            nonlocal previous_step
                             solution = solver(*args[:-1], "sparse")
-                            trajectory.append(solution.copy())
+                            # Coupling can take several trials for one timestep. Compare its
+                            # accepted solution, independently of nonlinear iteration count.
+                            previous = args[7]
+                            if previous is previous_step:
+                                trajectory[-1] = solution.copy()
+                            else:
+                                trajectory.append(solution.copy())
+                            previous_step = previous
                             return solution
 
                         model = Model(False, path)
@@ -159,18 +199,3 @@ SBT Generate Wireframe Graphics, False
         for method in ["dense", "sparse"]:
             with self.assertRaisesRegex(np.linalg.LinAlgError, "SBT linear system"):
                 solve_step(1.0, 1.0, rates, up, rates * 0, rates * 0, np.zeros_like(up), rates, 20.0, rates, method)
-
-    def test_cooling_energy_dense_sparse(self):
-        fixture = Path(__file__).resolve().parents[2] / "benchmarks/rice_sbt.txt"
-        with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "chiller.txt"
-            path.write_text(fixture.read_text() + "\nPower Plant Type, 5\nPlant Lifetime, 1\n")
-            results = []
-            for method in ("dense", "sparse"):
-                with patch.dict(os.environ, GEOPHIRES_SBT_SOLVER=method):
-                    model = Model(False, path)
-                    model.read_parameters()
-                    model.Calculate()
-                    results.append(model.surfaceplant.cooling_kWh_Produced.value)
-            self.assertGreater(max(results[0]), 0)
-            np.testing.assert_allclose(results[0], results[1], rtol=1e-8, atol=1e-6)

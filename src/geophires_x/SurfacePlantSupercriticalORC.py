@@ -1,3 +1,5 @@
+import numpy as np
+
 from geophires_x.SurfacePlant import SurfacePlant
 import geophires_x.Model as Model
 
@@ -68,10 +70,35 @@ class SurfacePlantSupercriticalOrc(SurfacePlant):
         # to call this method from you class, which can effectively run the calculations of the superclass, making all
         # the values available to your methods. but you had better have set all the parameters!
 
-        # calculate power plant entering temperature
-        self.TenteringPP.value = SurfacePlant.power_plant_entering_temperature(self, self.enduse_option.value,
-                                model.reserv.timevector.value, self.T_chp_bottom.value, model.wellbores.ProducedTemperature.value)
-        ambient_temperature = SurfacePlant.ambient_temperature_profile(self, model, len(self.TenteringPP.value))
+        wells, reservoir = model.wellbores, model.reserv
+        report_times = reservoir.timevector.value
+        times = report_times
+        temperature = wells.ProducedTemperature.value
+        flow = wells.operating_flow_rate
+        injection = wells.operating_injection_temperature
+        pump = wells.PumpingPower.value
+        ambient_temperature = self.ambient_temperature_profile(model, len(report_times))
+        native = getattr(reservoir, 'loop_hydraulics', None)
+        if native is not None:
+            # Native intervals include every calendar-year boundary. Integrate the
+            # nonlinear ORC response within each interval, including startup.
+            native_times, head = native
+            nodes, weights = np.polynomial.legendre.leggauss(4)
+            half_width = np.diff(native_times) / 2
+            quadrature = native_times[:-1, None] + half_width[:, None] * (1 + nodes)
+            times = np.unique(np.concatenate((report_times, native_times, quadrature.ravel())))
+            temperature = np.interp(times, native_times, reservoir.NonLinearTime_temperature.value[:, 1])
+            pump = np.interp(times, native_times, head[:, 5]) * wells.nprod.value
+            flow_profile, injection_profile = reservoir.operating_profiles
+            if flow_profile is not None:
+                flow = np.interp(times, native_times, flow_profile)
+            if injection_profile is not None:
+                injection = np.interp(times, native_times, injection_profile)
+            if np.ndim(ambient_temperature):
+                ambient_temperature = np.interp(times, report_times, ambient_temperature)
+
+        self.TenteringPP.value = self.power_plant_entering_temperature(
+            self.enduse_option.value, times, self.T_chp_bottom.value, temperature)
 
         # Availability water
         self.Availability.value = SurfacePlant.availability_water(self, ambient_temperature, self.TenteringPP.value, ambient_temperature)
@@ -86,29 +113,54 @@ class SurfacePlantSupercriticalOrc(SurfacePlant):
             )
         )
 
-        model.wellbores.Tinj.value, ReinjTemp, etau = SurfacePlant.reinjection_temperature(self, model,
+        reinjection_input, ReinjTemp, etau = SurfacePlant.reinjection_temperature(self, model,
                                                     ambient_temperature, self.TenteringPP.value, model.wellbores.Tinj.value,
                                                     C01, C11, C21, D01, D11, D21, C02, C12, C22, D02, D12, D22)
+
+        if native is None:
+            wells.Tinj.value = reinjection_input
+            injection = wells.operating_injection_temperature
 
         # calculate electricity & heat production
         self.ElectricityProduced.value, self.HeatExtracted.value, self.HeatProduced.value, HeatExtractedTowardsElectricity = \
         SurfacePlant.electricity_heat_production(self, self.enduse_option.value, self.Availability.value, etau,
-                                                model.wellbores.nprod.value, model.wellbores.operating_flow_rate,
-                                                model.reserv.cpwater.value, model.wellbores.ProducedTemperature.value,
-                                                model.wellbores.operating_injection_temperature, ReinjTemp, self.T_chp_bottom.value,
+                                                wells.nprod.value, flow,
+                                                reservoir.cpwater.value, temperature,
+                                                injection, ReinjTemp, self.T_chp_bottom.value,
                                                  self.enduse_efficiency_factor.value, self.chp_fraction.value)
 
         # subtract pumping power for net electricity and  calculate first law efficiency
-        self.NetElectricityProduced.value = self.ElectricityProduced.value - model.wellbores.PumpingPower.value
+        self.NetElectricityProduced.value = self.ElectricityProduced.value - pump
         self.FirstLawEfficiency.value = self.first_law_efficiency(
             self.NetElectricityProduced.value, HeatExtractedTowardsElectricity)
 
-        # Calculate annual electricity, pum;ping, and heat production
-        self.HeatkWhExtracted.value, self.PumpingkWh.value, self.TotalkWhProduced.value, self.NetkWhProduced.value, self.HeatkWhProduced.value = \
-        SurfacePlant.annual_electricity_pumping_power(self, self.plant_lifetime.value, self.enduse_option.value,
-                                self.HeatExtracted.value, model.economics.timestepsperyear.value, self.utilization_factor.value,
-                                model.wellbores.PumpingPower.value, self.ElectricityProduced.value,
-                                self.NetElectricityProduced.value, self.HeatProduced.value)
+        if native is None:
+            (self.HeatkWhExtracted.value, self.PumpingkWh.value, self.TotalkWhProduced.value,
+             self.NetkWhProduced.value, self.HeatkWhProduced.value) = self.annual_electricity_pumping_power(
+                self.plant_lifetime.value, self.enduse_option.value, self.HeatExtracted.value,
+                model.economics.timestepsperyear.value, self.utilization_factor.value, pump,
+                self.ElectricityProduced.value, self.NetElectricityProduced.value, self.HeatProduced.value)
+        else:
+            indices = np.searchsorted(times, quadrature)
+            year = np.floor(native_times[:-1] + half_width).astype(int)
+            for output, power in ((self.HeatkWhExtracted, self.HeatExtracted.value),
+                                  (self.PumpingkWh, pump), (self.TotalkWhProduced, self.ElectricityProduced.value),
+                                  (self.NetkWhProduced, self.NetElectricityProduced.value),
+                                  (self.HeatkWhProduced, self.HeatProduced.value)):
+                annual = np.zeros(self.plant_lifetime.value)
+                if np.size(power):
+                    interval_mwh = (power[indices] @ weights) * half_width * 8760
+                    annual = np.bincount(year, weights=interval_mwh, minlength=len(annual))
+                output.value = annual * 1000 * self.utilization_factor.value
+
+            # Capital costs use the design peak, including native startup samples.
+            self.design_gross_power_mw = np.max(self.ElectricityProduced.value)
+            self.design_inlet_temperature = np.max(self.TenteringPP.value)
+            indices = np.searchsorted(times, report_times)
+            for output in (self.TenteringPP, self.Availability, self.ElectricityProduced, self.NetElectricityProduced,
+                           self.HeatExtracted, self.HeatProduced, self.FirstLawEfficiency):
+                if np.size(output.value):
+                    output.value = output.value[indices]
 
         # calculate reservoir heat content
         self.RemainingReservoirHeatContent.value = SurfacePlant.remaining_reservoir_heat_content(
