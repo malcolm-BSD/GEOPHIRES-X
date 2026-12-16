@@ -1,6 +1,7 @@
 import sys
+from functools import lru_cache
 
-from mpmath import mp, exp, invertlaplace, sqrt, tanh, workdps
+from mpmath import mp, exp, invertlaplace, sqrt, tanh, workdps, workprec
 from mpmath.calculus.inverselaplace import Stehfest
 import numpy as np
 
@@ -10,14 +11,33 @@ from .Reservoir import Reservoir
 from .Units import Units
 
 
-class _TrajectoryStehfest(Stehfest):
-    """mpmath's original inversion with trajectory-local coefficient reuse."""
+# The values Gringarten-Stehfest Precision allows (decimal places).
+_STEHFEST_PRECISIONS = range(8, 15 + 1)
+
+
+@lru_cache(maxsize=len(_STEHFEST_PRECISIONS))
+def _stehfest_coefficients(degree: int, prec: int):
+    """
+    mpmath's Salzer summation weights for the Gaver-Stehfest inverse Laplace transform, for a degree and a working
+    precision in bits. mpmath derives both from the decimal precision, so the cache has one entry per allowed
+    Gringarten-Stehfest Precision: room for every set of weights a run can use.
+    """
+
+    stehfest = Stehfest(mp)
+    stehfest.degree = degree
+    with workprec(prec):
+        return stehfest._coeff()
+
+
+class _StehfestWithCachedCoefficients(Stehfest):
+    """
+    mpmath's Gaver-Stehfest inverse Laplace transform (invertlaplace(..., method='stehfest')), with its Salzer
+    summation weights computed once per degree and working precision instead of at every time step. The weights
+    depend on nothing else, and computing them was most of the reservoir model's run time; results are unchanged.
+    """
+
     def _coeff(self):
-        key = self.degree, self.ctx.prec
-        if getattr(self, "_weight_key", None) != key:
-            self._weights = super()._coeff()
-            self._weight_key = key
-        return self._weights
+        return _stehfest_coefficients(self.degree, self.ctx.prec)
 
 
 class MPFReservoir(Reservoir):
@@ -53,11 +73,10 @@ class MPFReservoir(Reservoir):
         sclass = str(__class__).replace("<class \'", "")
         self.MyClass = sclass.replace("\'>", "")
 
-        max_allowed_precision = 15
         self.gringarten_stehfest_precision = self.ParameterDict[self.gringarten_stehfest_precision.Name] = intParameter(
             'Gringarten-Stehfest Precision',
             DefaultValue=15,
-            AllowableRange=list(range(8, max_allowed_precision + 1)),
+            AllowableRange=list(_STEHFEST_PRECISIONS),
             UnitType=Units.NONE,
             Required=False,
             ToolTipText='Sets the numerical precision (decimal places) for the inverse Laplace transform '
@@ -141,9 +160,8 @@ class MPFReservoir(Reservoir):
             # Use the workdps context manager for a robust, thread-safe solution.
             # It temporarily sets mp.dps for this block and restores it automatically.
             with workdps(precision):
-                rule = _TrajectoryStehfest(mp)
                 twnd_list = [
-                    float(invertlaplace(fp, td[t], method=lambda ctx: rule))
+                    float(invertlaplace(fp, td[t], method=_StehfestWithCachedCoefficients))
                     for t in range(1, len(model.reserv.timevector.value))
                 ]
 

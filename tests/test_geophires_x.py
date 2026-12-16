@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import gc
 import os
 import tempfile
 import uuid
@@ -173,6 +174,19 @@ class GeophiresXTestCase(BaseTestCase):
         assert result is not None
 
     def test_geophires_examples(self):
+        from geophires_x import CylindricalReservoir
+        from geophires_x import Reservoir
+        from geophires_x import SBTReservoir
+
+        # These GEOPHIRES caches are keyed on the model, so they keep every example's model alive, and with it a CLGS
+        # example's 1.5-2 GB of tables. The CLGS table cache keeps the tables as well. Held for all the examples at
+        # once, that is more memory than a GitHub Actions runner has, so the caches are cleared before each example.
+        model_keyed_caches = (
+            Reservoir.Reservoir.Calculate,
+            CylindricalReservoir.CylindricalReservoir.Calculate,
+            SBTReservoir.SBTReservoir.Calculate_Coaxial,
+        )
+
         log = _get_logger()
         client = GeophiresXClient()
 
@@ -221,6 +235,11 @@ class GeophiresXTestCase(BaseTestCase):
             },
         }
         for example_file_path in example_files:
+            for cache in model_keyed_caches:
+                cache.cache_clear()
+            AGSTable._cache.clear()
+            gc.collect()
+
             with self.subTest(msg=example_file_path):
                 print(f"Running example test {example_file_path}")
                 input_params = GeophiresInputParameters(

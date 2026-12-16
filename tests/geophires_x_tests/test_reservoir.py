@@ -8,12 +8,21 @@ from pathlib import Path
 from typing import Any
 from unittest.mock import patch
 
-from mpmath import mp
+from mpmath import invertlaplace
+from mpmath import workdps
 from pint.facets.plain import PlainQuantity
 
 from geophires_x.GeoPHIRESUtils import static_pressure_MPa
 from geophires_x.Model import Model
-from geophires_x.MPFReservoir import _TrajectoryStehfest
+
+# noinspection PyProtectedMember
+from geophires_x.MPFReservoir import _STEHFEST_PRECISIONS
+
+# noinspection PyProtectedMember
+from geophires_x.MPFReservoir import _stehfest_coefficients
+
+# noinspection PyProtectedMember
+from geophires_x.MPFReservoir import _StehfestWithCachedCoefficients
 from geophires_x.OptionList import Configuration
 from geophires_x.Parameter import ParameterEntry
 
@@ -85,17 +94,15 @@ class ReservoirTestCase(BaseTestCase):
                 )
 
     def test_stehfest_matches_reference_across_times_and_precisions(self):
-        ctx = mp.clone()
-        rule = _TrajectoryStehfest(ctx)
         for precision in (8, 15, 24):
-            with ctx.workdps(precision):
+            with workdps(precision):
                 for time in (1, 3):
 
                     def transform(s):
                         return 1 / (s + 2)
 
-                    expected = ctx.invertlaplace(transform, time, method="stehfest")
-                    actual = ctx.invertlaplace(transform, time, method=lambda context: rule)
+                    expected = invertlaplace(transform, time, method="stehfest")
+                    actual = invertlaplace(transform, time, method=_StehfestWithCachedCoefficients)
                     self.assertEqual(actual, expected)
 
     def test_lithostatic_pressure(self):
@@ -179,6 +186,24 @@ class ReservoirTestCase(BaseTestCase):
                 self.assertDictEqual(result_15_nm, result_12_nm)
             except AssertionError as ae_with_dict_diff:
                 raise ae from ae_with_dict_diff
+
+    def test_cached_stehfest_weights_match_mpmath(self):
+        def fp(s):
+            return 1 / (s + 1)  # Laplace transform of exp(-t)
+
+        _stehfest_coefficients.cache_clear()
+        for precision in _STEHFEST_PRECISIONS:
+            with workdps(precision):
+                for t in (0.01, 1.0, 100.0):
+                    self.assertEqual(
+                        invertlaplace(fp, t, method="stehfest"),
+                        invertlaplace(fp, t, method=_StehfestWithCachedCoefficients),
+                    )
+
+        # One set of weights per allowed precision, so the cache never has to drop one.
+        cache_info = _stehfest_coefficients.cache_info()
+        self.assertEqual(len(_STEHFEST_PRECISIONS), cache_info.misses)
+        self.assertEqual(len(_STEHFEST_PRECISIONS), cache_info.currsize)
 
     # noinspection PyMethodMayBeStatic
     def _new_model(self, input_file=None) -> Model:
