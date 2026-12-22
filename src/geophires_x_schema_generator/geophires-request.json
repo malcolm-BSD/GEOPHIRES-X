@@ -5077,13 +5077,13 @@
       }
     },
     "Power Plant Type": {
-      "description": "Specify the type of physical plant. 1: Subcritical ORC; 2: Supercritical ORC; 3: Single-Flash; 4: Double-Flash; 5: Absorption Chiller; 6: Heat Pump; 7: District Heating; 8: Reservoir Thermal Energy Storage; 9: Industrial; 10: Combined Heating and Cooling",
+      "description": "Specify the type of physical plant. 1: Subcritical ORC; 2: Supercritical ORC; 3: Single-Flash; 4: Double-Flash; 5: Absorption Chiller; 6: Heat Pump; 7: District Heating; 8: Reservoir Thermal Energy Storage; 9: Industrial; 10: Combined Heating and Cooling; 11: Cascade",
       "type": "integer",
       "units": null,
       "category": "Surface Plant",
       "default": 1,
       "minimum": 1,
-      "maximum": 10,
+      "maximum": 11,
       "enum_values": [
         {
           "name": "SUB_CRITICAL_ORC",
@@ -5134,6 +5134,11 @@
           "name": "HEATING_AND_COOLING",
           "value": "Combined Heating and Cooling",
           "int_value": 10
+        },
+        {
+          "name": "CASCADE",
+          "value": "Cascade",
+          "int_value": 11
         }
       ],
       "x-ui": {

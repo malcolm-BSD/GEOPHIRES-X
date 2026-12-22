@@ -537,6 +537,97 @@ class Outputs:
             dispatch_report = is_dispatch_report(model)
             with open(self.output_file, 'w', encoding='UTF-8') as f:
                 self._write_primary_report(model, f, is_sam_econ_model, dispatch_report)
+                if model.surfaceplant.plant_type.value == PlantType.CASCADE:
+                    plant = model.surfaceplant
+                    f.write("\n                    ***SURFACE PLANT CASCADE***\n")
+                    orc = plant.circuit.components[plant.orc]
+                    ledger = plant.cascade_economics
+                    tank = plant.hot_tank
+                    if tank:
+                        meter = tank.OutputParameterDict
+                        temperature = meter["Tank Temperature"].quantity().to("degC").magnitude
+                        charging = meter["Production Flow"].quantity().to("kg/s").magnitude > 0.
+                        circulating = meter["Plant Loop Flow"].quantity().to("kg/s").magnitude > 0.
+                        f.write(f"      {tank.name} hot brine tank temperature range (degC): "
+                                f"{min(temperature):.2f} to {max(temperature):.2f}\n")
+                        f.write(f"      Hours charging from wells: {charging.sum()}\n")
+                        f.write(f"      Hours supplying the plant with production off: {(circulating & ~charging).sum()}\n")
+                        f.write(f"      Hours below charge start temperature: {(temperature < tank.lower.value).sum()}\n")
+                    if orc.meter_startups:
+                        f.write("      ORC startup charges by operating year\n")
+                        f.write("        Year  Starts   Electricity (MWh)      Fee (USD)\n")
+                        for year, (starts, mwh, fee) in enumerate(zip(plant.annual_orc_starts, plant.annual_startup_mwh,
+                                                                      ledger.startup_cost_musd), 1):
+                            f.write(f"        {year:4d}  {starts:6d}   {mwh:17.4f}  {fee * 1e6:13.2f}\n")
+                    if orc.meter_shutdowns:
+                        f.write("      ORC shutdown charges by operating year\n")
+                        f.write("        Year  Shutdowns   Electricity (MWh)      Fee (USD)\n")
+                        for year, (count, mwh, fee) in enumerate(zip(plant.annual_orc_shutdowns, plant.annual_shutdown_mwh,
+                                                                     ledger.shutdown_cost_musd), 1):
+                            f.write(f"        {year:4d}  {count:9d}   {mwh:17.4f}  {fee * 1e6:13.2f}\n")
+                    if orc.minimum_inlet_temperature.Provided:
+                        bypass_flow = orc.OutputParameterDict["Bypass Flow Rate"].quantity().to("kg/s").magnitude
+                        f.write(f"      {orc.name} minimum ORC inlet temperature: {orc.minimum_inlet_temperature.value:g} degC\n")
+                        if orc.restart_inlet_temperature.Provided:
+                            f.write(f"      {orc.name} ORC restart inlet temperature: {orc.restart_inlet_temperature.value:g} degC\n")
+                        if orc.timed_bypass:
+                            f.write(f"      Minimum ORC run / bypass time (flowing hours): "
+                                    f"{orc.minimum_run_time.value:g} / {orc.minimum_bypass_time.value:g}\n")
+                        if orc.restart_inlet_temperature.Provided or orc.timed_bypass:
+                            f.write(f"      ORC bypass entries: {orc.bypass_entries}    Restarts: {orc.restarts}\n")
+                        f.write(f"      Operating points with brine bypassing the ORC: {(bypass_flow > 0).sum()}\n")
+                        f.write(f"      Peak on-stream ORC bypass flow: {bypass_flow.max():.3f} kg/s\n")
+                    for name, annual in plant.annual_heat_kwh.items():
+                        values = ", ".join(f"{kwh / 1e6:.4f}" for kwh in annual)
+                        f.write(f"      {name} annual heat delivery (GWh by operating year): {values}\n")
+                    for name, annual in plant.annual_cooling_kwh.items():
+                        values = ", ".join(f"{kwh / 1e6:.4f}" for kwh in annual)
+                        producing_to_tank = any(plant.circuit.data_loops[dc][0].name == name
+                                                for dc in plant.circuit.storage_loops)
+                        label = "production including tank charging" if producing_to_tank else "delivery"
+                        f.write(f"      {name} annual cooling {label} (GWh by operating year): {values}\n")
+                        unit = plant.circuit.components[name]
+                        temps = pd.Series(unit.OutputParameterDict["Achieved Chilled Water Supply Temperature"].value).dropna()
+                        if not temps.empty:
+                            f.write(f"      {name} chilled water supply (degC): setpoint {unit.setpoint.value:.2f}, "
+                                    f"achieved {temps.min():.2f} to {temps.max():.2f}\n")
+                    for name, annual in plant.annual_dc_electricity_kwh.items():
+                        values = ", ".join(f"{kwh / 1e6:.4f}" for kwh in annual)
+                        f.write(f"      {name} electricity consumed on site (GWh by operating year): {values}\n")
+                        dc = plant.circuit.components[name]
+                        warm = pd.Series(dc.OutputParameterDict["Warm Return Temperature"].value).dropna()
+                        if not warm.empty:
+                            f.write(f"      {name} water entering heat recovery (degC): "
+                                    f"{warm.min():.2f} to {warm.max():.2f}\n")
+                    if plant.return_range_c is not None:
+                        low, high = plant.return_range_c
+                        f.write(f"      Mixed brine return temperature (degC): {low:.2f} to {high:.2f}\n")
+                    for tank, _, _ in plant.circuit.storage_loops.values():
+                        f.write(f"      {tank.name} annual cooling inventory (MWh)\n")
+                        f.write("        Year    Opening     Charge  Discharge       Loss    Closing   SOC (%)\n")
+                        series = tank.OutputParameterDict
+                        for year in range(plant.plant_lifetime.value):
+                            hours = slice(8760 * year, 8760 * (year + 1))
+                            opening = series["Opening Stored Cooling"].value[hours.start]
+                            closing = series["Stored Cooling"].value[hours.stop - 1]
+                            charge, discharge, loss = (series[key].value[hours].sum()
+                                                       for key in ("Charge Rate", "Discharge Rate", "Standing Loss"))
+                            soc = series["State of Charge"].value[hours.stop - 1] * 100.
+                            f.write(f"        {year + 1:4d} {opening:10.4f} {charge:10.4f} {discharge:10.4f}"
+                                    f" {loss:10.4f} {closing:10.4f} {soc:9.2f}\n")
+                    f.write(f"      Operating points with reinjection temperature mismatch: {plant.mismatch_count}\n")
+                    if ledger.has_capex or ledger.has_om:
+                        f.write("      Component costs (installed MUSD, fixed MUSD/yr, variable MUSD by operating year)\n")
+                        for name, component in plant.circuit.components.items():
+                            variable = ", ".join(f"{v:.6f}" for v in ledger.component_variable_om[name])
+                            f.write(f"        {name}: {component.capex.value:.6f}  {component.fixed_om.value:.6f}  {variable}\n")
+                    if ledger.exports:
+                        f.write("      Export sales by operating year\n")
+                        f.write("        Year  Export                Source                         MWh       USD/MWh          MUSD\n")
+                        for name, export in ledger.exports.items():
+                            for year, (mwh, sales) in enumerate(zip(ledger.export_mwh[name], ledger.sales_musd[name]), 1):
+                                f.write(f"        {year:4d}  {name:<20}  {export.source:<22} {mwh:12.3f}"
+                                        f"  {export.price_usd_mwh:12.4f}  {sales:12.6f}\n")
 
             addon_df, addon_results, extended_economics_header_printed = self._write_addon_outputs(
                 model,

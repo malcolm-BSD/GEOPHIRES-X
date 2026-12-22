@@ -1,0 +1,57 @@
+# ORC-powered data center with chilled-water return heat recovery.
+# Well flow is per production well in kg/s. Temperatures are in degC.
+Reservoir Model, 4
+Reservoir Depth, 3
+Gradients, 45
+Surface Temperature, 15
+Production Flow Rate per Well, 50
+Number of Production Wells, 2
+Number of Injection Wells, 2
+Injection Temperature, 60
+Plant Lifetime, 1
+Time steps per year, 12
+Power Plant Type, Cascade
+End-Use Option, 31
+Ambient Temperature, 15
+Economic Model, 1
+Print Output to Console, False
+Operating Mode, Baseload
+Utilization Factor, 0.90
+
+Component.power, SubcriticalORC
+Component.split, FixedSplitter
+Component.district, HeatExchanger
+Component.chiller, AbsorptionChiller
+Component.dc, DataCenter
+Component.recovery, HeatExchanger
+Component.greenhouse, HeatExchanger
+Component.mix, Mixer
+Component.injection, ReinjectionCheck
+Parameter.split.First Outlet Fraction, 0.70
+Parameter.district.Target Outlet Temperature, 65 degC
+Parameter.greenhouse.Target Outlet Temperature, 45 degC
+
+# Illustrative constant-COP equipment operating on the roughly 75 degC ORC outlet.
+Parameter.chiller.Minimum Driving Brine Outlet Temperature, 68 degC
+Parameter.chiller.Chilled Water Supply Temperature, 7 degC
+Parameter.chiller.Rated Cooling Capacity, 2 MW
+Parameter.chiller.Thermal COP, 0.70
+# Facility requests power during geothermal operation. All served power heats its return water.
+Parameter.dc.Requested Electrical Load, 0.504 MW
+Parameter.dc.Circulating Water Flow, 24 kg/s
+Parameter.dc.Maximum Supply Water Temperature, 7 degC
+Parameter.dc.Maximum Return Water Temperature, 12 degC
+Parameter.recovery.Target Outlet Temperature, 11 degC
+
+Connect.power.brine_in, production.brine_out
+Connect.split.in, power.brine_out
+Connect.district.water_in, split.first
+Connect.chiller.driving_brine_in, split.remainder
+Connect.greenhouse.water_in, chiller.driving_brine_out
+Connect.dc.electricity_in, plant.electricity_available
+Connect.dc.chilled_water_in, chiller.chilled_water_supply
+Connect.recovery.water_in, dc.warm_water_out
+Connect.chiller.chilled_water_return, recovery.water_out
+Connect.mix.in1, district.water_out
+Connect.mix.in2, greenhouse.water_out
+Connect.injection.brine_in, mix.out

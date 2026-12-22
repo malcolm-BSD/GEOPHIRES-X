@@ -16,6 +16,7 @@ from geophires_x.SBTEconomics import SBTEconomics
 from geophires_x.SBTWellbores import SBTWellbores
 from geophires_x.SBTReservoir import SBTReservoir
 from geophires_x.SurfacePlantIndustrialHeat import SurfacePlantIndustrialHeat
+from geophires_x.SurfacePlantCascade import SurfacePlantCascade
 from geophires_x.SurfacePlantSubcriticalORC import SurfacePlantSubcriticalOrc
 from geophires_x.SurfacePlantSupercriticalORC import SurfacePlantSupercriticalOrc
 from geophires_x.SurfacePlantSingleFlash import SurfacePlantSingleFlash
@@ -168,7 +169,9 @@ class Model(object):
         # initialize the right Power Plant Type
         if 'Power Plant Type' in self.InputParameters:
             # electricity
-            if self.InputParameters['Power Plant Type'].sValue in ['1', 'Subcritical ORC']:
+            if self.InputParameters['Power Plant Type'].sValue.casefold() in ('cascade', str(PlantType.CASCADE.int_value)):
+                self.surfaceplant = SurfacePlantCascade(self)
+            elif self.InputParameters['Power Plant Type'].sValue in ['1', 'Subcritical ORC']:
                 self.surfaceplant = SurfacePlantSubcriticalOrc(self)
             elif self.InputParameters['Power Plant Type'].sValue in ['2', 'Supercritical ORC']:
                 self.surfaceplant = SurfacePlantSupercriticalOrc(self)
@@ -246,10 +249,14 @@ class Model(object):
         # Only the tabulated AGS wells use the CLGS surface plant. SBT uses the requested end use.
         if (isinstance(self.wellbores, AGSWellBores) and self.wellbores.IsAGS.value
                 and self.wellbores.Tini < 375.0 and self.wellbores.numnonverticalsections.value == 1):
+            if self.surfaceplant.plant_type.value == PlantType.CASCADE:
+                raise ValueError("The tabulated AGS surface plant does not support the ORC cascade.")
             if self.surfaceplant.plant_type.value == PlantType.HEATING_AND_COOLING:
                 raise ValueError("The tabulated AGS surface plant does not support Combined Heating and Cooling "
                                  "(Power Plant Type 10).")
             self.surfaceplant = SurfacePlantAGS(self)
+        elif self.surfaceplant.plant_type.value == PlantType.CASCADE:
+            self.surfaceplant = SurfacePlantCascade(self)
         elif self.surfaceplant.enduse_option.value not in [EndUseOptions.HEAT]:
             # if we are any doing power generation (only power, or CHP),
             # we need to instantiate the surface plant object based on the user input
@@ -278,6 +285,8 @@ class Model(object):
 
         # re-read the parameters for the newly instantiated surface plant
         self.surfaceplant.read_parameters(self)
+        if isinstance(self.surfaceplant, SurfacePlantCascade):
+            self.surfaceplant.validate_configuration()
         resolve_model_parameter_formulas(self)
         self._apply_weather_data_if_requested()
         self.wellbores._set_well_counts_from_parameters(self)

@@ -1,5 +1,6 @@
 from pathlib import Path
 from geophires_x.SurfacePlant import SurfacePlant
+from geophires_x.SurfacePlantUtils import SUBCRITICAL_ORC_COEFFICIENTS
 import geophires_x.Model as Model
 
 
@@ -82,8 +83,7 @@ class SurfacePlantSubcriticalOrc(SurfacePlant):
             SurfacePlant.electricity_temperature_coefficients(
                 self,
                 ambient_temperature,
-                (-8.3806E-2, 2.746E-3, 0.0, -9.1841E-2, 2.713E-3, 0.0, 55.6, 0.0894, 0.0, 62.6, 0.0894, 0.0),
-                (-9.1841E-2, 2.713E-3, 0.0, -1.012E-1, 2.676E-3, 0.0, 62.6, 0.0894, 0.0, 69.6, 0.0894, 0.0),
+                *SUBCRITICAL_ORC_COEFFICIENTS,
             )
         )
 

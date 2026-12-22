@@ -143,6 +143,17 @@ def build_levelized_cost_bases(econ: Economics, model: Model) -> dict[str, Level
 
     enduse_option = model.surfaceplant.enduse_option.value
     plant_type = model.surfaceplant.plant_type.value
+    cascade = getattr(model.surfaceplant, "cascade_economics", None)
+    metered_cascade = cascade is not None and (cascade.has_om or cascade.has_capex or cascade.meters_grid_separately)
+    # Pumping already reduces the cascade's net generation. Account for purchased
+    # energy and the operating-year throughput charge on the same basis as cash flow.
+    cascade_adjustment = econ.annual_operating_cost_adjustment(model, "MUSD/yr") if metered_cascade else 0.
+
+    def chp_electricity_kwh():
+        if cascade is not None and cascade.meters_grid_separately:
+            return model.surfaceplant.grid_export_kwh
+        return model.surfaceplant.NetkWhProduced.value
+
     if plant_type == PlantType.DISTRICT_HEATING:
         district_demand_gwh = (econ.customer_heat_kwh(model) / 1e6
                                if getattr(model, 'dispatch_results', None) is not None
@@ -180,15 +191,19 @@ def build_levelized_cost_bases(econ: Economics, model: Model) -> dict[str, Level
             EndUseOptions.COGENERATION_PARALLEL_EXTRA_ELECTRICITY,
         ]:
             capex_elec_plus_infl, capex_heat_plus_infl = _construction_inflation_cost_elec_heat()
+            ratio = econ.CAPEX_heat_electricity_plant_ratio.value
+            coam_elec += np.mean(cascade_adjustment) * ratio
+            coam_heat += np.mean(cascade_adjustment) * (1 - ratio)
             bases[ELECTRICITY_COMMODITY] = _build_basis(
                 ELECTRICITY_COMMODITY,
                 econ.FCR.value * capex_elec_plus_infl + coam_elec,
-                float(np.average(model.surfaceplant.NetkWhProduced.value)),
+                float(np.average(chp_electricity_kwh())),
                 _ELECTRICITY_PRICE_FACTOR,
             )
             bases[HEAT_COMMODITY] = _build_basis(
                 HEAT_COMMODITY,
-                econ.FCR.value * capex_heat_plus_infl + coam_heat + econ.averageannualpumpingcosts.value,
+                econ.FCR.value * capex_heat_plus_infl + coam_heat
+                + (0. if metered_cascade else econ.averageannualpumpingcosts.value),
                 float(np.average(model.surfaceplant.HeatkWhProduced.value)),
                 _HEAT_AND_COOLING_PRICE_FACTOR,
             )
@@ -226,9 +241,10 @@ def build_levelized_cost_bases(econ: Economics, model: Model) -> dict[str, Level
             1 + econ.discountrate.value,
             np.linspace(0, model.surfaceplant.plant_lifetime.value - 1, model.surfaceplant.plant_lifetime.value),
         )
-        operating_cost = econ.Coam.value
+        operating_cost = econ.Coam.value + cascade_adjustment
         if royalties.size:
             operating_cost = operating_cost - np.mean(royalties) + royalties
+        if royalties.size or metered_cascade:
             coam_elec = operating_cost * econ.CAPEX_heat_electricity_plant_ratio.value
             coam_heat = operating_cost * (1 - econ.CAPEX_heat_electricity_plant_ratio.value)
         capex_total_plus_infl = _capex_total_plus_construction_inflation()
@@ -273,7 +289,7 @@ def build_levelized_cost_bases(econ: Economics, model: Model) -> dict[str, Level
             bases[ELECTRICITY_COMMODITY] = _build_basis(
                 ELECTRICITY_COMMODITY,
                 capex_elec_plus_infl + np.sum(coam_elec * discount_vector),
-                float(np.sum(model.surfaceplant.NetkWhProduced.value * discount_vector)),
+                float(np.sum(chp_electricity_kwh() * discount_vector)),
                 _ELECTRICITY_PRICE_FACTOR,
             )
             bases[HEAT_COMMODITY] = _build_basis(
@@ -281,8 +297,8 @@ def build_levelized_cost_bases(econ: Economics, model: Model) -> dict[str, Level
                 capex_heat_plus_infl
                 + np.sum(
                     (
-                        coam_heat
-                        + model.surfaceplant.PumpingkWh.value * model.surfaceplant.electricity_cost_to_buy.value / 1e6
+                        coam_heat + (0. if metered_cascade else
+                                     model.surfaceplant.PumpingkWh.value * model.surfaceplant.electricity_cost_to_buy.value / 1e6)
                     )
                     * discount_vector
                 ),
@@ -431,9 +447,10 @@ def build_levelized_cost_bases(econ: Economics, model: Model) -> dict[str, Level
         discount_vector = 1.0 / np.power(
             1 + i_ave, np.linspace(1, model.surfaceplant.plant_lifetime.value, model.surfaceplant.plant_lifetime.value)
         )
-        operating_cost = econ.Coam.value
+        operating_cost = econ.Coam.value + cascade_adjustment
         if royalties.size:
             operating_cost = operating_cost - np.mean(royalties) + royalties / inflation_vector
+        if royalties.size or metered_cascade:
             coam_elec = operating_cost * econ.CAPEX_heat_electricity_plant_ratio.value
             coam_heat = operating_cost * (1 - econ.CAPEX_heat_electricity_plant_ratio.value)
         capex_total_plus_infl = _capex_total_plus_construction_inflation()
@@ -497,7 +514,7 @@ def build_levelized_cost_bases(econ: Economics, model: Model) -> dict[str, Level
             bases[ELECTRICITY_COMMODITY] = _build_basis(
                 ELECTRICITY_COMMODITY,
                 npvcap_elec + npvoandm_elec + npvfc_elec + npvit_elec + npvgrt_elec - npvitc_elec,
-                float(np.sum(model.surfaceplant.NetkWhProduced.value * inflation_vector * discount_vector)),
+                float(np.sum(chp_electricity_kwh() * inflation_vector * discount_vector)),
                 _ELECTRICITY_PRICE_FACTOR,
             )
 

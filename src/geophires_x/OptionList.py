@@ -87,6 +87,7 @@ class PlantType(GeophiresInputEnum):
     RTES = 8, "Reservoir Thermal Energy Storage"
     INDUSTRIAL = 9, "Industrial"
     HEATING_AND_COOLING = 10, "Combined Heating and Cooling"
+    CASCADE = 11, "Cascade"
 
     @staticmethod
     def from_input_string(input_string: str):
