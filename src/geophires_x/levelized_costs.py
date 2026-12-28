@@ -147,7 +147,8 @@ def build_levelized_cost_bases(econ: Economics, model: Model) -> dict[str, Level
     metered_cascade = cascade is not None and (cascade.has_om or cascade.has_capex or cascade.meters_grid_separately)
     # Pumping already reduces the cascade's net generation. Account for purchased
     # energy and the operating-year throughput charge on the same basis as cash flow.
-    cascade_adjustment = econ.annual_operating_cost_adjustment(model, "MUSD/yr") if metered_cascade else 0.
+    annual_adjustment = (econ.annual_operating_cost_adjustment(model, "MUSD/yr") if metered_cascade
+                         else econ.annual_water_cost_adjustment("MUSD/yr"))
 
     def chp_electricity_kwh():
         if cascade is not None and cascade.meters_grid_separately:
@@ -192,8 +193,8 @@ def build_levelized_cost_bases(econ: Economics, model: Model) -> dict[str, Level
         ]:
             capex_elec_plus_infl, capex_heat_plus_infl = _construction_inflation_cost_elec_heat()
             ratio = econ.CAPEX_heat_electricity_plant_ratio.value
-            coam_elec += np.mean(cascade_adjustment) * ratio
-            coam_heat += np.mean(cascade_adjustment) * (1 - ratio)
+            coam_elec += np.mean(annual_adjustment) * ratio
+            coam_heat += np.mean(annual_adjustment) * (1 - ratio)
             bases[ELECTRICITY_COMMODITY] = _build_basis(
                 ELECTRICITY_COMMODITY,
                 econ.FCR.value * capex_elec_plus_infl + coam_elec,
@@ -241,10 +242,10 @@ def build_levelized_cost_bases(econ: Economics, model: Model) -> dict[str, Level
             1 + econ.discountrate.value,
             np.linspace(0, model.surfaceplant.plant_lifetime.value - 1, model.surfaceplant.plant_lifetime.value),
         )
-        operating_cost = econ.Coam.value + cascade_adjustment
+        operating_cost = econ.Coam.value + annual_adjustment
         if royalties.size:
             operating_cost = operating_cost - np.mean(royalties) + royalties
-        if royalties.size or metered_cascade:
+        if royalties.size or metered_cascade or np.any(annual_adjustment):
             coam_elec = operating_cost * econ.CAPEX_heat_electricity_plant_ratio.value
             coam_heat = operating_cost * (1 - econ.CAPEX_heat_electricity_plant_ratio.value)
         capex_total_plus_infl = _capex_total_plus_construction_inflation()
@@ -447,10 +448,10 @@ def build_levelized_cost_bases(econ: Economics, model: Model) -> dict[str, Level
         discount_vector = 1.0 / np.power(
             1 + i_ave, np.linspace(1, model.surfaceplant.plant_lifetime.value, model.surfaceplant.plant_lifetime.value)
         )
-        operating_cost = econ.Coam.value + cascade_adjustment
+        operating_cost = econ.Coam.value + annual_adjustment
         if royalties.size:
             operating_cost = operating_cost - np.mean(royalties) + royalties / inflation_vector
-        if royalties.size or metered_cascade:
+        if royalties.size or metered_cascade or np.any(annual_adjustment):
             coam_elec = operating_cost * econ.CAPEX_heat_electricity_plant_ratio.value
             coam_heat = operating_cost * (1 - econ.CAPEX_heat_electricity_plant_ratio.value)
         capex_total_plus_infl = _capex_total_plus_construction_inflation()

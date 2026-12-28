@@ -562,6 +562,7 @@ class DispatchResults:
     hourly_allocation_mw: dict[str, np.ndarray] = field(default_factory=dict)
     hourly_product_sales_mw: dict[str, np.ndarray] = field(default_factory=dict)
     annual_aggregates: dict[str, list] = field(default_factory=dict)
+    annual_field_production_kg: np.ndarray = field(default_factory=lambda: np.array([], dtype=float))
     summary_metrics: dict[str, float] = field(default_factory=dict)
     hourly_thermal_demand: np.ndarray = field(default_factory=lambda: np.array([], dtype=float))
     hourly_tess_temperature: np.ndarray = field(default_factory=lambda: np.array([], dtype=float))
@@ -1831,6 +1832,10 @@ class DispatchableOperatingModeStrategy(OperatingModeStrategy):
         full_hourly_ambient_temperature = model.dispatch_results.hourly_ambient_temperature
         full_hourly_flow = model.dispatch_results.hourly_flow
         full_hourly_runtime_fraction = model.dispatch_results.hourly_runtime_fraction
+        # Preserve all project years before the hourly report is sliced to the analysis window.
+        field_flow = full_hourly_flow * model.wellbores.nprod.value * full_hourly_runtime_fraction
+        model.dispatch_results.annual_field_production_kg = (
+            field_flow.reshape(plant_lifetime_years, timesteps_per_year).sum(axis=1) * time_step_hours * 3600.)
         full_served_demand_kwh = model.dispatch_results.hourly_demand_served
         full_unmet_demand_kwh = model.dispatch_results.hourly_unmet_demand
         full_pumping_power_mw = model.dispatch_results.hourly_pumping_power

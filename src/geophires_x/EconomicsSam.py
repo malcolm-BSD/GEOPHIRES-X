@@ -684,6 +684,7 @@ def _get_single_owner_parameters(
     ret['total_installed_cost'] = total_installed_cost_usd
 
     opex_base_usd = econ.Coam.quantity().to('USD/yr').magnitude
+    water_adjustment_usd = econ.annual_water_cost_adjustment("USD/yr")
     opex_by_year_usd = []
     royalty_supplemental_payments_by_year_usd = econ.get_royalty_supplemental_payments_schedule_usd(model)[
         _pre_revenue_years_count(model) :
@@ -691,6 +692,7 @@ def _get_single_owner_parameters(
     for year_index in range(model.surfaceplant.plant_lifetime.value):
         opex_by_year_usd.append(opex_base_usd + royalty_supplemental_payments_by_year_usd[year_index])
 
+    opex_by_year_usd = (np.asarray(opex_by_year_usd) + water_adjustment_usd).tolist()
     for annual_royalty in thermal_royalties.values():
         opex_by_year_usd = (np.asarray(opex_by_year_usd) + annual_royalty).tolist()
 

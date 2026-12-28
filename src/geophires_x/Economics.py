@@ -1012,6 +1012,27 @@ class Economics:
                     'reason': 'Used by the surface-plant O&M correlation when fixed plant O&M cost is omitted.'},
             },
         )
+        self.makeup_water_price = floatParameter(
+            "Makeup Water Price", DefaultValue=0.925, Min=0., Max=1.e6,
+            UnitType=Units.COSTPERVOLUME, CurrentUnits=CostPerVolumeUnit.DOLLARSPERMETERS3,
+            PreferredUnits=CostPerVolumeUnit.DOLLARSPERMETERS3,
+            ToolTipText="Purchase price per cubic metre of makeup water. Water Cost overrides the annual bill.",
+            UI={
+                "tab": "Economics",
+                "group": "Common operating costs",
+                "order": 265,
+                "dependency": {
+                    "effect": "enable",
+                    "match": "all",
+                    "conditions": [
+                        {"parameter": "Total O&M Cost", "operator": "provided", "values": [False]},
+                        {"parameter": "Water Cost", "operator": "provided", "values": [False]},
+                    ],
+                    "reason": "Used to price makeup water when fixed operating and water costs are omitted.",
+                },
+            },
+        )
+        self.ParameterDict[self.makeup_water_price.Name] = self.makeup_water_price
         self.oamwaterfixed = self.ParameterDict[self.oamwaterfixed.Name] = floatParameter(
             "Water Cost",
             DefaultValue=-1.0,
@@ -4722,10 +4743,12 @@ class Economics:
             UnitType=Units.CURRENCYFREQUENCY,
             PreferredUnits=CurrencyFrequencyUnit.MDOLLARSPERYEAR,
             CurrentUnits=CurrencyFrequencyUnit.MDOLLARSPERYEAR,
-            ToolTipText=f'Default correlation: Assumes $3.50/1,000 gallons of water. '
-                        f'Provide {self.oamwateradjfactor.Name} to multiply the default correlation.'
-            # Note: $3.50 could possibly be parameterized, but adjustment factor param serves the same purpose for now.
+            ToolTipText='Mean annual makeup-water O&M based on wellfield production, or the fixed Water Cost.'
         )
+        self.annual_water_cost = OutputParameter(
+            "Annual Makeup Water Cost", value=[], UnitType=Units.CURRENCYFREQUENCY,
+            CurrentUnits=CurrencyFrequencyUnit.MDOLLARSPERYEAR, PreferredUnits=CurrencyFrequencyUnit.MDOLLARSPERYEAR)
+        self.OutputParameterDict[self.annual_water_cost.Name] = self.annual_water_cost
         self.CCap = self.OutputParameterDict[self.CCap.Name] = OutputParameter(
             Name="Total Capital Cost",
             display_name='Total capital costs',
@@ -6323,6 +6346,16 @@ class Economics:
             )
 
     def calculate_operating_and_maintenance_costs(self, model: Model) -> None:
+        model.wellbores.calculate_annual_water_balance(model)
+        volume = model.wellbores.annual_makeup_volume.value
+        if self.oamtotalfixed.Valid:
+            # Total O&M already covers water. Keep the physical meter available.
+            self.annual_water_cost.value = np.zeros_like(volume)
+        elif self.oamwaterfixed.Valid:
+            self.annual_water_cost.value = np.full_like(volume, self.oamwaterfixed.value)
+        else:
+            self.annual_water_cost.value = volume * self.makeup_water_price.value * self.oamwateradjfactor.value / 1.e6
+        self.Coamwater.value = float(np.mean(self.annual_water_cost.value))
         # O&M costs
         # calculate first O&M costs independent of whether oamtotalfixed is provided or not
         # additional electricity cost for heat pump as end-use
@@ -6389,17 +6422,6 @@ class Economics:
             else:
                 self.Coamwell.value = self.oamwelladjfactor.value * (
                     1. / 100. * (self.Cwell.value + self.Cgath.value) + 0.25 * self.Claborcorrelation)
-
-            # water O&M cost
-            if self.oamwaterfixed.Valid:
-                self.Coamwater.value = self.oamwaterfixed.value
-            else:
-                # here is assumed 1 l per kg maybe correct with real temp. (M$/year) 925$/ML = 3.5$/1,000 gallon
-                # TODO parameterize
-                self.Coamwater.value = self.oamwateradjfactor.value * (model.wellbores.nprod.value *
-                                                                       model.wellbores.prodwellflowrate.value *
-                                                                       model.reserv.waterloss.value * model.surfaceplant.utilization_factor.value *
-                                                                       365. * 24. * 3600. / 1E6 * 925. / 1E6)
 
             # additional O&M cost for absorption chiller if used
             if model.surfaceplant.plant_type.value in (PlantType.ABSORPTION_CHILLER, PlantType.HEATING_AND_COOLING):  # absorption chiller:
@@ -6586,8 +6608,16 @@ class Economics:
             costs = costs + self.annualngcost.quantity().to(units).magnitude
         return costs
 
+    def annual_water_cost_adjustment(self, units):
+        """Only the year-to-year difference is additional to the mean water cost already in Coam."""
+        annual = np.asarray(self.annual_water_cost.quantity().to(units).magnitude)
+        if annual.size == 0:
+            return 0.
+        return annual - annual.mean()
+
     def annual_operating_cost_adjustment(self, model, units):
         costs = self.annual_variable_energy_cost(model, units)
+        costs = costs + self.annual_water_cost_adjustment(units)
         cascade = getattr(model.surfaceplant, "cascade_economics", None)
         if cascade is not None:
             # Coam includes the lifetime mean of throughput charges and startup fees.

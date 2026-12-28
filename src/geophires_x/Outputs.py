@@ -27,7 +27,7 @@ from geophires_x.OutputsEconomics import (
     write_operation_and_maintenance_costs,
 )
 from geophires_x.OutputsEngineering import write_engineering_parameters
-from geophires_x.OutputsProfiles import write_annual_production_profile, write_production_profile
+from geophires_x.OutputsProfiles import annual_makeup_water_report, write_annual_production_profile, write_production_profile
 from geophires_x.OutputsReport import write_scalar_section
 from geophires_x.OutputsResource import write_resource_characteristics
 from geophires_x.OutputsReservoir import (
@@ -452,6 +452,7 @@ class Outputs:
         self._write_annual_production_profile(model, f, dispatch_report)
         self._write_cashflow_profile_sections(model, f, is_sam_econ_model)
         self._write_reservoir_power_required_profiles(model, f)
+        f.write(annual_makeup_water_report(model))
         if dispatch_report:
             self._write_dispatch_profile_report_table(model, f)
 

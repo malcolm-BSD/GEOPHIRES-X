@@ -12138,6 +12138,66 @@
         }
       }
     },
+    "Makeup Water Price": {
+      "description": "Purchase price per cubic metre of makeup water. Water Cost overrides the annual bill.",
+      "type": "number",
+      "units": "USD/m**3",
+      "category": "Economics",
+      "default": 0.925,
+      "minimum": 0.0,
+      "maximum": 1000000.0,
+      "x-dependencies": {
+        "effect": "enable",
+        "match": "all",
+        "conditions": [
+          {
+            "parameter": "Total O&M Cost",
+            "operator": "provided",
+            "values": [
+              false
+            ]
+          },
+          {
+            "parameter": "Water Cost",
+            "operator": "provided",
+            "values": [
+              false
+            ]
+          }
+        ],
+        "reason": "Used to price makeup water when fixed operating and water costs are omitted.",
+        "depends_on": [
+          "Total O&M Cost",
+          "Water Cost"
+        ]
+      },
+      "x-ui": {
+        "tab": "economics",
+        "group": "Common operating costs",
+        "order": 265,
+        "dependency": {
+          "effect": "enable",
+          "match": "all",
+          "conditions": [
+            {
+              "parameter": "Total O&M Cost",
+              "operator": "provided",
+              "values": [
+                false
+              ]
+            },
+            {
+              "parameter": "Water Cost",
+              "operator": "provided",
+              "values": [
+                false
+              ]
+            }
+          ],
+          "reason": "Used to price makeup water when fixed operating and water costs are omitted."
+        }
+      }
+    },
     "Water Cost": {
       "description": "Total annual make-up water cost",
       "type": "number",

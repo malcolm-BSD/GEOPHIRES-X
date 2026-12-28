@@ -4,10 +4,10 @@
 
 Simulation Metadata
 ----------------------
- GEOPHIRES Version: 3.21.2
- Simulation Date: 2026-12-09
- Simulation Time:  19:08
- Calculation Time:     23.058 sec
+ GEOPHIRES Version: 3.21.5
+ Simulation Date: 2026-12-23
+ Simulation Time:  16:28
+ Calculation Time:    124.296 sec
 
                            ***SUMMARY OF RESULTS***
 
@@ -73,8 +73,8 @@ Simulation Metadata
       Accrued financing during construction:                 0.00 %
       Project lifetime:                                       5 yr
       Capacity factor:                                       22.1 %
-      Project NPV:                                         -55.27 MUSD
-      Project IRR:                                         -59.06 %
+      Project NPV:                                         -55.29 MUSD
+      Project IRR:                                         -59.13 %
       Project VIR=PI=PIR:                                    0.03
       Project MOIC:                                         -0.82
       Project Payback Period:                                 N/A
@@ -142,7 +142,7 @@ Simulation Metadata
 
          Wellfield maintenance costs:                         0.54 MUSD/yr
          Power plant maintenance costs:                       1.34 MUSD/yr
-         Water costs:                                         0.01 MUSD/yr
+         Water costs:                                         0.02 MUSD/yr
          Average Reservoir Pumping Cost:                      0.05 MUSD/yr
          TESS annual O&M costs:                                   0.07 MUSD/yr
       Total operating and maintenance costs:                  2.03 MUSD/yr
@@ -179,8 +179,8 @@ Year            Electricity             |            Heat                  |    
 Since     Price   Ann. Rev.  Cumm. Rev. |   Price   Ann. Rev.   Cumm. Rev. |  Price   Ann. Rev.   Cumm. Rev.   |   Price   Ann. Rev.   Cumm. Rev.  | OPEX    Net Rev.      Net Cashflow
 Start    (cents/kWh)(MUSD/yr) (MUSD)    |(cents/kWh) (MUSD/yr)    (MUSD)   |(cents/kWh) (MUSD/yr)    (MUSD)    |(USD/lb)    (MUSD/yr)    (MUSD)    |(MUSD/yr) (MUSD/yr)    (MUSD)
 ________________________________________________________________________________________________________________________________________________________________________________________
-  1      5.50           0.00   0.00     |    2.50     2.42         2.42    |    2.50     0.00         0.00     |    0.00     0.00         0.00     |  2.03      0.39     -56.48
-  2      5.50           0.00   0.00     |    2.50     2.42         4.83    |    2.50     0.00         0.00     |    0.00     0.00         0.00     |  2.03      0.39     -56.09
+  1      5.50           0.00   0.00     |    2.50     2.42         2.42    |    2.50     0.00         0.00     |    0.00     0.00         0.00     |  2.03      0.39     -56.49
+  2      5.50           0.00   0.00     |    2.50     2.42         4.83    |    2.50     0.00         0.00     |    0.00     0.00         0.00     |  2.03      0.39     -56.10
 
 
 
