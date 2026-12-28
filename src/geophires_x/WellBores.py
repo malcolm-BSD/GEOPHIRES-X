@@ -7,6 +7,7 @@ from .Parameter import floatParameter, intParameter, boolParameter, OutputParame
 from geophires_x.GeoPHIRESUtils import vapor_pressure_water_kPa, quantity, static_pressure_MPa
 from geophires_x.GeoPHIRESUtils import density_water_kg_per_m3
 from geophires_x.GeoPHIRESUtils import viscosity_water_Pa_sec
+from geophires_x.NumpyUtils import np_trapz
 from .Units import *
 import geophires_x.Model as Model
 from .OptionList import ReservoirModel, Configuration, WorkingFluid
@@ -402,7 +403,7 @@ def InjPressureDropsAndPumpingPowerUsingImpedenceModel(f1: float, vinj: float, r
         :type rhowaterinj: float
         :param depth: depth of the well [m]
         :type depth: float
-        :param wellflowrate: flow rate of the fluid in the well [kg/s]
+        :param wellflowrate: produced brine allocated to each injector before adding makeup [kg/s]
         :type wellflowrate: float
         :param injwelldiam: diameter of the well [m]
         :type injwelldiam: float
@@ -1828,6 +1829,13 @@ class WellBores:
             PreferredUnits=TemperatureUnit.CELSIUS,
             CurrentUnits=TemperatureUnit.CELSIUS
         )
+        for name in ("Annual Wellfield Production", "Annual Wellfield Injection", "Annual Reservoir Water Loss"):
+            self.OutputParameterDict[name] = OutputParameter(
+                name, value=[], UnitType=Units.MASS, CurrentUnits=MassUnit.TONNE, PreferredUnits=MassUnit.TONNE)
+        self.annual_makeup_volume = OutputParameter(
+            "Annual Makeup Water Volume", value=[], UnitType=Units.VOLUME, CurrentUnits=VolumeUnit.METERS3,
+            PreferredUnits=VolumeUnit.METERS3, ToolTipText="Volume purchased per operating year at 1000 kg/m³.")
+        self.OutputParameterDict[self.annual_makeup_volume.Name] = self.annual_makeup_volume
         self.PumpingPower = self.OutputParameterDict[self.PumpingPower.Name] = OutputParameter(
             Name="Pumping Power",
             UnitType=Units.POWER,
@@ -1897,6 +1905,36 @@ class WellBores:
     def operating_injection_temperature(self):
         """Injection temperature (degC) used to calculate heat extraction."""
         return self.Tinj.value
+
+    def calculate_annual_water_balance(self, model):
+        """Balance field production, reservoir loss, and total injection for each operating year."""
+        plant = model.surfaceplant
+        years = plant.plant_lifetime.value
+        if model.dispatch_results is not None:
+            produced_kg = model.dispatch_results.annual_field_production_kg
+        elif getattr(plant, "hot_tank", None) is not None:
+            # Tank recharge is already the mean field flow over each accepted hour.
+            flow = plant.hot_tank.OutputParameterDict["Production Flow"].value
+            produced_kg = np.asarray(flow).reshape(years, 8760).sum(axis=1) * 3600.
+        else:
+            flow = np.asarray(self.operating_flow_rate) * self.nprod.value
+            if flow.ndim == 0:
+                annual_mean_flow = np.full(years, flow)
+            else:
+                # Integrate the native well profile, splitting linear segments at year boundaries.
+                time = model.reserv.timevector.value
+                annual_mean_flow = np.empty(years)
+                for year in range(years):
+                    knots = np.r_[year, time[(time > year) & (time < year + 1)], year + 1]
+                    annual_mean_flow[year] = np_trapz(np.interp(knots, time, flow), knots)
+            produced_kg = annual_mean_flow * (8760. * 3600.) * plant.utilization_factor.value
+        production_tonnes = produced_kg / 1000.
+        loss_tonnes = production_tonnes * model.reserv.waterloss.value
+        self.OutputParameterDict["Annual Wellfield Production"].value = production_tonnes
+        self.OutputParameterDict["Annual Reservoir Water Loss"].value = loss_tonnes
+        self.OutputParameterDict["Annual Wellfield Injection"].value = production_tonnes + loss_tonnes
+        # The makeup-water tariff uses reference water volume (1 tonne per cubic metre).
+        self.annual_makeup_volume.value = loss_tonnes.copy()
 
     def __str__(self):
         return "WellBores"
@@ -2206,9 +2244,11 @@ class WellBores:
                                                                     self.impedance.value, self.nprod.value,
                                                                     model.reserv.waterloss.value,
                                                                     model.surfaceplant.pump_efficiency.value)
+            # The impedance helper sums over injectors; its per-well flow must be on the injection basis.
+            flow_per_injector = self.prodwellflowrate.value * self.nprod.value / self.ninj.value
             self.DPOverall.value, self.PumpingPower.value, self.DPInjWell.value = \
                 InjPressureDropsAndPumpingPowerUsingImpedenceModel(f1, vinj, self.rhowaterinj, model.reserv.depth.value,
-                                                                   self.prodwellflowrate.value, self.injwelldiam.value,
+                                                                   flow_per_injector, self.injwelldiam.value,
                                                                    self.ninj.value, model.reserv.waterloss.value,
                                                                    model.surfaceplant.pump_efficiency.value,
                                                                    self.DPOverall.value)

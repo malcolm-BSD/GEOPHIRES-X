@@ -4,14 +4,17 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
+from functools import partial
 from typing import TYPE_CHECKING, Any, Optional
 
 import numpy as np
+from scipy.optimize import brentq, minimize_scalar
 
 from geophires_x.CombinedThermalDispatch import CombinedThermalDispatch
 from geophires_x.GeoPHIRESUtils import quantity
 from geophires_x.OptionList import Configuration, DispatchDemandSource, DispatchFlowStrategy, EconomicModel, EndUseOptions, OperatingMode
 from geophires_x.OptionList import PlantType
+from geophires_x.SurfacePlantUtils import SUBCRITICAL_ORC_COEFFICIENTS
 from geophires_x.OptionList import TESSChargeControlStrategy, TESSPressureMode
 from geophires_x.ThermalStorage import ThermalStorageModel
 from geophires_x.Units import EnergyUnit, PowerUnit
@@ -226,6 +229,7 @@ def _dispatch_surfaceplant_mode(model: "Model") -> str:
             PlantType.SUPER_CRITICAL_ORC,
             PlantType.SINGLE_FLASH,
             PlantType.DOUBLE_FLASH,
+            PlantType.CASCADE,
         ]:
             raise ValueError(
                 "Dispatchable electricity and CHP mode currently support subcritical ORC, supercritical ORC, "
@@ -261,9 +265,7 @@ def _get_orc_coefficients(
     plant_type = model.surfaceplant.plant_type.value
 
     if plant_type == PlantType.SUB_CRITICAL_ORC:
-        if ambient_temperature < 15.0:
-            return (-8.3806e-2, 2.746e-3, 0.0, -9.1841e-2, 2.713e-3, 0.0, 55.6, 0.0894, 0.0, 62.6, 0.0894, 0.0)
-        return (-9.1841e-2, 2.713e-3, 0.0, -1.012e-1, 2.676e-3, 0.0, 62.6, 0.0894, 0.0, 69.6, 0.0894, 0.0)
+        return SUBCRITICAL_ORC_COEFFICIENTS[int(ambient_temperature >= 15.)]
 
     if plant_type == PlantType.SUPER_CRITICAL_ORC:
         if ambient_temperature < 15.0:
@@ -339,9 +341,17 @@ def _electricity_dispatch_state(
     actual_flow_kg_per_sec: float,
     pumping_power_mw: float,
     timestep_index: int | None = None,
+    runtime: float = 1.,
+    *, well_schedule: bool = False,
 ) -> dict[str, float]:
     surfaceplant = model.surfaceplant
     ambient_temperature = dispatch_ambient_temperature(model, timestep_index)
+    if surfaceplant.plant_type.value == PlantType.CASCADE:
+        return surfaceplant.operating_point(model, produced_temperature_c,
+                                            actual_flow_kg_per_sec * model.wellbores.nprod.value,
+                                            pumping_power_mw, ambient_temperature, timestep_index or 0, runtime,
+                                            well_schedule=well_schedule, include_startup=timestep_index is not None,
+                                            include_shutdown=timestep_index is not None)
     produced_temperature = np.array([produced_temperature_c], dtype=float)
     plant_entering_temperature = surfaceplant.power_plant_entering_temperature(
         surfaceplant.enduse_option.value,
@@ -403,6 +413,8 @@ def _dispatch_output_state(
     pumping_power_mw: float,
     cooling_demand_mw: Optional[float] = None,
     timestep_index: int | None = None,
+    runtime: float = 1.,
+    *, well_schedule: bool = False,
 ) -> dict[str, float]:
     enduse_option = model.surfaceplant.enduse_option.value
     target_mode = _dispatch_target_mode(model)
@@ -481,6 +493,8 @@ def _dispatch_output_state(
         actual_flow_kg_per_sec,
         pumping_power_mw,
         timestep_index,
+        runtime,
+        well_schedule=well_schedule,
     )
     power_state["extracted_heat_mw"] = power_state["heat_extracted_mw"]
     power_state["useful_heat_mw"] = power_state["heat_produced_mw"]
@@ -521,6 +535,7 @@ class DispatchTimestepResult:
     reinjection_temperature: float = 0.0
     availability: float = 0.0
     first_law_efficiency: float = 0.0
+    cascade_results: dict | None = None
 
 
 @dataclass
@@ -547,6 +562,7 @@ class DispatchResults:
     hourly_allocation_mw: dict[str, np.ndarray] = field(default_factory=dict)
     hourly_product_sales_mw: dict[str, np.ndarray] = field(default_factory=dict)
     annual_aggregates: dict[str, list] = field(default_factory=dict)
+    annual_field_production_kg: np.ndarray = field(default_factory=lambda: np.array([], dtype=float))
     summary_metrics: dict[str, float] = field(default_factory=dict)
     hourly_thermal_demand: np.ndarray = field(default_factory=lambda: np.array([], dtype=float))
     hourly_tess_temperature: np.ndarray = field(default_factory=lambda: np.array([], dtype=float))
@@ -754,7 +770,39 @@ class PlaceholderDispatchPlantAdapter(DispatchPlantAdapter):
         return None
 
 
-class CylindricalDispatchPlantAdapter(DispatchPlantAdapter):
+class FlowDispatchPlantAdapter(DispatchPlantAdapter):
+    """Separate well production from surface delivery so storage can operate either loop independently."""
+
+    def _well_state(self, temperature, fraction, pumping, production_pump, injection_pump):
+        scale = max(0., fraction) ** 3
+        return {
+            "produced_temperature_c": temperature,
+            "actual_flow_kg_per_sec": self._nominal_flow_kg_per_sec * max(0., fraction),
+            "pumping_power_mw": pumping * scale,
+            "production_pumping_power_mw": production_pump * scale,
+            "injection_pumping_power_mw": injection_pump * scale,
+        }
+
+    def thermal_state_for_flow_fraction(self, flow_fraction, target_demand_mw=None, timestep_index=None,
+                                        runtime=1., *, well_schedule=False):
+        wells = self.well_state_for_flow_fraction(flow_fraction)
+        flow = wells["actual_flow_kg_per_sec"]
+        temp = wells["produced_temperature_c"]
+        tank = getattr(self._model.surfaceplant, "hot_tank", None)
+        if tank and timestep_index is None:
+            # Surface equipment design conditions use the plant loop rating and tank set point.
+            flow = tank.loop_flow.value / self._nprod
+            temp = tank.upper.value
+        state = _dispatch_output_state(self._model, temp, flow, wells["pumping_power_mw"], target_demand_mw,
+                                       timestep_index, runtime, well_schedule=well_schedule)
+        if tank and timestep_index is None:
+            state["extracted_heat_mw"] = (self._nprod * wells["actual_flow_kg_per_sec"] * self._cpwater
+                                          * max(0., wells["produced_temperature_c"] - temp) / 1.e6)
+        state.update(wells)
+        return state
+
+
+class CylindricalDispatchPlantAdapter(FlowDispatchPlantAdapter):
     """Dispatch adapter for cylindrical reservoir simulations."""
 
     def initialize(self, model: "Model", design_state: dict[str, Any]) -> None:
@@ -804,57 +852,12 @@ class CylindricalDispatchPlantAdapter(DispatchPlantAdapter):
         scaled_temp_drop = self._base_temp_drop_c / max(flow_fraction, 0.25)
         return min(max(scaled_temp_drop, 0.0), max(current_reservoir_temperature_c - self._tinj, 0.0))
 
-    def thermal_state_for_flow_fraction(
-        self,
-        flow_fraction: float,
-        target_demand_mw: Optional[float] = None,
-        timestep_index: int | None = None,
-    ) -> dict[str, float]:
-        """Return plant state at a requested production flow fraction."""
-        if flow_fraction <= 0:
-            current_reservoir_temperature_c = self._current_reservoir_temperature()
-            state = _dispatch_output_state(
-                self._model,
-                current_reservoir_temperature_c,
-                0.0,
-                0.0,
-                target_demand_mw,
-                timestep_index,
-            )
-            state.update({
-                "produced_temperature_c": current_reservoir_temperature_c,
-                "pumping_power_mw": 0.0,
-                "production_pumping_power_mw": 0.0,
-                "injection_pumping_power_mw": 0.0,
-                "actual_flow_kg_per_sec": 0.0,
-            })
-            return state
-
-        current_reservoir_temperature_c = self._current_reservoir_temperature()
-        actual_flow_kg_per_sec = self._nominal_flow_kg_per_sec * flow_fraction
-        temp_drop_c = self._temperature_drop_for_flow_fraction(flow_fraction, current_reservoir_temperature_c)
-        produced_temperature_c = max(self._tinj, current_reservoir_temperature_c - temp_drop_c)
-        flow_scale = flow_fraction ** 3
-        production_pumping_power_mw = self._base_production_pumping_power_mw * flow_scale
-        injection_pumping_power_mw = self._base_injection_pumping_power_mw * flow_scale
-        pumping_power_mw = self._base_pumping_power_mw * flow_scale
-
-        state = _dispatch_output_state(
-            self._model,
-            produced_temperature_c,
-            actual_flow_kg_per_sec,
-            pumping_power_mw,
-            target_demand_mw,
-            timestep_index,
-        )
-        state.update({
-            "produced_temperature_c": produced_temperature_c,
-            "pumping_power_mw": pumping_power_mw,
-            "production_pumping_power_mw": production_pumping_power_mw,
-            "injection_pumping_power_mw": injection_pumping_power_mw,
-            "actual_flow_kg_per_sec": actual_flow_kg_per_sec,
-        })
-        return state
+    def well_state_for_flow_fraction(self, flow_fraction):
+        current = self._current_reservoir_temperature()
+        drop = self._temperature_drop_for_flow_fraction(flow_fraction, current)
+        temp = max(self._tinj, current - drop) if flow_fraction > 0 else current
+        return self._well_state(temp, flow_fraction, self._base_pumping_power_mw,
+                                self._base_production_pumping_power_mw, self._base_injection_pumping_power_mw)
 
     def evaluate_timestep(self, dispatch_command: DispatchCommand, timestep_index: int) -> DispatchTimestepResult:
         """Evaluate one cylindrical dispatch timestep."""
@@ -875,22 +878,14 @@ class CylindricalDispatchPlantAdapter(DispatchPlantAdapter):
             dispatch_command.target_flow_fraction,
             dispatch_command.target_demand_mw,
             timestep_index,
+            dispatch_command.runtime_fraction,
         )
         potential_output_mw = thermal_state["dispatch_output_mw"] * dispatch_command.runtime_fraction
         served_demand_mw = min(dispatch_command.target_demand_mw, max(potential_output_mw, 0.0))
         unmet_demand_mw = max(dispatch_command.target_demand_mw - served_demand_mw, 0.0)
 
         extracted_energy_kwh = thermal_state["extracted_heat_mw"] * dispatch_command.runtime_fraction * 1000.0
-        self._remaining_heat_content_pj = max(
-            self._remaining_heat_content_pj - (extracted_energy_kwh * 3600.0 * 1000.0 / 1.0e15),
-            0.0,
-        )
-        shut_in_hours = max(1.0 - dispatch_command.runtime_fraction, 0.0)
-        self._remaining_heat_content_pj = self._recovery_model.update(
-            self._remaining_heat_content_pj,
-            dt_hours=shut_in_hours,
-            is_shut_in=shut_in_hours > 0.0,
-        )
+        self.advance_wells(extracted_energy_kwh, dispatch_command.runtime_fraction)
 
         return DispatchTimestepResult(
             produced_temperature=thermal_state["produced_temperature_c"],
@@ -910,6 +905,19 @@ class CylindricalDispatchPlantAdapter(DispatchPlantAdapter):
             reinjection_temperature=thermal_state.get("reinjection_temperature_c", 0.0),
             availability=thermal_state.get("availability_mj_per_kg", 0.0),
             first_law_efficiency=thermal_state.get("first_law_efficiency", 0.0),
+            cascade_results=thermal_state.get("cascade_results"),
+        )
+
+    def advance_wells(self, extracted_energy_kwh, runtime):
+        self._remaining_heat_content_pj = max(
+            self._remaining_heat_content_pj - (extracted_energy_kwh * 3600.0 * 1000.0 / 1.0e15),
+            0.0,
+        )
+        shut_in_hours = max(1.0 - runtime, 0.0)
+        self._remaining_heat_content_pj = self._recovery_model.update(
+            self._remaining_heat_content_pj,
+            dt_hours=shut_in_hours,
+            is_shut_in=shut_in_hours > 0.0,
         )
 
     def design_metrics(self) -> dict[str, float]:
@@ -935,7 +943,7 @@ class CylindricalDispatchPlantAdapter(DispatchPlantAdapter):
         return None
 
 
-class AnalyticalReservoirDispatchPlantAdapter(DispatchPlantAdapter):
+class AnalyticalReservoirDispatchPlantAdapter(FlowDispatchPlantAdapter):
     """Dispatch adapter using precomputed analytical reservoir output profiles."""
 
     def __init__(self, supported_reservoir_name: str) -> None:
@@ -1006,57 +1014,10 @@ class AnalyticalReservoirDispatchPlantAdapter(DispatchPlantAdapter):
         depletion_fraction = min(max(self._cumulative_extracted_kwh / self._baseline_total_extracted_kwh, 0.0), 1.0)
         return min(int(round(depletion_fraction * (len(self._baseline_produced_temperature) - 1))), len(self._baseline_produced_temperature) - 1)
 
-    def thermal_state_for_flow_fraction(
-        self,
-        flow_fraction: float,
-        target_demand_mw: Optional[float] = None,
-        timestep_index: int | None = None,
-    ) -> dict[str, float]:
-        """Return plant state for an analytical reservoir flow fraction."""
-        baseline_index = self._baseline_index_for_depletion()
-        baseline_temperature_c = self._baseline_produced_temperature[baseline_index]
-        baseline_heat_extracted_mw = self._baseline_heat_extracted_mw[baseline_index]
-        baseline_pumping_power_mw = self._baseline_pumping_power_mw[baseline_index]
-        baseline_pumping_power_prod_mw = self._baseline_pumping_power_prod_mw[baseline_index]
-        baseline_pumping_power_inj_mw = self._baseline_pumping_power_inj_mw[baseline_index]
-
-        if flow_fraction <= 0:
-            state = _dispatch_output_state(
-                self._model,
-                baseline_temperature_c,
-                0.0,
-                0.0,
-                target_demand_mw,
-                timestep_index,
-            )
-            state.update({
-                "produced_temperature_c": baseline_temperature_c,
-                "pumping_power_mw": 0.0,
-                "production_pumping_power_mw": 0.0,
-                "injection_pumping_power_mw": 0.0,
-                "actual_flow_kg_per_sec": 0.0,
-            })
-            return state
-
-        actual_flow_kg_per_sec = self._nominal_flow_kg_per_sec * flow_fraction
-        flow_scale = flow_fraction ** 3
-
-        state = _dispatch_output_state(
-            self._model,
-            baseline_temperature_c,
-            actual_flow_kg_per_sec,
-            baseline_pumping_power_mw * flow_scale,
-            target_demand_mw,
-            timestep_index,
-        )
-        state.update({
-            "produced_temperature_c": baseline_temperature_c,
-            "pumping_power_mw": baseline_pumping_power_mw * flow_scale,
-            "production_pumping_power_mw": baseline_pumping_power_prod_mw * flow_scale,
-            "injection_pumping_power_mw": baseline_pumping_power_inj_mw * flow_scale,
-            "actual_flow_kg_per_sec": actual_flow_kg_per_sec,
-        })
-        return state
+    def well_state_for_flow_fraction(self, flow_fraction):
+        i = self._baseline_index_for_depletion()
+        return self._well_state(self._baseline_produced_temperature[i], flow_fraction, self._baseline_pumping_power_mw[i],
+                                self._baseline_pumping_power_prod_mw[i], self._baseline_pumping_power_inj_mw[i])
 
     def evaluate_timestep(self, dispatch_command: DispatchCommand, timestep_index: int) -> DispatchTimestepResult:
         """Evaluate one analytical-reservoir dispatch timestep."""
@@ -1080,18 +1041,13 @@ class AnalyticalReservoirDispatchPlantAdapter(DispatchPlantAdapter):
             dispatch_command.target_flow_fraction,
             dispatch_command.target_demand_mw,
             timestep_index,
+            dispatch_command.runtime_fraction,
         )
         potential_output_mw = thermal_state["dispatch_output_mw"] * dispatch_command.runtime_fraction
         served_demand_mw = min(dispatch_command.target_demand_mw, max(potential_output_mw, 0.0))
         unmet_demand_mw = max(dispatch_command.target_demand_mw - served_demand_mw, 0.0)
         extracted_energy_kwh = thermal_state["extracted_heat_mw"] * dispatch_command.runtime_fraction * 1000.0
-        self._cumulative_extracted_kwh += extracted_energy_kwh
-        shut_in_hours = max(1.0 - dispatch_command.runtime_fraction, 0.0)
-        self._cumulative_extracted_kwh = self._recovery_model.update(
-            self._cumulative_extracted_kwh,
-            dt_hours=shut_in_hours,
-            is_shut_in=shut_in_hours > 0.0,
-        )
+        self.advance_wells(extracted_energy_kwh, dispatch_command.runtime_fraction)
 
         return DispatchTimestepResult(
             produced_temperature=thermal_state["produced_temperature_c"],
@@ -1111,6 +1067,16 @@ class AnalyticalReservoirDispatchPlantAdapter(DispatchPlantAdapter):
             reinjection_temperature=thermal_state.get("reinjection_temperature_c", 0.0),
             availability=thermal_state.get("availability_mj_per_kg", 0.0),
             first_law_efficiency=thermal_state.get("first_law_efficiency", 0.0),
+            cascade_results=thermal_state.get("cascade_results"),
+        )
+
+    def advance_wells(self, extracted_energy_kwh, runtime):
+        self._cumulative_extracted_kwh += extracted_energy_kwh
+        shut_in_hours = max(1.0 - runtime, 0.0)
+        self._cumulative_extracted_kwh = self._recovery_model.update(
+            self._cumulative_extracted_kwh,
+            dt_hours=shut_in_hours,
+            is_shut_in=shut_in_hours > 0.0,
         )
 
     def design_metrics(self) -> dict[str, float]:
@@ -1251,6 +1217,8 @@ class DispatchableOperatingModeStrategy(OperatingModeStrategy):
         )
         model.dispatch_adapter = DispatchAdapterFactory.create(model)
         model.dispatch_adapter.initialize(model, design_state={})
+        if model.surfaceplant.plant_type.value == PlantType.CASCADE:
+            model.surfaceplant.install(model, len(dispatch_demand_mw))
         design_metrics = getattr(model.dispatch_adapter, "design_metrics", lambda: {})()
 
         if not hasattr(model.dispatch_adapter, "thermal_state_for_flow_fraction"):
@@ -1278,7 +1246,9 @@ class DispatchableOperatingModeStrategy(OperatingModeStrategy):
             design_metrics["installed_chiller_capacity_mw"] = campus.installed_capacity
             if campus.flexible:
                 design_metrics["design_heat_produced_mw"] = design_metrics["design_heat_extracted_mw"] * campus.efficiency
-        if self._tess_enabled(model):
+        if getattr(plant, "hot_tank", None):
+            self._run_hot_brine_cascade(model, dispatch_demand_mw)
+        elif self._tess_enabled(model):
             self._run_tess_dispatch(model, dispatch_demand_mw, demand_profile.time_step_hours, campus)
         else:
             self._run_demand_following_dispatch(model, dispatch_demand_mw, campus)
@@ -1294,16 +1264,99 @@ class DispatchableOperatingModeStrategy(OperatingModeStrategy):
             analysis_end_year=analysis_end_year,
             campus=campus,
         )
+        if plant.plant_type.value == PlantType.CASCADE:
+            plant.finish(model)
         model.economics.Calculate(model)
 
     @staticmethod
     def _tess_enabled(model: "Model") -> bool:
         return bool(getattr(model.surfaceplant.tess_enabled, "value", False))
 
+    @staticmethod
+    def _data_center_dispatch(plant, trial_state, hour, demand):
+        """Follow grid demand using trial net exports after the facility takes its power."""
+        low = plant.minimum_dispatch_flow_fraction.value
+        high = plant.maximum_dispatch_flow_fraction.value
+
+        def export(flow):
+            return trial_state(flow, timestep_index=hour)["dispatch_output_mw"]
+
+        at_low = export(low)
+        if at_low >= demand:
+            runtime = max(plant.minimum_dispatch_runtime_fraction.value, demand / at_low)
+            if plant.circuit.storage_loops and runtime < 1.:
+                def energy_error(duration):
+                    if duration == 0.:
+                        return -demand
+                    state = trial_state(low, timestep_index=hour, runtime=duration)
+                    return duration * state["dispatch_output_mw"] - demand
+                runtime = max(plant.minimum_dispatch_runtime_fraction.value, brentq(energy_error, 0., 1.))
+            return DispatchCommand(low, runtime, False, demand)
+
+        at_high = export(high)
+        if at_high < demand and high > low:
+            # Cubic well pumping can put peak net export below maximum flow.
+            peak = minimize_scalar(lambda f: -export(f), bounds=(low, high), method="bounded")
+            high, at_high = max(((low, at_low), (peak.x, -peak.fun), (high, at_high)), key=lambda item: item[1])
+        if at_high <= 0.:
+            return DispatchCommand(0., 0., True, demand)
+        if at_high > demand:
+            high = brentq(lambda f: export(f) - demand, low, high)
+        return DispatchCommand(high, 1., False, demand)
+
+    def _run_hot_brine_cascade(self, model, demand_profile):
+        plant = model.surfaceplant
+        tank = plant.hot_tank
+        adapter = model.dispatch_adapter
+        orc = plant.circuit.components[plant.orc]
+        separate_schedule = orc.minimum_inlet_temperature.Provided or orc.meter_startups
+        for hour, demand in enumerate(demand_profile):
+            wells = adapter.well_state_for_flow_fraction(plant.maximum_dispatch_flow_fraction.value)
+            well_flow = wells["actual_flow_kg_per_sec"]
+            max_flow = well_flow * model.wellbores.nprod.value
+            well_c = wells["produced_temperature_c"]
+            ambient = dispatch_ambient_temperature(model, hour)
+
+            def point(loop_flow, schedule=False):
+                return plant.hot_tank_point(model, well_c, max_flow, wells["pumping_power_mw"], loop_flow,
+                                            ambient, hour, well_schedule=schedule)
+
+            flow = tank.loop_flow.value if demand > 0. else 0.
+            state = point(flow, separate_schedule)
+            if demand > 0. and state["net_electricity_mw"] > demand:
+                flow = brentq(lambda rate: point(rate, separate_schedule)["net_electricity_mw"] - demand, 0., flow)
+                state = point(flow, separate_schedule)
+            if separate_schedule:
+                if plant.well_schedule_circuit:
+                    plant.well_schedule_circuit.commit_storage(state["cascade_results"])
+                state = point(flow)
+            results = state["cascade_results"]
+            production = results[tank.name].outputs["Production Flow"]
+            runtime = production / max_flow if max_flow else 0.
+            extracted = state["heat_extracted_mw"]
+            adapter.advance_wells(extracted * 1000., runtime)
+            net = state["net_electricity_mw"]
+            served = min(demand, max(0., net))
+            result = DispatchTimestepResult(
+                produced_temperature=well_c, ambient_temperature=ambient, actual_flow=well_flow if runtime else 0.,
+                runtime_fraction=runtime, pumping_power=state["pumping_mw"], extracted_heat_power=extracted,
+                plant_outlet_thermal_power=state["heat_produced_mw"], plant_outlet_electric_power=net,
+                gross_electric_power=state["gross_electricity_mw"], cooling_power=state["cooling_produced_mw"],
+                served_demand=served, unmet_demand=demand - served, plant_entering_temperature=state["plant_entering_temperature_c"],
+                reinjection_temperature=state["reinjection_temperature_c"], availability=state["availability_mj_per_kg"],
+                first_law_efficiency=state["first_law_efficiency"], cascade_results=results)
+            self._record_geothermal_timestep(model, hour, demand, result)
+
     def _run_demand_following_dispatch(self, model: "Model", dispatch_demand_mw: np.ndarray,
                                        campus: CombinedThermalDispatch | None = None) -> None:
+        plant = model.surfaceplant
+        trial_state = model.dispatch_adapter.thermal_state_for_flow_fraction
+        schedule_circuit = None
+        if plant.plant_type.value == PlantType.CASCADE:
+            trial_state = partial(trial_state, well_schedule=True)
+            schedule_circuit = plant.well_schedule_circuit
         for timestep_index, timestep_demand_mw in enumerate(dispatch_demand_mw):
-            nominal_state = model.dispatch_adapter.thermal_state_for_flow_fraction(
+            nominal_state = trial_state(
                 1.0,
                 timestep_index=timestep_index,
             )
@@ -1318,13 +1371,21 @@ class DispatchableOperatingModeStrategy(OperatingModeStrategy):
                 load = campus.load(timestep_index, nominal_state["produced_temperature_c"])
                 requested = load.requested_input
                 timestep_state["nominal_output_mw"] = nominal_state["extracted_heat_mw"]
-            dispatch_command = self._dispatch_strategy.dispatch(timestep_state, requested)
+            if (requested > 0 and model.surfaceplant.plant_type.value == PlantType.CASCADE
+                    and model.surfaceplant.circuit.data_loops):
+                dispatch_command = self._data_center_dispatch(plant, trial_state, timestep_index, requested)
+            else:
+                dispatch_command = self._dispatch_strategy.dispatch(timestep_state, requested)
             if (campus is not None and not dispatch_command.is_shut_in and campus.capacity > 0 and
                     (campus.flexible or not campus.heat_first)):
                 # Even with surplus well capacity, the chiller needs enough on-time
                 # to deliver the requested hourly energy at its installed rating.
                 dispatch_command.runtime_fraction = max(dispatch_command.runtime_fraction,
                                                         min(1., load.cooling / campus.capacity))
+            if schedule_circuit is not None:
+                reference = trial_state(dispatch_command.target_flow_fraction, timestep_index=timestep_index,
+                                        runtime=dispatch_command.runtime_fraction)
+                schedule_circuit.commit_storage(reference["cascade_results"])
             timestep_result = model.dispatch_adapter.evaluate_timestep(dispatch_command, timestep_index)
 
             if campus is not None:
@@ -1348,6 +1409,13 @@ class DispatchableOperatingModeStrategy(OperatingModeStrategy):
         timestep_result: DispatchTimestepResult,
     ) -> None:
         model.dispatch_results.hourly_thermal_demand[timestep_index] = timestep_demand_mw
+        if timestep_result.cascade_results is not None:
+            plant = model.surfaceplant
+            # A hot tank decouples continuous plant circulation from the well pump duty cycle.
+            plant.record(timestep_index, timestep_result.cascade_results, 1. if plant.hot_tank else timestep_result.runtime_fraction)
+        elif model.surfaceplant.plant_type.value == PlantType.CASCADE and model.surfaceplant.circuit.storage_loops:
+            idle = model.surfaceplant.circuit.evaluate(0., None, hour=timestep_index, runtime=0.)
+            model.surfaceplant.record(timestep_index, idle, 0.)
         model.dispatch_results.hourly_produced_temperature[timestep_index] = timestep_result.produced_temperature
         model.dispatch_results.hourly_ambient_temperature[timestep_index] = timestep_result.ambient_temperature
         model.dispatch_results.hourly_flow[timestep_index] = timestep_result.actual_flow
@@ -1764,6 +1832,10 @@ class DispatchableOperatingModeStrategy(OperatingModeStrategy):
         full_hourly_ambient_temperature = model.dispatch_results.hourly_ambient_temperature
         full_hourly_flow = model.dispatch_results.hourly_flow
         full_hourly_runtime_fraction = model.dispatch_results.hourly_runtime_fraction
+        # Preserve all project years before the hourly report is sliced to the analysis window.
+        field_flow = full_hourly_flow * model.wellbores.nprod.value * full_hourly_runtime_fraction
+        model.dispatch_results.annual_field_production_kg = (
+            field_flow.reshape(plant_lifetime_years, timesteps_per_year).sum(axis=1) * time_step_hours * 3600.)
         full_served_demand_kwh = model.dispatch_results.hourly_demand_served
         full_unmet_demand_kwh = model.dispatch_results.hourly_unmet_demand
         full_pumping_power_mw = model.dispatch_results.hourly_pumping_power
@@ -1979,6 +2051,14 @@ class DispatchableOperatingModeStrategy(OperatingModeStrategy):
         annual_cooling_delivered_kwh = (
             model.surfaceplant.cooling_kWh_Produced.value.copy() if has_chiller else np.zeros(plant_lifetime_years)
         )
+        external_chillers = []
+        if plant_type == PlantType.CASCADE:
+            internal = {chiller.name for chiller, _ in model.surfaceplant.circuit.data_loops.values()}
+            external_chillers = [name for name in model.surfaceplant.chillers if name not in internal]
+            for name in external_chillers:
+                unit = model.surfaceplant.circuit.components[name]
+                cooling = unit.OutputParameterDict["Cooling Delivered"].value
+                annual_cooling_delivered_kwh += cooling.reshape(-1, timesteps_per_year).sum(axis=1) * 1000.
         if demand_type == "cooling":
             annual_served_kwh = annual_cooling_delivered_kwh
         annual_unmet_kwh = np.array([
@@ -2092,7 +2172,7 @@ class DispatchableOperatingModeStrategy(OperatingModeStrategy):
         for key, hourly_mw in product_balance_mw.items():
             annual_kwh = hourly_mw.reshape(-1, timesteps_per_year).sum(axis=1) * 1000.0
             model.dispatch_results.annual_aggregates[key] = annual_kwh[analysis_year_slice].tolist()
-        if combined or demand_type == "cooling":
+        if combined or demand_type == "cooling" or external_chillers:
             model.dispatch_results.summary_metrics["annual_served_cooling_kwh"] = float(np.mean(analysis_cooling_delivered_kwh))
             model.dispatch_results.annual_aggregates["annual_served_cooling_kwh"] = analysis_cooling_delivered_kwh.tolist()
         model.dispatch_results.summary_metrics.update(

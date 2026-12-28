@@ -4,16 +4,16 @@
 
 Simulation Metadata
 ----------------------
- GEOPHIRES Version: 3.9.47
- Simulation Date: 2025-07-31
- Simulation Time:  08:57
- Calculation Time:      0.709 sec
+ GEOPHIRES Version: 3.21.5
+ Simulation Date: 2026-12-23
+ Simulation Time:  16:17
+ Calculation Time:      7.368 sec
 
                            ***SUMMARY OF RESULTS***
 
       End-Use Option: Electricity
-      Average Net Electricity Production:                     8.89 MW
-      Electricity breakeven price:                           10.14 cents/kWh
+      Average Net Electricity Production:                     8.97 MW
+      Electricity breakeven price:                           10.05 cents/kWh
       Number of production wells:                             1
       Number of injection wells:                              2
       Flowrate per production well:                          93.0 kg/sec
@@ -25,14 +25,14 @@ Simulation Metadata
 
       Economic Model = BICYCLE
       Accrued financing during construction:                 5.00 %
-      Inflation costs during construction:                   2.54 MUSD
+      Inflation costs during construction:                   2.53 MUSD
       Project lifetime:                                      15 yr
       Capacity factor:                                       90.0 %
-      Project NPV:                                          42.34 MUSD
-      Project IRR:                                          17.60 %
-      Project VIR=PI=PIR:                                    1.83
-      Project MOIC:                                          1.42
-      Project Payback Period:                                       6.50 yr
+      Project NPV:                                          43.31 MUSD
+      Project IRR:                                          17.83 %
+      Project VIR=PI=PIR:                                    1.85
+      Project MOIC:                                          1.44
+      Project Payback Period:                                       6.44 yr
       Estimated Jobs Created:                                 19
 
                           ***ENGINEERING PARAMETERS***
@@ -95,14 +95,14 @@ Simulation Metadata
 
                           ***CAPITAL COSTS (M$)***
 
+         Exploration costs:                                   0.00 MUSD
          Drilling and completion costs:                      14.40 MUSD
          Drilling and completion costs per well:              4.80 MUSD
          Stimulation costs:                                  10.00 MUSD
          Surface power plant costs:                          24.68 MUSD
-         Field gathering system costs:                        1.68 MUSD
-         Total surface equipment costs:                      26.36 MUSD
-         Exploration costs:                                   0.00 MUSD
-      Total capital costs:                                   50.76 MUSD
+         Field gathering system costs:                        1.60 MUSD
+         Total surface equipment costs:                      26.28 MUSD
+      Total capital costs:                                   50.68 MUSD
 
 
                 ***OPERATING AND MAINTENANCE COSTS (M$/yr)***
@@ -120,15 +120,15 @@ Simulation Metadata
       Average Total Electricity Generation:                   9.04 MW
       Minimum Total Electricity Generation:                   8.90 MW
       Initial Total Electricity Generation:                   8.90 MW
-      Maximum Net Electricity Generation:                     8.91 MW
-      Average Net Electricity Generation:                     8.89 MW
-      Minimum Net Electricity Generation:                     8.75 MW
-      Initial Net Electricity Generation:                     8.75 MW
+      Maximum Net Electricity Generation:                     8.99 MW
+      Average Net Electricity Generation:                     8.97 MW
+      Minimum Net Electricity Generation:                     8.83 MW
+      Initial Net Electricity Generation:                     8.83 MW
       Average Annual Total Electricity Generation:           71.27 GWh
-      Average Annual Net Electricity Generation:             70.13 GWh
-      Initial pumping power/net installed power:              1.68 %
-      Average Pumping Power:                                  0.15 MW
-      Heat to Power Conversion Efficiency:                   16.00 %
+      Average Annual Net Electricity Generation:             70.70 GWh
+      Initial pumping power/net installed power:              0.83 %
+      Average Pumping Power:                                  0.07 MW
+      Heat to Power Conversion Efficiency:                   16.13 %
 
                             ************************************************************
                             *  HEATING, COOLING AND/OR ELECTRICITY PRODUCTION PROFILE  *
@@ -136,21 +136,21 @@ Simulation Metadata
   YEAR       THERMAL               GEOFLUID               PUMP               NET               FIRST LAW
              DRAWDOWN             TEMPERATURE             POWER             POWER              EFFICIENCY
                                      (degC)               (MW)              (MW)                  (%)
-   1           1.0000                198.18               0.1471            8.7519               15.8800
-   2           1.0045                199.07               0.1458            8.8514               15.9610
-   3           1.0054                199.25               0.1455            8.8723               15.9780
-   4           1.0059                199.35               0.1454            8.8833               15.9868
-   5           1.0062                199.41               0.1453            8.8906               15.9927
-   6           1.0064                199.46               0.1452            8.8959               15.9970
-   7           1.0066                199.50               0.1451            8.9002               16.0004
-   8           1.0068                199.53               0.1451            8.9036               16.0032
-   9           1.0069                199.56               0.1450            8.9066               16.0056
-  10           1.0070                199.58               0.1450            8.9091               16.0076
-  11           1.0071                199.60               0.1450            8.9113               16.0094
-  12           1.0072                199.61               0.1450            8.9131               16.0109
-  13           1.0073                199.63               0.1450            8.9144               16.0119
-  14           1.0073                199.63               0.1450            8.9145               16.0119
-  15           1.0072                199.61               0.1452            8.9120               16.0098
+   1           1.0000                198.18               0.0736            8.8254               16.0135
+   2           1.0045                199.07               0.0729            8.9243               16.0925
+   3           1.0054                199.25               0.0728            8.9451               16.1090
+   4           1.0059                199.35               0.0727            8.9560               16.1176
+   5           1.0062                199.41               0.0726            8.9632               16.1233
+   6           1.0064                199.46               0.0726            8.9685               16.1276
+   7           1.0066                199.50               0.0726            8.9727               16.1309
+   8           1.0068                199.53               0.0725            8.9762               16.1336
+   9           1.0069                199.56               0.0725            8.9791               16.1359
+  10           1.0070                199.58               0.0725            8.9816               16.1379
+  11           1.0071                199.60               0.0725            8.9838               16.1396
+  12           1.0072                199.61               0.0725            8.9856               16.1411
+  13           1.0073                199.63               0.0725            8.9869               16.1421
+  14           1.0073                199.63               0.0725            8.9870               16.1422
+  15           1.0072                199.61               0.0726            8.9847               16.1402
 
 
                               *******************************************************************
@@ -159,21 +159,21 @@ Simulation Metadata
   YEAR             ELECTRICITY                   HEAT                RESERVOIR            PERCENTAGE OF
                     PROVIDED                   EXTRACTED            HEAT CONTENT        TOTAL HEAT MINED
                    (GWh/year)                  (GWh/year)            (10^15 J)                 (%)
-   1                  69.5                       436.2                 50.79                   3.00
-   2                  69.9                       437.5                 49.21                   6.01
-   3                  70.0                       437.9                 47.64                   9.02
-   4                  70.1                       438.2                 46.06                  12.03
-   5                  70.1                       438.4                 44.48                  15.05
-   6                  70.2                       438.5                 42.90                  18.06
-   7                  70.2                       438.6                 41.33                  21.08
-   8                  70.2                       438.7                 39.75                  24.09
-   9                  70.2                       438.8                 38.17                  27.11
-  10                  70.2                       438.8                 36.59                  30.13
-  11                  70.3                       438.9                 35.01                  33.14
-  12                  70.3                       438.9                 33.43                  36.16
-  13                  70.3                       438.9                 31.85                  39.18
-  14                  70.3                       438.9                 30.27                  42.20
-  15                  70.2                       438.8                 28.69                  45.21
+   1                  70.1                       436.2                 50.79                   3.00
+   2                  70.5                       437.5                 49.21                   6.01
+   3                  70.6                       437.9                 47.64                   9.02
+   4                  70.6                       438.2                 46.06                  12.03
+   5                  70.7                       438.4                 44.48                  15.05
+   6                  70.7                       438.5                 42.90                  18.06
+   7                  70.8                       438.6                 41.33                  21.08
+   8                  70.8                       438.7                 39.75                  24.09
+   9                  70.8                       438.8                 38.17                  27.11
+  10                  70.8                       438.8                 36.59                  30.13
+  11                  70.8                       438.9                 35.01                  33.14
+  12                  70.8                       438.9                 33.43                  36.16
+  13                  70.9                       438.9                 31.85                  39.18
+  14                  70.8                       438.9                 30.27                  42.20
+  15                  70.8                       438.8                 28.69                  45.21
 
 
                              ********************************
@@ -183,19 +183,19 @@ Year            Electricity             |            Heat                  |    
 Since     Price   Ann. Rev.  Cumm. Rev. |   Price   Ann. Rev.   Cumm. Rev. |  Price   Ann. Rev.   Cumm. Rev.   |   Price   Ann. Rev.   Cumm. Rev.  | OPEX    Net Rev.      Net Cashflow
 Start    (cents/kWh)(MUSD/yr) (MUSD)    |(cents/kWh) (MUSD/yr)    (MUSD)   |(cents/kWh) (MUSD/yr)    (MUSD)    |(USD/lb)    (MUSD/yr)    (MUSD)    |(MUSD/yr) (MUSD/yr)    (MUSD)
 ________________________________________________________________________________________________________________________________________________________________________________________
-  0      0.00           0.00   0.00     |    0.00     0.00         0.00    |    0.00     0.00         0.00     |    0.00     0.00         0.00     |  0.00     -50.76     -50.76
-  1     15.00          10.43  10.43     |    2.50     0.00         0.00    |    2.50     0.00         0.00     |    0.00     0.00         0.00     |  1.67      8.75     -42.01
-  2     15.00          10.48  20.91     |    2.50     0.00         0.00    |    2.50     0.00         0.00     |    0.00     0.00         0.00     |  1.67      8.81     -33.20
-  3     15.41          10.78  31.69     |    2.50     0.00         0.00    |    2.50     0.00         0.00     |    0.00     0.00         0.00     |  1.67      9.11     -24.09
-  4     15.81          11.08  42.77     |    2.50     0.00         0.00    |    2.50     0.00         0.00     |    0.00     0.00         0.00     |  1.67      9.40     -14.69
-  5     16.22          11.37  54.14     |    2.50     0.00         0.00    |    2.50     0.00         0.00     |    0.00     0.00         0.00     |  1.67      9.70     -4.99
-  6     16.62          11.66  65.80     |    2.50     0.00         0.00    |    2.50     0.00         0.00     |    0.00     0.00         0.00     |  1.67      9.99      5.00
-  7     17.03          11.95  77.75     |    2.50     0.00         0.00    |    2.50     0.00         0.00     |    0.00     0.00         0.00     |  1.67     10.28     15.27
-  8     17.43          12.24  89.99     |    2.50     0.00         0.00    |    2.50     0.00         0.00     |    0.00     0.00         0.00     |  1.67     10.57     25.84
-  9     17.84          12.53  102.51     |    2.50     0.00         0.00    |    2.50     0.00         0.00     |    0.00     0.00         0.00     |  1.67     10.85     36.69
- 10     18.24          12.82  115.33     |    2.50     0.00         0.00    |    2.50     0.00         0.00     |    0.00     0.00         0.00     |  1.67     11.14     47.84
- 11     18.65          13.10  128.43     |    2.50     0.00         0.00    |    2.50     0.00         0.00     |    0.00     0.00         0.00     |  1.67     11.43     59.27
- 12     19.05          13.39  141.82     |    2.50     0.00         0.00    |    2.50     0.00         0.00     |    0.00     0.00         0.00     |  1.67     11.72     70.98
- 13     19.46          13.68  155.50     |    2.50     0.00         0.00    |    2.50     0.00         0.00     |    0.00     0.00         0.00     |  1.67     12.00     82.98
- 14     19.86          13.96  169.46     |    2.50     0.00         0.00    |    2.50     0.00         0.00     |    0.00     0.00         0.00     |  1.67     12.29     95.27
- 15     20.27          14.24  183.69     |    2.50     0.00         0.00    |    2.50     0.00         0.00     |    0.00     0.00         0.00     |  1.67     12.56     107.83
+  0      0.00           0.00   0.00     |    0.00     0.00         0.00    |    0.00     0.00         0.00     |    0.00     0.00         0.00     |  0.00     -50.68     -50.68
+  1     15.00          10.51  10.51     |    2.50     0.00         0.00    |    2.50     0.00         0.00     |    0.00     0.00         0.00     |  1.67      8.84     -41.84
+  2     15.00          10.57  21.08     |    2.50     0.00         0.00    |    2.50     0.00         0.00     |    0.00     0.00         0.00     |  1.67      8.90     -32.95
+  3     15.41          10.87  31.95     |    2.50     0.00         0.00    |    2.50     0.00         0.00     |    0.00     0.00         0.00     |  1.67      9.20     -23.75
+  4     15.81          11.17  43.12     |    2.50     0.00         0.00    |    2.50     0.00         0.00     |    0.00     0.00         0.00     |  1.67      9.50     -14.25
+  5     16.22          11.46  54.58     |    2.50     0.00         0.00    |    2.50     0.00         0.00     |    0.00     0.00         0.00     |  1.67      9.79     -4.46
+  6     16.62          11.76  66.34     |    2.50     0.00         0.00    |    2.50     0.00         0.00     |    0.00     0.00         0.00     |  1.67     10.08      5.62
+  7     17.03          12.05  78.39     |    2.50     0.00         0.00    |    2.50     0.00         0.00     |    0.00     0.00         0.00     |  1.67     10.37     15.99
+  8     17.43          12.34  90.72     |    2.50     0.00         0.00    |    2.50     0.00         0.00     |    0.00     0.00         0.00     |  1.67     10.67     26.66
+  9     17.84          12.63  103.35     |    2.50     0.00         0.00    |    2.50     0.00         0.00     |    0.00     0.00         0.00     |  1.67     10.96     37.62
+ 10     18.24          12.92  116.27     |    2.50     0.00         0.00    |    2.50     0.00         0.00     |    0.00     0.00         0.00     |  1.67     11.25     48.86
+ 11     18.65          13.21  129.48     |    2.50     0.00         0.00    |    2.50     0.00         0.00     |    0.00     0.00         0.00     |  1.67     11.54     60.40
+ 12     19.05          13.50  142.98     |    2.50     0.00         0.00    |    2.50     0.00         0.00     |    0.00     0.00         0.00     |  1.67     11.83     72.23
+ 13     19.46          13.79  156.77     |    2.50     0.00         0.00    |    2.50     0.00         0.00     |    0.00     0.00         0.00     |  1.67     12.11     84.34
+ 14     19.86          14.07  170.84     |    2.50     0.00         0.00    |    2.50     0.00         0.00     |    0.00     0.00         0.00     |  1.67     12.40     96.74
+ 15     20.27          14.35  185.19     |    2.50     0.00         0.00    |    2.50     0.00         0.00     |    0.00     0.00         0.00     |  1.67     12.68     109.42

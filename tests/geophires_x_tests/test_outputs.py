@@ -173,12 +173,13 @@ class OutputsTestCase(BaseTestCase):
 
     def test_html_output_file(self):
         html_path = self._output_artifact_path("example12_DH.html")
+        rtf_path = self._output_artifact_path("example12_DH.rtf")
         try:
             GeophiresXClient().get_geophires_result(
                 self._geophires_input_parameters(
                     "example12_DH.out",
                     from_file_path=self._get_test_file_path("../examples/example12_DH.txt"),
-                    params={"HTML Output File": str(html_path)},
+                    params={"HTML Output File": str(html_path), "Improved Text Output File": str(rtf_path)},
                 )
             )
 
@@ -186,7 +187,11 @@ class OutputsTestCase(BaseTestCase):
             with open(html_path, encoding="UTF-8") as f:
                 html_content = f.read()
                 self.assertIn("***CASE REPORT***", html_content)
-                # TODO expand test to assert more about output HTML
+                self.assertIn("Average Annual Makeup Water Volume", html_content)
+                self.assertIn("ANNUAL WELLFIELD WATER USE", html_content)
+            rtf_content = rtf_path.read_text(encoding="ascii")
+            self.assertIn("Average Annual Makeup Water Volume", rtf_content)
+            self.assertIn("ANNUAL WELLFIELD WATER USE", rtf_content)
         except RuntimeError as e:
             # https://github.com/NREL/GEOPHIRES-X/issues/365
             has_expected_error_msg = (
@@ -739,16 +744,21 @@ class OutputsTestCase(BaseTestCase):
                 "ANNUAL HEATING, COOLING AND/OR ELECTRICITY PRODUCTION PROFILE"
             ) : legacy_text_output.index("REVENUE & CASHFLOW PROFILE")
         ]
-        legacy_cashflow_profile = legacy_text_output[
-            legacy_text_output.index("REVENUE & CASHFLOW PROFILE") : len(legacy_text_output)
-        ]
         legacy_annual_rows = [line.strip() for line in legacy_annual_profile.splitlines()]
-        legacy_cashflow_rows = [line.strip() for line in legacy_cashflow_profile.splitlines()]
         for reported_year in range(1, 7):
             self.assertTrue(any(line.startswith(str(reported_year)) for line in legacy_annual_rows))
-            self.assertTrue(any(line.startswith(str(reported_year)) for line in legacy_cashflow_rows))
         self.assertFalse(any(line.startswith("7") for line in legacy_annual_rows))
-        self.assertFalse(any(line.startswith("7") for line in legacy_cashflow_rows))
+        cashflow_years = [row[0] for row in result.result["REVENUE & CASHFLOW PROFILE"][1:] if row[0] > 0]
+        self.assertEqual(list(range(1, report_end_index + 1)), cashflow_years)
+
+        water_section = legacy_text_output.split("***ANNUAL WELLFIELD WATER USE***", 1)[1].strip().split("\n\n", 1)[0]
+        water_rows = [line.split() for line in water_section.splitlines()[1:]]
+        self.assertEqual(
+            list(range(1, model.surfaceplant.plant_lifetime.value + 1)), [int(row[0]) for row in water_rows]
+        )
+        self.assertEqual(
+            [f"{v:.2f}" for v in model.wellbores.annual_makeup_volume.value], [row[1] for row in water_rows]
+        )
         self.assertTrue(text_output_path.exists())
         with open(text_output_path, encoding="UTF-8") as f:
             text_output = f.read()

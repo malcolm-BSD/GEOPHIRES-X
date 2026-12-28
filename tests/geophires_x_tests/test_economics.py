@@ -22,6 +22,28 @@ from tests.base_test_case import BaseTestCase
 
 
 class EconomicsTestCase(BaseTestCase):
+    def test_wanju_vertical_depths_and_lateral_costs(self):
+        example = self._get_test_file_path("../examples/Wanju_Yuan_Closed-Loop_Geothermal_Energy_Recovery.txt")
+        # The unequal-depth variant also detects swapping the two legs or pricing either at the mean depth.
+        for production_depth_km in (4, 5):
+            with self.subTest(production_depth_km=production_depth_km):
+                model = self._new_model(example, {"Cylindrical Reservoir Output Depth": production_depth_km})
+                model.read_parameters()
+                model.reserv.Calculate(model)
+                econ = model.economics
+                econ.calculate_wellfield_costs(model)
+
+                self.assertAlmostEqual((4 + production_depth_km) / 2, model.reserv.depth.quantity().to("km").magnitude)
+                cost = econ.wellcorrelation.value.calculate_cost_MUSD
+                production = cost(1000 * production_depth_km)
+                injection = cost(4000)
+                laterals = 3 * cost(5001)
+                self.assertAlmostEqual(production, econ.cost_one_production_well.value)
+                self.assertAlmostEqual(injection, econ.cost_one_injection_well.value)
+                self.assertAlmostEqual(laterals, econ.cost_lateral_section.value)
+                indirect = econ.wellfield_indirect_capital_cost_percentage.quantity().to("dimensionless").magnitude
+                self.assertAlmostEqual((production + injection + laterals) * (1 + indirect), econ.Cwell.value)
+
     @staticmethod
     def cumm_revenue(total_revenue):
         cumm_revenue = [total_revenue[0]] * len(total_revenue)

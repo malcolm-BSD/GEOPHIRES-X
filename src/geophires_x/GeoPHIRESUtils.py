@@ -666,6 +666,8 @@ def read_input_file(logger=None, input_file_name=None, suppress_input_sys_argv_w
                 comment = comment + elements[i]
 
         # done with parsing, now create the object and add to the dictionary
+        if description.startswith(("Component.", "Connect.", "Parameter.", "Export.", "Price.")) and description in return_dict_1:
+            raise ValueError(f"Duplicate cascade input: {description}")
         p_entry = ParameterEntry(description, s_val, comment, line)
         return_dict_1[description] = p_entry  # make the dictionary element
 

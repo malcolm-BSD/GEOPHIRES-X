@@ -1577,9 +1577,10 @@ class SBTReservoir(CylindricalReservoir):
 
         model.logger.info(f'complete {str(__class__)}: {sys._getframe().f_code.co_name}')
 
-    def Calculate_Uloop(self, model):
+    def Calculate_Uloop(self, model, *, on_accepted_step=None):
         """
-        Calculate the U-loop version of the SBT model
+        Calculate the U-loop version of the SBT model. An optional observer receives
+        (time in seconds, solution vector) once per accepted step, including subdivisions.
         """
         model.logger.info(f'Init {str(__class__)}: {sys._getframe().f_code.co_name}')
         wells = model.wellbores
@@ -2087,6 +2088,8 @@ class SBTReservoir(CylindricalReservoir):
             Q[:, i] = solution[2::3]
             Twprevious = solution[0::3] + self.Tsurf.value
             record_balance(i, balance)
+            if on_accepted_step is not None:
+                on_accepted_step(times[i], solution)
 
             # Calculating the fluid outlet temperature at the top of the first element
             top_element_index = len(xinj) + len(xprod) - 3

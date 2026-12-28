@@ -1,0 +1,60 @@
+# ORC topping cycle with a fixed split and two heat customers.
+# Well flow is per production well in kg/s. Temperatures are in degC.
+Reservoir Model, 5
+# Cool the inlet and then rewarm it. The final reservoir temperature is held.
+Reservoir Output Profile, 152,145,146,152,152
+Reservoir Output Profile Time Step, 0.01
+Ramey Production Wellbore Model, 0
+Production Wellbore Temperature Drop, 5
+Reservoir Depth, 3
+Gradients, 45
+Surface Temperature, 15
+Production Flow Rate per Well, 50
+Number of Production Wells, 2
+Number of Injection Wells, 2
+Injection Temperature, 60
+Plant Lifetime, 1
+Time steps per year, 201
+Power Plant Type, Cascade
+End-Use Option, 31
+Ambient Temperature, 15
+Economic Model, 1
+Print Output to Console, False
+Operating Mode, Dispatchable
+Dispatch Demand Source, Annual Electricity Demand
+Dispatch Analysis End Year, 2
+Minimum Dispatch Flow Fraction, 0.25
+Annual Electricity Demand, orc_cascade_electric_load.csv
+
+Component.power, SubcriticalORC
+Component.split, FixedSplitter
+Component.district, HeatExchanger
+Component.greenhouse, HeatExchanger
+Component.mix, Mixer
+Component.injection, ReinjectionCheck
+# Once the current hold expires, bypass below 142 degC or restart at 145 degC and above.
+# Dispatch retains its ordinary well flow and runtime. Pumps draw from the grid during bypass.
+Parameter.power.Minimum Inlet Temperature, 142 degC
+Parameter.power.Restart Inlet Temperature, 145 degC
+# Illustrative holds long enough to delay both transitions on this reservoir profile.
+# Partial runtime counts proportionally and shut-in hours pause both clocks.
+Parameter.power.Minimum Run Time, 160 hr
+Parameter.power.Minimum Bypass Time, 960 hr
+Parameter.split.First Outlet Fraction, 0.70
+Parameter.district.Target Outlet Temperature, 65 degC
+Parameter.greenhouse.Target Outlet Temperature, 45 degC
+
+Connect.power.brine_in, production.brine_out
+Connect.split.in, power.brine_out
+Connect.district.water_in, split.first
+Connect.greenhouse.water_in, split.remainder
+Connect.mix.in1, district.water_out
+Connect.mix.in2, greenhouse.water_out
+Connect.injection.brine_in, mix.out
+
+Export.grid, plant.net_electricity
+Price.grid, 80 USD/MWh
+Export.district_heat, district.useful_heat
+Price.district_heat, 35 USD/MWh
+Export.greenhouse_heat, greenhouse.useful_heat
+Price.greenhouse_heat, 25 USD/MWh

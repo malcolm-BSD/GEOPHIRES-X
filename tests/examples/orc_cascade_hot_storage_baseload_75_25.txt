@@ -1,0 +1,119 @@
+# ORC-powered data center with parallel chilled-water storage and return heat recovery.
+# Well flow is per production well in kg/s. Temperatures are in degC.
+Reservoir Model, 4
+Reservoir Depth, 3
+Gradients, 50
+Surface Temperature, 15
+Production Flow Rate per Well, 50
+Number of Production Wells, 2
+Number of Injection Wells, 2
+# Displaced tank brine goes to injection. Compare its actual temperature with the design value.
+Injection Temperature, 130
+Plant Lifetime, 1
+Time steps per year, 12
+Power Plant Type, Cascade
+End-Use Option, 31
+Ambient Temperature, 15
+Economic Model, 1
+Print Output to Console, False
+Operating Mode, Baseload
+Utilization Factor, 1.00
+
+# The full mixed tank receives the plant return. Well recharge displaces equal brine to injection.
+Component.hot, HotBrineStorage
+Parameter.hot.Tank Volume, 2000 m**3
+Parameter.hot.Initial Temperature, 135 degC
+Parameter.hot.Charge Start Temperature, 125 degC
+Parameter.hot.Charge Stop Temperature, 135 degC
+Parameter.hot.Plant Loop Flow Rate, 18 kg/s
+Parameter.hot.Standing Loss per Day, 0.01
+Component.power, SubcriticalORC
+Component.split, FixedSplitter
+Component.district, HeatExchanger
+Component.chiller, AbsorptionChiller
+Component.dc, DataCenter
+Component.tank, ChilledWaterStorage
+Component.supply, WaterHeader
+Component.warm, WaterHeader
+Component.recovery, HeatExchanger
+Component.greenhouse, HeatExchanger
+Component.mix, Mixer
+Component.injection, ReinjectionCheck
+Parameter.split.First Outlet Fraction, 0.75
+Parameter.district.Target Outlet Temperature, 65 degC
+Parameter.greenhouse.Target Outlet Temperature, 45 degC
+
+# Illustrative constant-COP equipment on the ORC outlet brine.
+Parameter.chiller.Minimum Driving Brine Outlet Temperature, 68 degC
+Parameter.chiller.Chilled Water Supply Temperature, 7 degC
+Parameter.chiller.Rated Cooling Capacity, 0.30 MW
+Parameter.chiller.Thermal COP, 0.70
+# Facility requests power during geothermal operation. All served power heats its return water.
+# Eight hours to charge overnight; a 7/12 degC tank supplies daytime shortfalls.
+Parameter.dc.Daily Operating Start Hour, 8
+Parameter.dc.Daily Operating End Hour Exclusive, 24
+Parameter.tank.Usable Cooling Capacity, 1.6 MWh
+Parameter.tank.Initial State of Charge, 0.50
+Parameter.tank.Design Cold Water Temperature, 7 degC
+Parameter.tank.Design Warm Water Temperature, 12 degC
+Parameter.tank.Maximum Charge Rate, 0.25 MW
+Parameter.tank.Maximum Discharge Rate, 0.25 MW
+Parameter.tank.Standing Loss per Day, 0.01
+Parameter.dc.Requested Electrical Load, 0.504 MW
+Parameter.dc.Circulating Water Flow, 24 kg/s
+Parameter.dc.Maximum Supply Water Temperature, 7 degC
+Parameter.dc.Maximum Return Water Temperature, 12 degC
+Parameter.recovery.Target Outlet Temperature, 11 degC
+
+Connect.hot.well_in, production.brine_out
+Connect.power.brine_in, hot.plant_supply
+Connect.split.in, power.brine_out
+Connect.district.water_in, split.first
+Connect.chiller.driving_brine_in, split.remainder
+Connect.greenhouse.water_in, chiller.driving_brine_out
+Connect.dc.electricity_in, plant.electricity_available
+Connect.supply.from_chiller, chiller.chilled_water_supply
+Connect.supply.from_tank, tank.cold_out
+Connect.dc.chilled_water_in, supply.to_dc
+Connect.tank.cold_in, supply.to_tank
+Connect.recovery.water_in, dc.warm_water_out
+Connect.warm.from_dc, recovery.water_out
+Connect.warm.from_tank, tank.warm_out
+Connect.chiller.chilled_water_return, warm.to_chiller
+Connect.tank.warm_in, warm.to_tank
+Connect.mix.in1, district.water_out
+Connect.mix.in2, greenhouse.water_out
+Connect.hot.plant_return, mix.out
+Connect.injection.brine_in, hot.injection_out
+
+# Installed costs include installation and indirects. When any component cost is supplied,
+# unpriced components contribute zero to that cost category. Wellfield costs remain separate.
+# Illustrative hot-tank costs. Internal transfers of brine and heat earn no sales.
+Parameter.hot.Installed Capital Cost, 1 MUSD
+Parameter.hot.Fixed Annual O&M, 10000 USD/year
+Parameter.power.Installed Capital Cost, 8 MUSD
+Parameter.power.Fixed Annual O&M, 0.20 MUSD/year
+Parameter.district.Installed Capital Cost, 1.2 MUSD
+Parameter.district.Fixed Annual O&M, 30000 USD/year
+Parameter.district.Variable O&M per MWh Delivered, 2 USD/MWh
+Parameter.greenhouse.Installed Capital Cost, 0.8 MUSD
+Parameter.greenhouse.Fixed Annual O&M, 0.020 MUSD/year
+Parameter.greenhouse.Variable O&M per MWh Delivered, 4 USD/MWh
+Parameter.chiller.Installed Capital Cost, 1.1 MUSD
+Parameter.chiller.Fixed Annual O&M, 0.025 MUSD/year
+Parameter.dc.Installed Capital Cost, 5 MUSD
+Parameter.dc.Fixed Annual O&M, 0.150 MUSD/year
+Parameter.recovery.Installed Capital Cost, 0.2 MUSD
+Parameter.recovery.Fixed Annual O&M, 0.005 MUSD/year
+Parameter.tank.Installed Capital Cost, 0.35 MUSD
+Parameter.tank.Fixed Annual O&M, 0.005 MUSD/year
+
+# Each external delivery meter can be sold once. Prices are constant over the project.
+Export.grid, plant.net_electricity
+Price.grid, 0.080 USD/kWh
+Export.district_heat, district.useful_heat
+Price.district_heat, 35 USD/MWh
+Export.greenhouse_heat, greenhouse.useful_heat
+Price.greenhouse_heat, 25 USD/MWh
+Export.recovered_heat, recovery.useful_heat
+Price.recovered_heat, 15 USD/MWh

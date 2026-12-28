@@ -34,6 +34,19 @@ def _is_cogeneration_end_use(enduse_option: EndUseOptions) -> bool:
     return enduse_option in COGENERATION_END_USE_OPTIONS
 
 
+def annual_makeup_water_report(model: Model) -> str:
+    meter = model.wellbores.annual_makeup_volume
+    if not len(meter.value):
+        return ""
+
+    heading = f"Makeup Water ({meter.CurrentUnits.value})"
+    lines = ["", "                    ***ANNUAL WELLFIELD WATER USE***", "",
+             f"      Operating Year  {heading:>22}"]
+    for year, volume in enumerate(meter.value, start=1):
+        lines.append(f"      {year:14d}  {volume:22.2f}")
+    return "\n".join(lines) + "\n\n"
+
+
 def _thermal_drawdown_ratio(model: Model, idx: int) -> float:
     initial_temp = float(model.wellbores.ProducedTemperature.value[0])
     if initial_temp == 0.0:

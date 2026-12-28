@@ -1012,6 +1012,27 @@ class Economics:
                     'reason': 'Used by the surface-plant O&M correlation when fixed plant O&M cost is omitted.'},
             },
         )
+        self.makeup_water_price = floatParameter(
+            "Makeup Water Price", DefaultValue=0.925, Min=0., Max=1.e6,
+            UnitType=Units.COSTPERVOLUME, CurrentUnits=CostPerVolumeUnit.DOLLARSPERMETERS3,
+            PreferredUnits=CostPerVolumeUnit.DOLLARSPERMETERS3,
+            ToolTipText="Purchase price per cubic metre of makeup water. Water Cost overrides the annual bill.",
+            UI={
+                "tab": "Economics",
+                "group": "Common operating costs",
+                "order": 265,
+                "dependency": {
+                    "effect": "enable",
+                    "match": "all",
+                    "conditions": [
+                        {"parameter": "Total O&M Cost", "operator": "provided", "values": [False]},
+                        {"parameter": "Water Cost", "operator": "provided", "values": [False]},
+                    ],
+                    "reason": "Used to price makeup water when fixed operating and water costs are omitted.",
+                },
+            },
+        )
+        self.ParameterDict[self.makeup_water_price.Name] = self.makeup_water_price
         self.oamwaterfixed = self.ParameterDict[self.oamwaterfixed.Name] = floatParameter(
             "Water Cost",
             DefaultValue=-1.0,
@@ -4722,10 +4743,12 @@ class Economics:
             UnitType=Units.CURRENCYFREQUENCY,
             PreferredUnits=CurrencyFrequencyUnit.MDOLLARSPERYEAR,
             CurrentUnits=CurrencyFrequencyUnit.MDOLLARSPERYEAR,
-            ToolTipText=f'Default correlation: Assumes $3.50/1,000 gallons of water. '
-                        f'Provide {self.oamwateradjfactor.Name} to multiply the default correlation.'
-            # Note: $3.50 could possibly be parameterized, but adjustment factor param serves the same purpose for now.
+            ToolTipText='Mean annual makeup-water O&M based on wellfield production, or the fixed Water Cost.'
         )
+        self.annual_water_cost = OutputParameter(
+            "Annual Makeup Water Cost", value=[], UnitType=Units.CURRENCYFREQUENCY,
+            CurrentUnits=CurrencyFrequencyUnit.MDOLLARSPERYEAR, PreferredUnits=CurrencyFrequencyUnit.MDOLLARSPERYEAR)
+        self.OutputParameterDict[self.annual_water_cost.Name] = self.annual_water_cost
         self.CCap = self.OutputParameterDict[self.CCap.Name] = OutputParameter(
             Name="Total Capital Cost",
             display_name='Total capital costs',
@@ -5540,6 +5563,9 @@ class Economics:
         model.logger.info(f'Init {__class__!s}: {sys._getframe().f_code.co_name}')
 
         # capital costs
+        cascade = getattr(model.surfaceplant, "cascade_economics", None)
+        if cascade is not None:
+            cascade.calculate(model)
         self.calculate_wellfield_costs(model)
         self.Cstim.value = self.calculate_stimulation_costs(model).to(self.Cstim.CurrentUnits).magnitude
         self.calculate_field_gathering_costs(model)
@@ -5868,6 +5894,17 @@ class Economics:
                     (model.wellbores.nprod.value + model.wellbores.ninj.value) * 750 * 500. + self.Cpumps) / 1E6
 
     def calculate_plant_costs(self, model: Model) -> None:
+        plant = model.surfaceplant
+        cascade = getattr(plant, "cascade_economics", None)
+        if cascade is not None and cascade.has_capex:
+            self.Cplant.value = cascade.capex
+            ratio = self.CAPEX_heat_electricity_plant_ratio
+            if not ratio.Provided:
+                orc_cost = plant.circuit.components[plant.orc].capex.value
+                ratio.value = orc_cost / cascade.capex if cascade.capex else 0.
+            self.CAPEX_cost_electrical_plant.value = cascade.capex * ratio.value
+            self.CAPEX_cost_heat_plant.value = cascade.capex - self.CAPEX_cost_electrical_plant.value
+            return
         direct_use_heat_default_cost_musd_per_kwth = 250E-6  # TODO parameterize
 
         design_heat_extracted_mw = Economics._dispatch_summary_metric(
@@ -5986,7 +6023,7 @@ class Economics:
                     print(f'Warning: {msg}')
                     model.logger.warning(msg)
 
-            if model.surfaceplant.plant_type.value == PlantType.SUB_CRITICAL_ORC:
+            if model.surfaceplant.plant_type.value in (PlantType.SUB_CRITICAL_ORC, PlantType.CASCADE):
                 MaxProducedTemperature = np.max(model.surfaceplant.TenteringPP.value)
                 if MaxProducedTemperature < 150.:
                     C3 = -1.458333E-3
@@ -6309,6 +6346,16 @@ class Economics:
             )
 
     def calculate_operating_and_maintenance_costs(self, model: Model) -> None:
+        model.wellbores.calculate_annual_water_balance(model)
+        volume = model.wellbores.annual_makeup_volume.value
+        if self.oamtotalfixed.Valid:
+            # Total O&M already covers water. Keep the physical meter available.
+            self.annual_water_cost.value = np.zeros_like(volume)
+        elif self.oamwaterfixed.Valid:
+            self.annual_water_cost.value = np.full_like(volume, self.oamwaterfixed.value)
+        else:
+            self.annual_water_cost.value = volume * self.makeup_water_price.value * self.oamwateradjfactor.value / 1.e6
+        self.Coamwater.value = float(np.mean(self.annual_water_cost.value))
         # O&M costs
         # calculate first O&M costs independent of whether oamtotalfixed is provided or not
         # additional electricity cost for heat pump as end-use
@@ -6357,11 +6404,17 @@ class Economics:
             self.Claborcorrelation = self.Claborcorrelation * 1.1
 
             # plant O&M cost
-            if self.oamplantfixed.Valid:
+            cascade = getattr(model.surfaceplant, "cascade_economics", None)
+            if cascade is not None and cascade.has_om:
+                self.Coamplant.value = cascade.fixed_om
+            elif self.oamplantfixed.Valid:
                 self.Coamplant.value = self.oamplantfixed.value
             else:
                 self.Coamplant.value = self.oamplantadjfactor.value * (
                     1.5 / 100. * self.Cplant.value + 0.75 * self.Claborcorrelation)
+            if cascade is not None:
+                # Startup fees supplement the base plant O&M even when its cost is estimated.
+                self.Coamplant.value += np.mean(cascade.variable_om)
 
             # wellfield O&M cost
             if self.oamwellfixed.Valid:
@@ -6369,17 +6422,6 @@ class Economics:
             else:
                 self.Coamwell.value = self.oamwelladjfactor.value * (
                     1. / 100. * (self.Cwell.value + self.Cgath.value) + 0.25 * self.Claborcorrelation)
-
-            # water O&M cost
-            if self.oamwaterfixed.Valid:
-                self.Coamwater.value = self.oamwaterfixed.value
-            else:
-                # here is assumed 1 l per kg maybe correct with real temp. (M$/year) 925$/ML = 3.5$/1,000 gallon
-                # TODO parameterize
-                self.Coamwater.value = self.oamwateradjfactor.value * (model.wellbores.nprod.value *
-                                                                       model.wellbores.prodwellflowrate.value *
-                                                                       model.reserv.waterloss.value * model.surfaceplant.utilization_factor.value *
-                                                                       365. * 24. * 3600. / 1E6 * 925. / 1E6)
 
             # additional O&M cost for absorption chiller if used
             if model.surfaceplant.plant_type.value in (PlantType.ABSORPTION_CHILLER, PlantType.HEATING_AND_COOLING):  # absorption chiller:
@@ -6420,6 +6462,9 @@ class Economics:
 
         else:
             self.Coam.value = self.oamtotalfixed.value  # total O&M cost (M$/year)
+            cascade = getattr(model.surfaceplant, "cascade_economics", None)
+            if cascade is not None:
+                self.Coam.value += np.mean(cascade.variable_om)
 
         if model.wellbores.redrill.value > 0:
             # account for well redrilling
@@ -6527,6 +6572,9 @@ class Economics:
                     # friendly by only requiring enabling/disabling 2 parameters rather than up to 6.
 
     def royalty_electricity_kwh(self, model):
+        cascade = getattr(model.surfaceplant, "cascade_economics", None)
+        if cascade is not None and cascade.meters_grid_separately:
+            return model.surfaceplant.grid_export_kwh
         if getattr(model, 'dispatch_results', None) is not None:
             # Only exported electricity earns a sales royalty. Imports in other hours
             # can affect net project cash flow without reducing the royalty base.
@@ -6539,6 +6587,10 @@ class Economics:
         plant = model.surfaceplant
         dispatch = getattr(model, 'dispatch_results', None) is not None
         native_dispatch = dispatch and self.econmodel.value != EconomicModel.SAM_SINGLE_OWNER_PPA
+        cascade = getattr(plant, "cascade_economics", None)
+        if cascade is not None and cascade.meters_grid_separately:
+            purchases = quantity(plant.grid_import_kwh, "kWh/yr") * plant.electricity_cost_to_buy.quantity()
+            return purchases.to(units).magnitude
         if plant.plant_type.value != PlantType.HEATING_AND_COOLING and not native_dispatch:
             return np.zeros(plant.plant_lifetime.value)
 
@@ -6554,6 +6606,23 @@ class Economics:
         costs = (energy * plant.electricity_cost_to_buy.quantity()).to(units).magnitude
         if plant.plant_type.value == PlantType.DISTRICT_HEATING:
             costs = costs + self.annualngcost.quantity().to(units).magnitude
+        return costs
+
+    def annual_water_cost_adjustment(self, units):
+        """Only the year-to-year difference is additional to the mean water cost already in Coam."""
+        annual = np.asarray(self.annual_water_cost.quantity().to(units).magnitude)
+        if annual.size == 0:
+            return 0.
+        return annual - annual.mean()
+
+    def annual_operating_cost_adjustment(self, model, units):
+        costs = self.annual_variable_energy_cost(model, units)
+        costs = costs + self.annual_water_cost_adjustment(units)
+        cascade = getattr(model.surfaceplant, "cascade_economics", None)
+        if cascade is not None:
+            # Coam includes the lifetime mean of throughput charges and startup fees.
+            variation = cascade.variable_om - np.mean(cascade.variable_om)
+            costs = costs + quantity(variation, "MUSD/yr").to(units).magnitude
         return costs
 
     def customer_heat_kwh(self, model):
@@ -6592,6 +6661,12 @@ class Economics:
         plant = model.surfaceplant
         basis = self.royalty_revenue_basis.value
         rates = self.get_royalty_rate_schedule(model)
+        cascade = getattr(plant, "cascade_economics", None)
+        if cascade is not None and cascade.exports:
+            for product in (RoyaltyRevenueBasis.ELECTRICITY, RoyaltyRevenueBasis.HEAT, RoyaltyRevenueBasis.COOLING):
+                if basis.includes(product) and (include_electricity or product != RoyaltyRevenueBasis.ELECTRICITY):
+                    royalties[product.value] = cascade.product_sales[product.name.lower()] * 1e6 * np.asarray(rates)
+            return royalties
 
         def add(product, energy_kwh, start, end, escalation_start, escalation_rate):
             prices = BuildPricingModel(len(rates), start.value, end_price_or_max(end), escalation_start.value,
@@ -6782,12 +6857,30 @@ class Economics:
             dispatch_district = (model.surfaceplant.plant_type.value == PlantType.DISTRICT_HEATING
                                  and getattr(model, 'dispatch_results', None) is not None)
             electric_sales = model.surfaceplant.NetkWhProduced.value
-            if (getattr(model, 'dispatch_results', None) is not None and
+            cascade = getattr(model.surfaceplant, "cascade_economics", None)
+            if cascade is not None and cascade.meters_grid_separately:
+                electric_sales = model.surfaceplant.grid_export_kwh
+            elif (getattr(model, 'dispatch_results', None) is not None and
                     model.surfaceplant.enduse_option.value.has_electricity_component and
                     self.econmodel.value != EconomicModel.SAM_SINGLE_OWNER_PPA):
                 electric_sales = self.royalty_electricity_kwh(model)
             # Based on the style of the project, calculate the revenue & cumulative revenue
-            if model.surfaceplant.enduse_option.value == EndUseOptions.ELECTRICITY:
+            if cascade is not None and cascade.exports:
+                for product, revenue, cumulative, price, credit in (
+                    ("electricity", self.ElecRevenue, self.ElecCummRevenue, self.ElecPrice, self.PTCElecPrice),
+                    ("heat", self.HeatRevenue, self.HeatCummRevenue, self.HeatPrice, self.PTCHeatPrice),
+                    ("cooling", self.CoolingRevenue, self.CoolingCummRevenue, self.CoolingPrice, self.PTCCoolingPrice),
+                ):
+                    sales = cascade.product_sales[product]
+                    kwh = cascade.product_mwh[product] * 1000.
+                    # Standard price and revenue outputs include applicable production credits.
+                    price.value = (np.divide(sales * 1e6, kwh, out=np.zeros_like(sales), where=kwh > 0)
+                                   + np.asarray(credit)).tolist()
+                    revenue.value = [0.] * model.surfaceplant.construction_years.value + (sales + kwh * credit / 1e6).tolist()
+                    cumulative.value = np.cumsum(revenue.value).tolist()
+                self.TotalRevenue.value = np.sum([self.ElecRevenue.value, self.HeatRevenue.value,
+                                                  self.CoolingRevenue.value], axis=0).tolist()
+            elif model.surfaceplant.enduse_option.value == EndUseOptions.ELECTRICITY:
                 self.ElecRevenue.value, self.ElecCummRevenue.value = CalculateRevenue(
                     model.surfaceplant.plant_lifetime.value, model.surfaceplant.construction_years.value,
                     electric_sales, self.ElecPrice.value)
@@ -6866,9 +6959,9 @@ class Economics:
     #                self.Coam.value, self.TotalRevenue.value, self.TotalCummRevenue.value)
 
             construction = model.surfaceplant.construction_years.value
-            energy_costs = self.annual_variable_energy_cost(model, self.Coam.CurrentUnits.value)
-            for year, energy_cost in enumerate(energy_costs):
-                self.TotalRevenue.value[construction + year] -= self.Coam.value + energy_cost
+            adjustments = self.annual_operating_cost_adjustment(model, self.Coam.CurrentUnits.value)
+            for year, adjustment in enumerate(adjustments):
+                self.TotalRevenue.value[construction + year] -= self.Coam.value + adjustment
 
             # Now do a one-time calculation that calculates the cumulative cash flow after everything else has been accounted for
             for i in range(1, model.surfaceplant.plant_lifetime.value + model.surfaceplant.construction_years.value, 1):

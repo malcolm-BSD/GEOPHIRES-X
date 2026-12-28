@@ -770,6 +770,7 @@ class DispatchFrameworkTestCase(BaseTestCase):
             "Maximum Dispatch Flow Fraction": ParameterEntry(Name="Maximum Dispatch Flow Fraction", sValue="1.2"),
             "Dispatch Analysis Start Year": ParameterEntry(Name="Dispatch Analysis Start Year", sValue="3"),
             "Dispatch Analysis End Year": ParameterEntry(Name="Dispatch Analysis End Year", sValue="5"),
+            "Water Loss Fraction": ParameterEntry(Name="Water Loss Fraction", sValue="0.02"),
             "Annual Heat Demand": ParameterEntry(Name="Annual Heat Demand", sValue=csv_file),
         }
 
@@ -781,6 +782,18 @@ class DispatchFrameworkTestCase(BaseTestCase):
         self.assertEqual(5, model.dispatch_results.analysis_end_year)
         self.assertEqual((3 - 1) * 8760 + 1, model.dispatch_results.simulation_start_hour)
         self.assertEqual([3, 4], model.dispatch_results.annual_aggregates["analysis_years"])
+        dispatch = model.dispatch_results
+        production = dispatch.hourly_flow * dispatch.hourly_runtime_fraction * model.wellbores.nprod.value
+        makeup_m3 = production.reshape(2, 8760).sum(axis=1) * 3600 * 0.02 / 1000
+        volumes = model.wellbores.annual_makeup_volume.value
+        self.assertEqual(5, len(volumes))
+        self.assertTrue(all(volumes > 0))
+        np.testing.assert_allclose(volumes[2:4], makeup_m3)
+        costs = model.economics.annual_water_cost.value
+        np.testing.assert_allclose(costs, volumes * 0.925 / 1e6)
+        np.testing.assert_allclose(
+            model.economics.annual_water_cost_adjustment("USD/yr"), (costs - costs.mean()) * 1e6, atol=1e-8
+        )
         self.assertEqual(3.0, model.dispatch_results.summary_metrics["dispatch_analysis_start_year"])
         self.assertEqual(5.0, model.dispatch_results.summary_metrics["dispatch_analysis_end_year"])
         self.assertTrue(all(value > 0.0 for value in model.surfaceplant.HeatkWhExtracted.value[:5]))

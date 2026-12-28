@@ -1,6 +1,9 @@
 graft docs
 graft src
 graft benchmarks
+include output/pdf/geophires-hot-brine-cascade.pdf
+include output/pdf/geophires-hot-brine-cascade.png
+include output/pdf/geophires-hot-brine-cascade.svg
 graft ci
 graft tests
 graft base_test_case

@@ -35,6 +35,7 @@ from geophires_x.OutputsEconomics import (
 )
 from geophires_x.OutputsEngineering import engineering_parameter_output_items
 from geophires_x.OutputsProfiles import (
+    annual_makeup_water_report,
     annual_production_profile_table,
     production_profile_table,
 )
@@ -133,20 +134,21 @@ def print_outputs_rich(
     ahce = annual_production_profile_table(model, dispatch_report)
     cashflow = revenue_and_cashflow_profile_table(model)
     pumping_power_profiles = pumping_power_profile_table(model)
+    water_report = annual_makeup_water_report(model)
 
     if text_output_file.Provided:
         Write_RTF_Output(text_output_file.value, simulation_metadata, summary, economic_parameters,
                          engineering_parameters, resource_characteristics, reservoir_parameters,
                          reservoir_stimulation_results, capex, opex, surface_equipment_results, weather_results,
                          tess_results, dispatch_results, dispatch_profile_rows_table, sdac_results, addon_results, hce,
-                         ahce, cashflow, pumping_power_profiles, sdac_df, addon_df)
+                         ahce, cashflow, pumping_power_profiles, sdac_df, addon_df, water_report)
 
     if html_output_file.Provided:
         Write_HTML_Output(html_output_file.value, simulation_metadata, summary, economic_parameters,
                           engineering_parameters, resource_characteristics, reservoir_parameters,
                           reservoir_stimulation_results, capex, opex, surface_equipment_results, weather_results,
                           tess_results, dispatch_results, dispatch_profile_rows_table, sdac_results, addon_results, hce,
-                          ahce, cashflow, pumping_power_profiles, sdac_df, addon_df)
+                          ahce, cashflow, pumping_power_profiles, sdac_df, addon_df, water_report)
 
         if not dispatch_report:
             Plot_Tables_Into_HTML(model.surfaceplant.enduse_option, model.surfaceplant.plant_type,
@@ -256,7 +258,7 @@ def Write_Text_Output(output_path: str, simulation_metadata: list, summary: list
                       weather_results: list, tess_results: list, dispatch_results: list, dispatch_profile_rows_table: list,
                       sdac_results: list, addon_results: list, hce: pd.DataFrame, ahce: pd.DataFrame,
                       cashflow: pd.DataFrame, pumping_power_profiles: pd.DataFrame, sdac_df: pd.DataFrame,
-                      addon_df: pd.DataFrame) -> None:
+                      addon_df: pd.DataFrame, water_report: str = '') -> None:
     """
     This function writes out the text output
     :param output_path: the path to the output file
@@ -300,7 +302,7 @@ def Write_Text_Output(output_path: str, simulation_metadata: list, summary: list
             simulation_metadata, summary, economic_parameters, engineering_parameters, resource_characteristics,
             reservoir_parameters, reservoir_stimulation_results, capex, opex, surface_equipment_results,
             weather_results, tess_results, dispatch_results, dispatch_profile_rows_table, sdac_results, addon_results,
-            hce, ahce, cashflow, pumping_power_profiles, sdac_df, addon_df
+            hce, ahce, cashflow, pumping_power_profiles, sdac_df, addon_df, water_report
         ))
 
 
@@ -310,7 +312,8 @@ def Build_Text_Output(simulation_metadata: list, summary: list, economic_paramet
                       surface_equipment_results: list, weather_results: list, tess_results: list,
                       dispatch_results: list, dispatch_profile_rows_table: list, sdac_results: list,
                       addon_results: list, hce: pd.DataFrame, ahce: pd.DataFrame, cashflow: pd.DataFrame,
-                      pumping_power_profiles: pd.DataFrame, sdac_df: pd.DataFrame, addon_df: pd.DataFrame) -> str:
+                      pumping_power_profiles: pd.DataFrame, sdac_df: pd.DataFrame, addon_df: pd.DataFrame,
+                      water_report: str = '') -> str:
     buffer = io.StringIO()
     buffer.write(f'                               *****************{NL}')
     buffer.write(f'                               ***CASE REPORT***{NL}')
@@ -357,6 +360,7 @@ def Build_Text_Output(simulation_metadata: list, summary: list, economic_paramet
     if len(dispatch_profile_rows_table) > 0:
         Write_CSV_Text_Table(DISPATCH_PROFILE_CATEGORY_NAME, dispatch_profile_rows_table, buffer)
 
+    buffer.write(water_report)
     return buffer.getvalue()
 
 
@@ -370,12 +374,13 @@ def Write_RTF_Output(output_path: str, simulation_metadata: list, summary: list,
                      weather_results: list, tess_results: list, dispatch_results: list,
                      dispatch_profile_rows_table: list, sdac_results: list, addon_results: list,
                      hce: pd.DataFrame, ahce: pd.DataFrame, cashflow: pd.DataFrame,
-                     pumping_power_profiles: pd.DataFrame, sdac_df: pd.DataFrame, addon_df: pd.DataFrame) -> None:
+                     pumping_power_profiles: pd.DataFrame, sdac_df: pd.DataFrame, addon_df: pd.DataFrame,
+                     water_report: str = '') -> None:
     plain_text = Build_Text_Output(
         simulation_metadata, summary, economic_parameters, engineering_parameters, resource_characteristics,
         reservoir_parameters, reservoir_stimulation_results, capex, opex, surface_equipment_results,
         weather_results, tess_results, dispatch_results, dispatch_profile_rows_table, sdac_results, addon_results,
-        hce, ahce, cashflow, pumping_power_profiles, sdac_df, addon_df
+        hce, ahce, cashflow, pumping_power_profiles, sdac_df, addon_df, water_report
     )
 
     with open(output_path, 'w', encoding='ASCII', errors='ignore') as f:
@@ -536,7 +541,7 @@ def Write_HTML_Output(html_path: Optional[str], simulation_metadata: list, summa
                       weather_results: list, tess_results: list, dispatch_results: list,
                       dispatch_profile_rows_table: list, sdac_results: list, addon_results: list,
                       hce: pd.DataFrame, ahce: pd.DataFrame, cashflow: pd.DataFrame,
-                      pumping_power_profiles: pd.DataFrame, sdac_df: pd.DataFrame, addon_df: pd.DataFrame) -> None:
+                      pumping_power_profiles: pd.DataFrame, sdac_df: pd.DataFrame, addon_df: pd.DataFrame, water_report: str = '') -> None:
     """
     This function writes out the HTML output
     :param html_path: the path to the HTML output file.
@@ -607,6 +612,8 @@ def Write_HTML_Output(html_path: Optional[str], simulation_metadata: list, summa
         _complex_html_sections(hce, ahce, cashflow, pumping_power_profiles, addon_df, sdac_df),
     )
     _write_html_dispatch_profile_section(console, dispatch_profile_rows_table)
+    if water_report:
+        console.print(water_report, markup=False, highlight=False)
 
     if html_path is not None:
         console.save_html(html_path)

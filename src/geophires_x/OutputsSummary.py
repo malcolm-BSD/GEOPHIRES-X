@@ -89,6 +89,10 @@ def write_summary_of_results(
     f.write(NL)
     f.write(f"      {model.surfaceplant.enduse_option_output.display_name}: "
             f"{model.surfaceplant.enduse_option.value.value}\n")
+    water = model.wellbores.annual_makeup_volume
+    if len(water.value):
+        f.write(f"      Average Annual Makeup Water Volume:               {np.mean(water.value):10.2f} "
+                f"{water.CurrentUnits.value}/yr{NL}")
     report_thermal_economics = not dispatch_report or model.surfaceplant.plant_type.value == PlantType.HEATING_AND_COOLING
     if report_thermal_economics and model.surfaceplant.plant_type.value in SPECIAL_HEAT_PLANT_TYPES:
         f.write("      Surface Application: " + str(model.surfaceplant.plant_type.value.value) + NL)

@@ -1,0 +1,859 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="1238.4pt" height="828pt" viewBox="0 0 1238.4 828" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:date>2026-12-21T11:10:35.643772</dc:date>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.11.2, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 828
+L 1238.4 828
+L 1238.4 0
+L 0 0
+z
+" style="fill: #fbfcfa"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path d="M 40.32 98.64
+L 1198.08 98.64
+Q 1206.72 98.64 1206.72 107.28
+L 1206.72 340.56
+Q 1206.72 349.2 1198.08 349.2
+L 40.32 349.2
+Q 31.68 349.2 31.68 340.56
+L 31.68 107.28
+Q 31.68 98.64 40.32 98.64
+z
+" clip-path="url(#p66b970c4a9)" style="fill: #ffffff; stroke: #cbd8da; stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_3">
+    <path d="M 54.72 154.08
+L 204.48 154.08
+Q 210.24 154.08 210.24 159.84
+L 210.24 213.12
+Q 210.24 218.88 204.48 218.88
+L 54.72 218.88
+Q 48.96 218.88 48.96 213.12
+L 48.96 159.84
+Q 48.96 154.08 54.72 154.08
+z
+" clip-path="url(#p66b970c4a9)" style="fill: #fff5e9; stroke: #a94d21; stroke-width: 1.05; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_4">
+    <path d="M 254.88 149.76
+L 420.48 149.76
+Q 426.24 149.76 426.24 155.52
+L 426.24 217.44
+Q 426.24 223.2 420.48 223.2
+L 254.88 223.2
+Q 249.12 223.2 249.12 217.44
+L 249.12 155.52
+Q 249.12 149.76 254.88 149.76
+z
+" clip-path="url(#p66b970c4a9)" style="fill: #fff5e9; stroke: #a94d21; stroke-width: 1.05; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_5">
+    <path d="M 477.36 156.96
+L 592.56 156.96
+Q 598.32 156.96 598.32 162.72
+L 598.32 210.96
+Q 598.32 216.72 592.56 216.72
+L 477.36 216.72
+Q 471.6 216.72 471.6 210.96
+L 471.6 162.72
+Q 471.6 156.96 477.36 156.96
+z
+" clip-path="url(#p66b970c4a9)" style="fill: #f3eff9; stroke: #66478e; stroke-width: 1.05; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_6">
+    <path d="M 648.72 156.96
+L 757.44 156.96
+Q 763.2 156.96 763.2 162.72
+L 763.2 210.96
+Q 763.2 216.72 757.44 216.72
+L 648.72 216.72
+Q 642.96 216.72 642.96 210.96
+L 642.96 162.72
+Q 642.96 156.96 648.72 156.96
+z
+" clip-path="url(#p66b970c4a9)" style="fill: #fff5e9; stroke: #a94d21; stroke-width: 1.05; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_7">
+    <path d="M 815.04 138.96
+L 1003.68 138.96
+Q 1009.44 138.96 1009.44 144.72
+L 1009.44 185.04
+Q 1009.44 190.8 1003.68 190.8
+L 815.04 190.8
+Q 809.28 190.8 809.28 185.04
+L 809.28 144.72
+Q 809.28 138.96 815.04 138.96
+z
+" clip-path="url(#p66b970c4a9)" style="fill: #fff5e9; stroke: #a94d21; stroke-width: 1.05; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_8">
+    <path d="M 799.2 224.64
+L 933.12 224.64
+Q 938.88 224.64 938.88 230.4
+L 938.88 271.44
+Q 938.88 277.2 933.12 277.2
+L 799.2 277.2
+Q 793.44 277.2 793.44 271.44
+L 793.44 230.4
+Q 793.44 224.64 799.2 224.64
+z
+" clip-path="url(#p66b970c4a9)" style="fill: #fff5e9; stroke: #a94d21; stroke-width: 1.05; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_9">
+    <path d="M 970.56 224.64
+L 1098 224.64
+Q 1103.76 224.64 1103.76 230.4
+L 1103.76 271.44
+Q 1103.76 277.2 1098 277.2
+L 970.56 277.2
+Q 964.8 277.2 964.8 271.44
+L 964.8 230.4
+Q 964.8 224.64 970.56 224.64
+z
+" clip-path="url(#p66b970c4a9)" style="fill: #fff5e9; stroke: #a94d21; stroke-width: 1.05; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_10">
+    <path d="M 1121.76 162.72
+L 1186.56 162.72
+Q 1192.32 162.72 1192.32 168.48
+L 1192.32 209.52
+Q 1192.32 215.28 1186.56 215.28
+L 1121.76 215.28
+Q 1116 215.28 1116 209.52
+L 1116 168.48
+Q 1116 162.72 1121.76 162.72
+z
+" clip-path="url(#p66b970c4a9)" style="fill: #fff5e9; stroke: #a94d21; stroke-width: 1.05; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_11">
+    <path d="M 54.72 253.44
+L 204.48 253.44
+Q 210.24 253.44 210.24 259.2
+L 210.24 303.12
+Q 210.24 308.88 204.48 308.88
+L 54.72 308.88
+Q 48.96 308.88 48.96 303.12
+L 48.96 259.2
+Q 48.96 253.44 54.72 253.44
+z
+" clip-path="url(#p66b970c4a9)" style="fill: #fff5e9; stroke: #a94d21; stroke-width: 1.05; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_12">
+    <path d="M 40.32 359.28
+L 1198.08 359.28
+Q 1206.72 359.28 1206.72 367.92
+L 1206.72 623.52
+Q 1206.72 632.16 1198.08 632.16
+L 40.32 632.16
+Q 31.68 632.16 31.68 623.52
+L 31.68 367.92
+Q 31.68 359.28 40.32 359.28
+z
+" clip-path="url(#p66b970c4a9)" style="fill: #ffffff; stroke: #cbd8da; stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_13">
+    <path d="M 55.44 416.88
+L 217.44 416.88
+Q 223.2 416.88 223.2 422.64
+L 223.2 480.24
+Q 223.2 486 217.44 486
+L 55.44 486
+Q 49.68 486 49.68 480.24
+L 49.68 422.64
+Q 49.68 416.88 55.44 416.88
+z
+" clip-path="url(#p66b970c4a9)" style="fill: #eff6fd; stroke: #155fa5; stroke-width: 1.05; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_14">
+    <path d="M 331.2 424.8
+L 480.96 424.8
+Q 486.72 424.8 486.72 430.56
+L 486.72 472.32
+Q 486.72 478.08 480.96 478.08
+L 331.2 478.08
+Q 325.44 478.08 325.44 472.32
+L 325.44 430.56
+Q 325.44 424.8 331.2 424.8
+z
+" clip-path="url(#p66b970c4a9)" style="fill: #eff6fd; stroke: #155fa5; stroke-width: 1.05; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_15">
+    <path d="M 599.76 415.44
+L 794.16 415.44
+Q 799.92 415.44 799.92 421.2
+L 799.92 481.68
+Q 799.92 487.44 794.16 487.44
+L 599.76 487.44
+Q 594 487.44 594 481.68
+L 594 421.2
+Q 594 415.44 599.76 415.44
+z
+" clip-path="url(#p66b970c4a9)" style="fill: #f3eff9; stroke: #66478e; stroke-width: 1.05; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_16">
+    <path d="M 927.36 415.44
+L 1172.88 415.44
+Q 1178.64 415.44 1178.64 421.2
+L 1178.64 481.68
+Q 1178.64 487.44 1172.88 487.44
+L 927.36 487.44
+Q 921.6 487.44 921.6 481.68
+L 921.6 421.2
+Q 921.6 415.44 927.36 415.44
+z
+" clip-path="url(#p66b970c4a9)" style="fill: #eaf6f2; stroke: #007a72; stroke-width: 1.05; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_17">
+    <path d="M 331.2 542.88
+L 480.96 542.88
+Q 486.72 542.88 486.72 548.64
+L 486.72 599.76
+Q 486.72 605.52 480.96 605.52
+L 331.2 605.52
+Q 325.44 605.52 325.44 599.76
+L 325.44 548.64
+Q 325.44 542.88 331.2 542.88
+z
+" clip-path="url(#p66b970c4a9)" style="fill: #eff6fd; stroke: #155fa5; stroke-width: 1.05; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_18">
+    <path d="M 658.08 545.04
+L 839.52 545.04
+Q 845.28 545.04 845.28 550.8
+L 845.28 595.44
+Q 845.28 601.2 839.52 601.2
+L 658.08 601.2
+Q 652.32 601.2 652.32 595.44
+L 652.32 550.8
+Q 652.32 545.04 658.08 545.04
+z
+" clip-path="url(#p66b970c4a9)" style="fill: #eaf6f2; stroke: #007a72; stroke-width: 1.05; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_19">
+    <path d="M 40.32 642.96
+L 1198.08 642.96
+Q 1206.72 642.96 1206.72 651.6
+L 1206.72 774.72
+Q 1206.72 783.36 1198.08 783.36
+L 40.32 783.36
+Q 31.68 783.36 31.68 774.72
+L 31.68 651.6
+Q 31.68 642.96 40.32 642.96
+z
+" clip-path="url(#p66b970c4a9)" style="fill: #ffffff; stroke: #cbd8da; stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_20">
+    <path d="M 55.44 684.72
+L 220.32 684.72
+Q 226.08 684.72 226.08 690.48
+L 226.08 727.92
+Q 226.08 733.68 220.32 733.68
+L 55.44 733.68
+Q 49.68 733.68 49.68 727.92
+L 49.68 690.48
+Q 49.68 684.72 55.44 684.72
+z
+" clip-path="url(#p66b970c4a9)" style="fill: #f3eff9; stroke: #66478e; stroke-width: 1.05; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_21">
+    <path d="M 288 684.72
+L 520.56 684.72
+Q 526.32 684.72 526.32 690.48
+L 526.32 727.92
+Q 526.32 733.68 520.56 733.68
+L 288 733.68
+Q 282.24 733.68 282.24 727.92
+L 282.24 690.48
+Q 282.24 684.72 288 684.72
+z
+" clip-path="url(#p66b970c4a9)" style="fill: #f3eff9; stroke: #66478e; stroke-width: 1.05; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_22">
+    <path d="M 589.68 684.72
+L 825.12 684.72
+Q 830.88 684.72 830.88 690.48
+L 830.88 727.92
+Q 830.88 733.68 825.12 733.68
+L 589.68 733.68
+Q 583.92 733.68 583.92 727.92
+L 583.92 690.48
+Q 583.92 684.72 589.68 684.72
+z
+" clip-path="url(#p66b970c4a9)" style="fill: #f3eff9; stroke: #66478e; stroke-width: 1.05; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_23">
+    <path d="M 894.24 684.72
+L 1172.16 684.72
+Q 1177.92 684.72 1177.92 690.48
+L 1177.92 727.92
+Q 1177.92 733.68 1172.16 733.68
+L 894.24 733.68
+Q 888.48 733.68 888.48 727.92
+L 888.48 690.48
+Q 888.48 684.72 894.24 684.72
+z
+" clip-path="url(#p66b970c4a9)" style="fill: #f3eff9; stroke: #66478e; stroke-width: 1.05; stroke-linejoin: miter"/>
+   </g>
+   <g id="line2d_1">
+    <path d="M 31.68 794.88
+L 1206.72 794.88
+" clip-path="url(#p66b970c4a9)" style="fill: none; stroke: #cbd8da; stroke-width: 0.8; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_2">
+    <path d="M 325.44 149.76
+L 325.44 136.08
+L 130.32 136.08
+L 130.32 154.08
+" clip-path="url(#p66b970c4a9)" style="fill: none; stroke-dasharray: 3.75,2.5; stroke-dashoffset: 0; stroke: #405965; stroke-width: 1.25"/>
+   </g>
+   <g id="line2d_3">
+    <path d="M 210.24 185.76
+L 249.12 185.76
+" clip-path="url(#p66b970c4a9)" style="fill: none; stroke: #a94d21; stroke-width: 2.05"/>
+   </g>
+   <g id="line2d_4">
+    <path d="M 426.24 185.76
+L 471.6 185.76
+" clip-path="url(#p66b970c4a9)" style="fill: none; stroke: #a94d21; stroke-width: 2.05"/>
+   </g>
+   <g id="line2d_5">
+    <path d="M 598.32 185.76
+L 642.96 185.76
+" clip-path="url(#p66b970c4a9)" style="fill: none; stroke: #a94d21; stroke-width: 2.05"/>
+   </g>
+   <g id="line2d_6">
+    <path d="M 763.2 174.24
+L 784.8 174.24
+L 784.8 162.72
+L 809.28 162.72
+" clip-path="url(#p66b970c4a9)" style="fill: none; stroke: #a94d21; stroke-width: 2.05"/>
+   </g>
+   <g id="line2d_7">
+    <path d="M 763.2 199.44
+L 777.6 199.44
+L 777.6 250.56
+L 793.44 250.56
+" clip-path="url(#p66b970c4a9)" style="fill: none; stroke: #a94d21; stroke-width: 2.05"/>
+   </g>
+   <g id="line2d_8">
+    <path d="M 1009.44 163.44
+L 1058.4 163.44
+L 1058.4 179.28
+L 1116 179.28
+" clip-path="url(#p66b970c4a9)" style="fill: none; stroke: #a94d21; stroke-width: 2.05"/>
+   </g>
+   <g id="line2d_9">
+    <path d="M 938.88 250.56
+L 964.8 250.56
+" clip-path="url(#p66b970c4a9)" style="fill: none; stroke: #a94d21; stroke-width: 2.05"/>
+   </g>
+   <g id="line2d_10">
+    <path d="M 1103.76 250.56
+L 1110.24 250.56
+L 1110.24 203.76
+L 1116 203.76
+" clip-path="url(#p66b970c4a9)" style="fill: none; stroke: #a94d21; stroke-width: 2.05"/>
+   </g>
+   <g id="line2d_11">
+    <path d="M 1154.88 215.28
+L 1154.88 313.2
+L 363.6 313.2
+L 363.6 223.2
+" clip-path="url(#p66b970c4a9)" style="fill: none; stroke: #a94d21; stroke-width: 2.05"/>
+   </g>
+   <g id="line2d_12">
+    <path d="M 288.72 223.2
+L 288.72 281.52
+L 210.24 281.52
+" clip-path="url(#p66b970c4a9)" style="fill: none; stroke: #a94d21; stroke-width: 2.05"/>
+   </g>
+   <g id="line2d_13">
+    <path d="M 223.2 450.72
+L 325.44 450.72
+" clip-path="url(#p66b970c4a9)" style="fill: none; stroke: #155fa5; stroke-width: 2.05"/>
+   </g>
+   <g id="line2d_14">
+    <path d="M 486.72 450.72
+L 594 450.72
+" clip-path="url(#p66b970c4a9)" style="fill: none; stroke: #155fa5; stroke-width: 2.05"/>
+   </g>
+   <g id="line2d_15">
+    <path d="M 799.92 450.72
+L 921.6 450.72
+" clip-path="url(#p66b970c4a9)" style="fill: none; stroke: #007a72; stroke-width: 2.05"/>
+   </g>
+   <g id="line2d_16">
+    <path d="M 360 478.08
+L 360 542.88
+" clip-path="url(#p66b970c4a9)" style="fill: none; stroke: #155fa5; stroke-width: 2.05"/>
+   </g>
+   <g id="line2d_17">
+    <path d="M 449.28 542.88
+L 449.28 478.08
+" clip-path="url(#p66b970c4a9)" style="fill: none; stroke: #155fa5; stroke-width: 2.05"/>
+   </g>
+   <g id="line2d_18">
+    <path d="M 1051.2 487.44
+L 1051.2 564.48
+L 845.28 564.48
+" clip-path="url(#p66b970c4a9)" style="fill: none; stroke: #007a72; stroke-width: 2.05"/>
+   </g>
+   <g id="line2d_19">
+    <path d="M 652.32 561.6
+L 486.72 561.6
+" clip-path="url(#p66b970c4a9)" style="fill: none; stroke: #007a72; stroke-width: 2.05"/>
+   </g>
+   <g id="line2d_20">
+    <path d="M 486.72 586.08
+L 652.32 586.08
+" clip-path="url(#p66b970c4a9)" style="fill: none; stroke: #007a72; stroke-width: 2.05"/>
+   </g>
+   <g id="line2d_21">
+    <path d="M 734.4 601.2
+L 734.4 615.6
+L 135.36 615.6
+L 135.36 486
+" clip-path="url(#p66b970c4a9)" style="fill: none; stroke: #007a72; stroke-width: 2.05"/>
+   </g>
+   <g id="line2d_22">
+    <path d="M 226.08 708.48
+L 282.24 708.48
+" clip-path="url(#p66b970c4a9)" style="fill: none; stroke: #66478e; stroke-width: 2.05"/>
+   </g>
+   <g id="line2d_23">
+    <path d="M 526.32 708.48
+L 583.92 708.48
+" clip-path="url(#p66b970c4a9)" style="fill: none; stroke: #66478e; stroke-width: 2.05"/>
+   </g>
+   <g id="line2d_24">
+    <path d="M 830.88 708.48
+L 888.48 708.48
+" clip-path="url(#p66b970c4a9)" style="fill: none; stroke: #66478e; stroke-width: 2.05"/>
+   </g>
+   <g id="patch_24">
+    <path d="M 130.32 154.08
+L 127.44 148.32
+L 133.2 148.32
+z
+" clip-path="url(#p66b970c4a9)" style="fill: #405965; stroke: #405965; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_25">
+    <path d="M 249.12 185.76
+L 241.92 182.304
+L 241.92 189.216
+z
+" clip-path="url(#p66b970c4a9)" style="fill: #a94d21; stroke: #a94d21; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_26">
+    <path d="M 471.6 185.76
+L 464.4 182.304
+L 464.4 189.216
+z
+" clip-path="url(#p66b970c4a9)" style="fill: #a94d21; stroke: #a94d21; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_27">
+    <path d="M 642.96 185.76
+L 635.76 182.304
+L 635.76 189.216
+z
+" clip-path="url(#p66b970c4a9)" style="fill: #a94d21; stroke: #a94d21; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_28">
+    <path d="M 809.28 162.72
+L 802.08 159.264
+L 802.08 166.176
+z
+" clip-path="url(#p66b970c4a9)" style="fill: #a94d21; stroke: #a94d21; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_29">
+    <path d="M 793.44 250.56
+L 786.24 247.104
+L 786.24 254.016
+z
+" clip-path="url(#p66b970c4a9)" style="fill: #a94d21; stroke: #a94d21; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_30">
+    <path d="M 1116 179.28
+L 1108.8 175.824
+L 1108.8 182.736
+z
+" clip-path="url(#p66b970c4a9)" style="fill: #a94d21; stroke: #a94d21; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_31">
+    <path d="M 964.8 250.56
+L 957.6 247.104
+L 957.6 254.016
+z
+" clip-path="url(#p66b970c4a9)" style="fill: #a94d21; stroke: #a94d21; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_32">
+    <path d="M 1116 203.76
+L 1108.8 200.304
+L 1108.8 207.216
+z
+" clip-path="url(#p66b970c4a9)" style="fill: #a94d21; stroke: #a94d21; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_33">
+    <path d="M 363.6 223.2
+L 360.144 230.4
+L 367.056 230.4
+z
+" clip-path="url(#p66b970c4a9)" style="fill: #a94d21; stroke: #a94d21; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_34">
+    <path d="M 210.24 281.52
+L 217.44 284.976
+L 217.44 278.064
+z
+" clip-path="url(#p66b970c4a9)" style="fill: #a94d21; stroke: #a94d21; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_35">
+    <path d="M 325.44 450.72
+L 318.24 447.264
+L 318.24 454.176
+z
+" clip-path="url(#p66b970c4a9)" style="fill: #155fa5; stroke: #155fa5; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_36">
+    <path d="M 594 450.72
+L 586.8 447.264
+L 586.8 454.176
+z
+" clip-path="url(#p66b970c4a9)" style="fill: #155fa5; stroke: #155fa5; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_37">
+    <path d="M 921.6 450.72
+L 914.4 447.264
+L 914.4 454.176
+z
+" clip-path="url(#p66b970c4a9)" style="fill: #007a72; stroke: #007a72; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_38">
+    <path d="M 360 542.88
+L 363.456 535.68
+L 356.544 535.68
+z
+" clip-path="url(#p66b970c4a9)" style="fill: #155fa5; stroke: #155fa5; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_39">
+    <path d="M 449.28 478.08
+L 445.824 485.28
+L 452.736 485.28
+z
+" clip-path="url(#p66b970c4a9)" style="fill: #155fa5; stroke: #155fa5; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_40">
+    <path d="M 845.28 564.48
+L 852.48 567.936
+L 852.48 561.024
+z
+" clip-path="url(#p66b970c4a9)" style="fill: #007a72; stroke: #007a72; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_41">
+    <path d="M 486.72 561.6
+L 493.92 565.056
+L 493.92 558.144
+z
+" clip-path="url(#p66b970c4a9)" style="fill: #007a72; stroke: #007a72; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_42">
+    <path d="M 652.32 586.08
+L 645.12 582.624
+L 645.12 589.536
+z
+" clip-path="url(#p66b970c4a9)" style="fill: #007a72; stroke: #007a72; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_43">
+    <path d="M 135.36 486
+L 131.904 493.2
+L 138.816 493.2
+z
+" clip-path="url(#p66b970c4a9)" style="fill: #007a72; stroke: #007a72; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_44">
+    <path d="M 282.24 708.48
+L 275.04 705.024
+L 275.04 711.936
+z
+" clip-path="url(#p66b970c4a9)" style="fill: #66478e; stroke: #66478e; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_45">
+    <path d="M 583.92 708.48
+L 576.72 705.024
+L 576.72 711.936
+z
+" clip-path="url(#p66b970c4a9)" style="fill: #66478e; stroke: #66478e; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_46">
+    <path d="M 888.48 708.48
+L 881.28 705.024
+L 881.28 711.936
+z
+" clip-path="url(#p66b970c4a9)" style="fill: #66478e; stroke: #66478e; stroke-linejoin: miter"/>
+   </g>
+   <g id="text_1">
+    <text style="font-weight: 700; font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #405965" x="31.68" y="24.197656" transform="rotate(-0 31.68 24.197656)">GEOPHIRES-X   /   SURFACE PLANT CASCADE</text>
+   </g>
+   <g id="text_2">
+    <text style="font-weight: 700; font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: end; fill: #405965" x="1206.72" y="24.197656" transform="rotate(-0 1206.72 24.197656)">SYSTEM MAP</text>
+   </g>
+   <g id="text_3">
+    <text style="font-weight: 700; font-size: 29px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #132c39" x="31.68" y="59.374336" transform="rotate(-0 31.68 59.374336)">Hot brine, power and cooling</text>
+   </g>
+   <g id="text_4">
+    <text style="font-size: 13px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #405965" x="32.4" y="81.137461" transform="rotate(-0 32.4 81.137461)">Two geothermal wells recharge a full brine tank. The tank supplies a separate plant loop that can operate while production is off.</text>
+   </g>
+   <g id="text_5">
+    <text style="font-weight: 700; font-size: 16px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #132c39" x="47.52" y="123.676875" transform="rotate(-0 47.52 123.676875)">Geothermal brine</text>
+   </g>
+   <g id="text_6">
+    <text style="font-size: 10.8px; font-family: 'DejaVu Sans'; text-anchor: end; fill: #405965" x="1189.44" y="122.325891" transform="rotate(-0 1189.44 122.325891)">Orange arrows carry project brine. Values shown are example inputs.</text>
+   </g>
+   <g id="text_7">
+    <text style="font-weight: 700; font-size: 12.1px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #a94d21" x="129.6" y="175.943637" transform="rotate(-0 129.6 175.943637)">Reservoir &amp; wells</text>
+   </g>
+   <g id="text_8">
+    <text style="font-size: 10.4px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #132c39" x="129.6" y="189.181969" transform="rotate(-0 129.6 189.181969)">3 km depth • 50°C/km</text>
+   </g>
+   <g id="text_9">
+    <text style="font-size: 10.4px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #132c39" x="129.6" y="202.861969" transform="rotate(-0 129.6 202.861969)">2 producers × 50 kg/s</text>
+   </g>
+   <g id="text_10">
+    <text style="font-weight: 700; font-size: 12.1px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #a94d21" x="337.68" y="169.103637" transform="rotate(-0 337.68 169.103637)">Hot brine tank</text>
+   </g>
+   <g id="text_11">
+    <text style="font-size: 10.4px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #132c39" x="337.68" y="182.341969" transform="rotate(-0 337.68 182.341969)">hot  •  2,000 m³</text>
+   </g>
+   <g id="text_12">
+    <text style="font-size: 10.4px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #132c39" x="337.68" y="196.021969" transform="rotate(-0 337.68 196.021969)">Charge band 125–135°C</text>
+   </g>
+   <g id="text_13">
+    <text style="font-size: 10.4px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #132c39" x="337.68" y="209.701969" transform="rotate(-0 337.68 209.701969)">Initial temperature 135°C</text>
+   </g>
+   <g id="text_14">
+    <text style="font-weight: 700; font-size: 12.1px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #66478e" x="534.96" y="176.303164" transform="rotate(-0 534.96 176.303164)">ORC</text>
+   </g>
+   <g id="text_15">
+    <text style="font-size: 10.4px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #132c39" x="534.96" y="189.541563" transform="rotate(-0 534.96 189.541563)">power</text>
+   </g>
+   <g id="text_16">
+    <text style="font-size: 10.4px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #132c39" x="534.96" y="203.221969" transform="rotate(-0 534.96 203.221969)">Organic Rankine cycle</text>
+   </g>
+   <g id="text_17">
+    <text style="font-weight: 700; font-size: 12.1px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #a94d21" x="703.08" y="176.303637" transform="rotate(-0 703.08 176.303637)">Fixed splitter</text>
+   </g>
+   <g id="text_18">
+    <text style="font-size: 10.4px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #132c39" x="703.08" y="189.541969" transform="rotate(-0 703.08 189.541969)">split</text>
+   </g>
+   <g id="text_19">
+    <text style="font-size: 10.068997px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #132c39" x="703.08" y="203.135973" transform="rotate(-0 703.08 203.135973)">Two parallel branches</text>
+   </g>
+   <g id="text_20">
+    <text style="font-weight: 700; font-size: 12.1px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #a94d21" x="909.36" y="154.343637" transform="rotate(-0 909.36 154.343637)">District exchanger</text>
+   </g>
+   <g id="text_21">
+    <text style="font-size: 10.4px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #132c39" x="909.36" y="167.581969" transform="rotate(-0 909.36 167.581969)">district  •  65°C outlet</text>
+   </g>
+   <g id="text_22">
+    <text style="font-size: 10.4px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #132c39" x="909.36" y="181.261969" transform="rotate(-0 909.36 181.261969)">$35/MWh heat</text>
+   </g>
+   <g id="text_23">
+    <text style="font-weight: 700; font-size: 12.1px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #a94d21" x="866.16" y="240.383637" transform="rotate(-0 866.16 240.383637)">Absorption chiller</text>
+   </g>
+   <g id="text_24">
+    <text style="font-size: 10.4px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #132c39" x="866.16" y="253.621969" transform="rotate(-0 866.16 253.621969)">chiller  •  driving side</text>
+   </g>
+   <g id="text_25">
+    <text style="font-size: 10.4px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #132c39" x="866.16" y="267.301969" transform="rotate(-0 866.16 267.301969)">68°C minimum outlet</text>
+   </g>
+   <g id="text_26">
+    <text style="font-weight: 700; font-size: 9.719293px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #a94d21" x="1034.28" y="239.765118" transform="rotate(-0 1034.28 239.765118)">Greenhouse exchanger</text>
+   </g>
+   <g id="text_27">
+    <text style="font-size: 9.512333px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #132c39" x="1034.28" y="253.391349" transform="rotate(-0 1034.28 253.391349)">greenhouse  •  45°C outlet</text>
+   </g>
+   <g id="text_28">
+    <text style="font-size: 10.4px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #132c39" x="1034.28" y="267.301969" transform="rotate(-0 1034.28 267.301969)">$25/MWh heat</text>
+   </g>
+   <g id="text_29">
+    <text style="font-weight: 700; font-size: 12.1px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #a94d21" x="1154.16" y="185.303637" transform="rotate(-0 1154.16 185.303637)">Mixer</text>
+   </g>
+   <g id="text_30">
+    <text style="font-size: 10.4px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #132c39" x="1154.16" y="198.541969" transform="rotate(-0 1154.16 198.541969)">mix</text>
+   </g>
+   <g id="text_31">
+    <text style="font-weight: 700; font-size: 12.1px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #a94d21" x="129.6" y="270.623637" transform="rotate(-0 129.6 270.623637)">Reinjection check</text>
+   </g>
+   <g id="text_32">
+    <text style="font-size: 10.4px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #132c39" x="129.6" y="283.861969" transform="rotate(-0 129.6 283.861969)">injection  •  2 injection wells</text>
+   </g>
+   <g id="text_33">
+    <text style="font-size: 10.4px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #132c39" x="129.6" y="297.541969" transform="rotate(-0 129.6 297.541969)">130°C design reference</text>
+   </g>
+   <g id="text_34">
+    <text style="font-size: 9.3px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #405965" x="227.52" y="129.856184" transform="rotate(-0 227.52 129.856184)">Tank charge request</text>
+   </g>
+   <g id="text_35">
+    <text style="font-weight: 700; font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #a94d21" x="779.04" y="149.477656" transform="rotate(-0 779.04 149.477656)">70%</text>
+   </g>
+   <g id="text_36">
+    <text style="font-weight: 700; font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #a94d21" x="760.32" y="238.037656" transform="rotate(-0 760.32 238.037656)">30%</text>
+   </g>
+   <g id="text_37">
+    <text style="font-weight: 700; font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #a94d21" x="378" y="302.377852" transform="rotate(-0 378 302.377852)">Mixed exchanger return to tank  •  59°C at 70/30 or 60°C at 75/25 when outlet targets are met</text>
+   </g>
+   <g id="text_38">
+    <text style="font-size: 11.3px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #405965" x="48.96" y="334.135793" transform="rotate(-0 48.96 334.135793)">Charging displaces an equal mass of mixed tank brine to injection. The mixer return goes back into the vessel.</text>
+   </g>
+   <g id="text_39">
+    <text style="font-weight: 700; font-size: 16px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #132c39" x="47.52" y="384.316875" transform="rotate(-0 47.52 384.316875)">Chilled water and waste heat</text>
+   </g>
+   <g id="text_40">
+    <text style="font-size: 10.8px; font-family: 'DejaVu Sans'; text-anchor: end; fill: #405965" x="1189.44" y="382.965891" transform="rotate(-0 1189.44 382.965891)">The same chiller links the brine and chilled-water circuits. Blue is cold supply. Teal is return water.</text>
+   </g>
+   <g id="text_41">
+    <text style="font-weight: 700; font-size: 12.1px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #155fa5" x="136.44" y="434.063637" transform="rotate(-0 136.44 434.063637)">Absorption chiller</text>
+   </g>
+   <g id="text_42">
+    <text style="font-size: 10.4px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #132c39" x="136.44" y="447.301969" transform="rotate(-0 136.44 447.301969)">chiller  •  chilled-water side</text>
+   </g>
+   <g id="text_43">
+    <text style="font-size: 10.4px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #132c39" x="136.44" y="460.981969" transform="rotate(-0 136.44 460.981969)">7°C supply  •  0.30 MW cooling</text>
+   </g>
+   <g id="text_44">
+    <text style="font-size: 10.4px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #132c39" x="136.44" y="474.661969" transform="rotate(-0 136.44 474.661969)">Thermal COP 0.70</text>
+   </g>
+   <g id="text_45">
+    <text style="font-weight: 700; font-size: 12.1px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #155fa5" x="406.08" y="447.743637" transform="rotate(-0 406.08 447.743637)">Cold supply header</text>
+   </g>
+   <g id="text_46">
+    <text style="font-size: 10.4px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #132c39" x="406.08" y="460.981969" transform="rotate(-0 406.08 460.981969)">supply</text>
+   </g>
+   <g id="text_47">
+    <text style="font-weight: 700; font-size: 12.1px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #66478e" x="696.96" y="434.063164" transform="rotate(-0 696.96 434.063164)">Data center</text>
+   </g>
+   <g id="text_48">
+    <text style="font-size: 10.4px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #132c39" x="696.96" y="447.301969" transform="rotate(-0 696.96 447.301969)">dc  •  up to 504 kW</text>
+   </g>
+   <g id="text_49">
+    <text style="font-size: 10.4px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #132c39" x="696.96" y="460.981969" transform="rotate(-0 696.96 460.981969)">24 kg/s circulation</text>
+   </g>
+   <g id="text_50">
+    <text style="font-size: 9.291988px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #132c39" x="696.96" y="474.374102" transform="rotate(-0 696.96 474.374102)">7°C maximum supply  •  12°C return limit</text>
+   </g>
+   <g id="text_51">
+    <text style="font-weight: 700; font-size: 12.1px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #007a72" x="1050.12" y="434.063637" transform="rotate(-0 1050.12 434.063637)">Waste-heat recovery exchanger</text>
+   </g>
+   <g id="text_52">
+    <text style="font-size: 10.4px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #132c39" x="1050.12" y="447.301969" transform="rotate(-0 1050.12 447.301969)">recovery  •  11°C outlet target</text>
+   </g>
+   <g id="text_53">
+    <text style="font-size: 10.4px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #132c39" x="1050.12" y="460.981969" transform="rotate(-0 1050.12 460.981969)">9°C in the sensitivity runs</text>
+   </g>
+   <g id="text_54">
+    <text style="font-size: 10.4px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #132c39" x="1050.12" y="474.661969" transform="rotate(-0 1050.12 474.661969)">$15/MWh recovered heat</text>
+   </g>
+   <g id="text_55">
+    <text style="font-weight: 700; font-size: 12.1px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #155fa5" x="406.08" y="563.663637" transform="rotate(-0 406.08 563.663637)">Chilled-water tank</text>
+   </g>
+   <g id="text_56">
+    <text style="font-size: 10.4px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #132c39" x="406.08" y="576.901969" transform="rotate(-0 406.08 576.901969)">tank  •  1.6 MWh usable</text>
+   </g>
+   <g id="text_57">
+    <text style="font-size: 10.4px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #132c39" x="406.08" y="590.581969" transform="rotate(-0 406.08 590.581969)">7°C cold / 12°C warm design</text>
+   </g>
+   <g id="text_58">
+    <text style="font-weight: 700; font-size: 12.1px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #007a72" x="748.8" y="569.423637" transform="rotate(-0 748.8 569.423637)">Warm return header</text>
+   </g>
+   <g id="text_59">
+    <text style="font-size: 10.4px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #132c39" x="748.8" y="582.661562" transform="rotate(-0 748.8 582.661562)">warm</text>
+   </g>
+   <g id="text_60">
+    <text style="font-weight: 700; font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #007a72" x="860.4" y="438.917656" transform="rotate(-0 860.4 438.917656)">DC warm return</text>
+   </g>
+   <g id="text_61">
+    <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: end; fill: #155fa5" x="350.64" y="513.078047" transform="rotate(-0 350.64 513.078047)">Charge</text>
+   </g>
+   <g id="text_62">
+    <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #155fa5" x="458.64" y="513.078047" transform="rotate(-0 458.64 513.078047)">Discharge</text>
+   </g>
+   <g id="text_63">
+    <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: end; fill: #007a72" x="1036.08" y="551.958047" transform="rotate(-0 1036.08 551.958047)">After recovery</text>
+   </g>
+   <g id="text_64">
+    <text style="font-size: 9.5px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #007a72" x="566.64" y="553.988145" transform="rotate(-0 566.64 553.988145)">Warm in on discharge</text>
+   </g>
+   <g id="text_65">
+    <text style="font-size: 9.5px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #007a72" x="568.8" y="601.508145" transform="rotate(-0 568.8 601.508145)">Warm out on charge</text>
+   </g>
+   <g id="text_66">
+    <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #007a72" x="146.88" y="581.478047" transform="rotate(-0 146.88 581.478047)">Back to chiller</text>
+   </g>
+   <g id="text_67">
+    <text style="font-weight: 700; font-size: 16px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #132c39" x="47.52" y="667.276875" transform="rotate(-0 47.52 667.276875)">Electricity and the grid meter</text>
+   </g>
+   <g id="text_68">
+    <text style="font-size: 10.8px; font-family: 'DejaVu Sans'; text-anchor: end; fill: #405965" x="1189.44" y="666.645891" transform="rotate(-0 1189.44 666.645891)">Purple follows electricity from generation to the point of sale.</text>
+   </g>
+   <g id="text_69">
+    <text style="font-weight: 700; font-size: 12.1px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #66478e" x="137.88" y="705.503637" transform="rotate(-0 137.88 705.503637)">ORC gross electricity</text>
+   </g>
+   <g id="text_70">
+    <text style="font-size: 10.4px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #132c39" x="137.88" y="718.741562" transform="rotate(-0 137.88 718.741562)">power</text>
+   </g>
+   <g id="text_71">
+    <text style="font-weight: 700; font-size: 12.1px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #66478e" x="404.28" y="705.503637" transform="rotate(-0 404.28 705.503637)">Deduct well pumping</text>
+   </g>
+   <g id="text_72">
+    <text style="font-size: 10.4px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #132c39" x="404.28" y="718.741969" transform="rotate(-0 404.28 718.741969)">Optional ORC event energy also enters here</text>
+   </g>
+   <g id="text_73">
+    <text style="font-weight: 700; font-size: 12.1px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #66478e" x="707.4" y="705.503637" transform="rotate(-0 707.4 705.503637)">Serve the data center</text>
+   </g>
+   <g id="text_74">
+    <text style="font-size: 10.4px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #132c39" x="707.4" y="718.741969" transform="rotate(-0 707.4 718.741969)">Onsite power is limited by available cooling</text>
+   </g>
+   <g id="text_75">
+    <text style="font-weight: 700; font-size: 12.1px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #66478e" x="1033.2" y="705.503637" transform="rotate(-0 1033.2 705.503637)">Grid export or purchase</text>
+   </g>
+   <g id="text_76">
+    <text style="font-size: 10.4px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #132c39" x="1033.2" y="718.741969" transform="rotate(-0 1033.2 718.741969)">Net export earns $80/MWh</text>
+   </g>
+   <g id="text_77">
+    <text style="font-size: 11.5px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #405965" x="48.96" y="762.587754" transform="rotate(-0 48.96 762.587754)">Economics prices the grid export and three external heat deliveries. Stored heat, internal cooling and onsite electricity stay inside the plant balance.</text>
+   </g>
+   <g id="text_78">
+    <text style="font-size: 9.5px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #405965" x="31.68" y="813.188145" transform="rotate(-0 31.68 813.188145)">feature/surface-plant-cascade   /   Reference example 70/30 and 11°C recovery   •   Tested settings 75/25 and 9°C</text>
+   </g>
+   <g id="text_79">
+    <text style="font-weight: 700; font-size: 9.5px; font-family: 'DejaVu Sans'; text-anchor: end; fill: #405965" x="1206.72" y="813.187773" transform="rotate(-0 1206.72 813.187773)">GEOPHIRES-X    •    1 / 3</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="p66b970c4a9">
+   <rect x="0" y="0" width="1238.4" height="828"/>
+  </clipPath>
+ </defs>
+</svg>

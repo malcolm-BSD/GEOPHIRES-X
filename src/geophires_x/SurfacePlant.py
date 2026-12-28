@@ -145,6 +145,21 @@ class SurfacePlant:
         :param D22: D22
         :return: injection temperature, reinjection temperature, and etau
         """
+        ReinjTemp, etau = self.power_cycle_performance(
+            ambient_temperature, TenteringPP, C01, C11, C21, D01, D11, D21, C02, C12, C22, D02, D12, D22,
+        )
+        if np.min(ReinjTemp) < Tinj:
+            user_injection_temp = Tinj
+            Tinj = np.min(ReinjTemp)
+            msg = (f'Model-calculated reinjection temperature ({Tinj:2f}) is lower than input reinjection temperature '
+                   f'({user_injection_temp}); input reinjection temperature will be ignored.')
+            model.logger.warning(msg)
+        return Tinj, ReinjTemp, etau
+
+    @staticmethod
+    def power_cycle_performance(ambient_temperature, TenteringPP, C01, C11, C21, D01, D11, D21,
+                                C02, C12, C22, D02, D12, D22):
+        """Return cycle brine outlet and utilization efficiency before any reinjection constraints."""
         ambient_temperature = np.asarray(ambient_temperature, dtype=float)
         Tfraction = np.where(
             ambient_temperature < 15.,
@@ -164,15 +179,7 @@ class SurfacePlant:
         reinjtul = D22*TenteringPP**2 + D12*TenteringPP + D02
         ReinjTemp = (1.-Tfraction)*reinjtll + Tfraction*reinjtul
 
-        # check if reinjectemp (model calculated) < Tinj (user provided)
-        if np.min(ReinjTemp) < Tinj:
-            user_injection_temp = Tinj
-            Tinj = np.min(ReinjTemp)
-            msg = (f'Model-calculated reinjection temperature ({Tinj:2f}) is lower than input reinjection temperature '
-                   f'({user_injection_temp}); input reinjection temperature will be ignored.')
-            model.logger.warning(msg)
-
-        return Tinj, ReinjTemp, etau
+        return ReinjTemp, etau
 
     def electricity_heat_production(self, enduse_option: EndUseOptions, availability: np.ndarray, etau: np.ndarray, nprod: int,
                                     prodwellflowrate: float, cpwater: float, ProducedTemperature: np.ndarray, Tinj: float,
@@ -1870,6 +1877,8 @@ class SurfacePlant:
                 key = ParameterToModify.Name.strip()
                 if key in model.InputParameters:
                     ParameterReadIn = copy.copy(model.InputParameters[key])
+                    if key == 'Power Plant Type' and ParameterReadIn.sValue.casefold() == 'cascade':
+                        ParameterReadIn.sValue = str(PlantType.CASCADE.int_value)
 
                     if ParameterToModify.Name == 'Heat Rate':
                         warn_once(

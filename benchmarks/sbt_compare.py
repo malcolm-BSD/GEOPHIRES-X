@@ -3,6 +3,8 @@
 import argparse
 import time
 from contextlib import ExitStack
+from functools import partial
+from inspect import signature
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -18,7 +20,10 @@ def capture(path, matrix_stats=False):
     model = Model(False, path)
     model.read_parameters()
     steps = []
+    accepted_times = []
     elapsed = []
+    uloop = model.reserv.Calculate_Uloop
+    observes_accepted_steps = "on_accepted_step" in signature(uloop).parameters
     if hasattr(sbt, "solve_step"):
         target, original = sbt, sbt.solve_step
     else:
@@ -28,11 +33,21 @@ def capture(path, matrix_stats=False):
         start = time.perf_counter()
         solution = original(*args)
         elapsed.append(time.perf_counter() - start)
-        steps.append(solution.ravel().copy())
+        if not observes_accepted_steps:
+            # Compatibility with older, single-solve-per-step benchmark revisions.
+            steps.append(solution.ravel().copy())
         return solution
+
+    def record_accepted(seconds, solution):
+        accepted_times.append(seconds)
+        steps.append(solution.copy())
 
     start = time.perf_counter()
     with ExitStack() as patches:
+        if observes_accepted_steps:
+            patches.enter_context(
+                patch.object(model.reserv, "Calculate_Uloop", partial(uloop, on_accepted_step=record_accepted))
+            )
         patches.enter_context(patch.object(target, original.__name__, record))
         if matrix_stats:
             import geophires_x.SBTLinearSolver as linear
@@ -53,11 +68,14 @@ def capture(path, matrix_stats=False):
         )
     print(f"{path.name}: model {time.perf_counter() - start:.3f}s; linear steps {sum(elapsed):.3f}s")
     states = np.array(steps)
+    seconds = model.reserv.NonLinearTime_temperature.value[:, 0]
+    if observes_accepted_steps:
+        np.testing.assert_array_equal(accepted_times, seconds[1:])
     return {
         "fluid_offsets": states[:, 0::3],
         "wall_offsets": states[:, 1::3],
         "pulses": states[:, 2::3],
-        "seconds": model.reserv.NonLinearTime_temperature.value[:, 0],
+        "seconds": seconds,
         "outlet": model.reserv.NonLinearTime_temperature.value[:, 1],
         "pressure": model.wellbores.DPOverall.value,
         "pump": model.wellbores.PumpingPower.value,

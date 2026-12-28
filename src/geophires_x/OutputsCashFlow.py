@@ -81,7 +81,7 @@ def _annual_operating_costs(model, cost):
     if econ.has_royalties and econ.econmodel.value != EconomicModel.SAM_SINGLE_OWNER_PPA:
         costs[construction:] += (econ.annual_royalty_cost.quantity().to(cost.CurrentUnits).magnitude[construction:]
                                  - econ.royalties_average_annual_cost.quantity().to(cost.CurrentUnits).magnitude)
-    costs[construction:] += econ.annual_variable_energy_cost(model, cost.CurrentUnits.value)
+    costs[construction:] += econ.annual_operating_cost_adjustment(model, cost.CurrentUnits.value)
     return costs
 
 
