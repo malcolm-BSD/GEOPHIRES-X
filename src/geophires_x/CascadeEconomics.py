@@ -30,7 +30,7 @@ class CascadeEconomics:
         for key, entry in entries.items():
             if not key.startswith("Export."):
                 continue
-            name = key.removeprefix("Export.")
+            name = key.partition(".")[2]
             source = entry.sValue
             if not name.isidentifier() or source not in sources:
                 raise ValueError(f"Invalid external sale {key}: {source}. Available meters: {', '.join(sources)}")
@@ -42,7 +42,7 @@ class CascadeEconomics:
             self.exports[name] = Export(source, sources[source], price)
             used.add(source)
         for key in entries:
-            if key.startswith("Price.") and key.removeprefix("Price.") not in self.exports:
+            if key.startswith("Price.") and key.partition(".")[2] not in self.exports:
                 raise ValueError(f"{key} requires a matching export")
 
         # Bypass can turn a grid exporter into a pumping load within a year.

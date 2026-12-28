@@ -41,11 +41,8 @@ class TestLoopBalance(unittest.TestCase):
                     raise EndFirstStep
                 return solve_step(*args)
 
-            with (
-                patch("geophires_x.SBTReservoir.WaterPropertyPredictor", return_value=predictor),
-                patch("geophires_x.SBTReservoir.solve_step", record),
-                self.assertRaises(EndFirstStep),
-            ):
+            predictor_patch = patch("geophires_x.SBTReservoir.WaterPropertyPredictor", return_value=predictor)
+            with predictor_patch, patch("geophires_x.SBTReservoir.solve_step", record), self.assertRaises(EndFirstStep):
                 model.reserv.Calculate(model)
             return accepted
 
