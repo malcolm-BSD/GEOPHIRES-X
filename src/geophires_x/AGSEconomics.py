@@ -63,19 +63,6 @@ class AGSEconomics(Economics.Economics):
             CurrentUnits=PercentUnit.TENTH,
             Required=True,
             ErrMessage="assume default Operation & Maintenance cost of surface plant expressed as fraction of total surface plant capital cost (0.015)",
-            UI={
-                "tab": "Economics",
-                "group": "Simple CLGS cost inputs",
-                "order": 1580,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {'parameter': 'Is AGS', 'operator': 'in', 'values': [True]},
-                                      {'parameter': 'Economic Model', 'operator': 'in', 'values': [4]},
-                                      {   'parameter': 'Reservoir Model',
-                                          'operator': 'in',
-                                          'values': [0, 1, 2, 3, 4, 5, 6, 7]}],
-                    'reason': 'Used only by the CLGS advanced closed-loop database calculation, but not by SBT.'},
-            },
         )
 
         # TODO migrate to parent class and integrate for CHP
@@ -90,20 +77,6 @@ class AGSEconomics(Economics.Economics):
             CurrentUnits=EnergyCostUnit.DOLLARSPERKW,
             Required=False,
             ErrMessage="assume default Capital cost for surface plant for direct-use system (100 $/kWth)",
-            UI={
-                "tab": "Economics",
-                "group": "Simple CLGS cost inputs",
-                "order": 1590,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {'parameter': 'Is AGS', 'operator': 'in', 'values': [True]},
-                                      {'parameter': 'Economic Model', 'operator': 'in', 'values': [4]},
-                                      {'parameter': 'End-Use Option', 'operator': 'in', 'values': [2]},
-                                      {   'parameter': 'Reservoir Model',
-                                          'operator': 'in',
-                                          'values': [0, 1, 2, 3, 4, 5, 6, 7]}],
-                    'reason': 'Used only by the CLGS direct-use heat calculation, but not by SBT.'},
-            },
         )
         self.Power_plant_cost_per_kWe.Required = True
 

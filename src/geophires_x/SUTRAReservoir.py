@@ -49,15 +49,6 @@ class SUTRAReservoir(Reservoir):
             UnitType=Units.NONE,
             ErrMessage="assume default SUTRA annual heat output file name (annual_heat.csv)",
             ToolTipText="SUTRA file with heat stored, heat supplied and efficiency for each year",
-            UI={
-                "tab": "Reservoir",
-                "group": "SUTRA output files",
-                "order": 700,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Reservoir Model', 'operator': 'in', 'values': [7]}],
-                    'reason': 'Used only by the SUTRA reservoir model.'},
-            },
         )
 
         self.sutraheatbudgetfilename = self.ParameterDict[self.sutraheatbudgetfilename.Name] = filenameParameter(
@@ -66,15 +57,6 @@ class SUTRAReservoir(Reservoir):
             UnitType=Units.NONE,
             ErrMessage="assume default SUTRA heat budget output file name (heat_budget.csv)",
             ToolTipText="SUTRA file with target heat and simulated heat for each SUTRA time step over lifetime",
-            UI={
-                "tab": "Reservoir",
-                "group": "SUTRA output files",
-                "order": 710,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Reservoir Model', 'operator': 'in', 'values': [7]}],
-                    'reason': 'Used only by the SUTRA reservoir model.'},
-            },
         )
 
         self.sutrabalanceandstoragewelloutputfilename = self.ParameterDict[self.sutrabalanceandstoragewelloutputfilename.Name] = filenameParameter(
@@ -83,15 +65,6 @@ class SUTRAReservoir(Reservoir):
             UnitType=Units.NONE,
             ErrMessage="assume default SUTRA balance and storage well output file name (balance_and_storage_well_output.csv)",
             ToolTipText="SUTRA file with well flow rate and temperature for each SUTRA time step over lifetime",
-            UI={
-                "tab": "Reservoir",
-                "group": "SUTRA output files",
-                "order": 720,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Reservoir Model', 'operator': 'in', 'values': [7]}],
-                    'reason': 'Used only by the SUTRA reservoir model.'},
-            },
         )
 
         self.AnnualHeatStored = self.OutputParameterDict[self.AnnualHeatStored.Name] = OutputParameter(

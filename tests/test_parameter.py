@@ -47,24 +47,12 @@ from tests.base_test_case import BaseTestCase
 
 
 class ParameterTestCase(BaseTestCase):
-    def test_parameter_ui_defaults_are_owned_by_each_parameter(self):
-        parameter = Parameter()
-
-        self.assertEqual(
-            {
-                "tab": "Project",
-                "group": "",
-                "order": 0,
-                "dependency": None,
-            },
-            parameter.UI,
-        )
-        self.assertIsNot(parameter.UI, Parameter().UI)
-
-        parameter_with_ui = Parameter(UI={"tab": "Economics", "order": 20})
-        self.assertEqual("Economics", parameter_with_ui.UI["tab"])
-        self.assertEqual(20, parameter_with_ui.UI["order"])
-        self.assertIsNone(parameter_with_ui.UI["dependency"])
+    def test_retired_ui_position_is_rejected(self):
+        for cls in (Parameter, floatParameter, listParameter):
+            with self.subTest(cls=cls), self.assertRaisesRegex(TypeError, "by keyword"):
+                cls(*([""] * 11), {})
+            with self.assertRaises(TypeError):
+                cls(UI={})
 
     def test_sbt_injection_temperature_profile_selector_uses_parameter_value(self):
         from geophires_x.SBTReservoir import SBTReservoir

@@ -525,18 +525,6 @@ class AGSWellBores(WellBores):
             CurrentUnits=TimeUnit.YEAR,
             ErrMessage="assume default for Closed Loop Calculation Start Year (0.01)",
             ToolTipText="Closed Loop Calculation Start Year",
-            UI={
-                "tab": "WellBores",
-                "group": "Multilateral wells",
-                "order": 480,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {'parameter': 'Is AGS', 'operator': 'in', 'values': [True]},
-                                      {   'parameter': 'Reservoir Model',
-                                          'operator': 'in',
-                                          'values': [0, 1, 2, 3, 4, 5, 6, 7]}],
-                    'reason': 'Used by the advanced closed-loop database calculation, but not by SBT.'},
-            },
         )
 
         # local variable initiation

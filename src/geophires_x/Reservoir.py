@@ -68,12 +68,6 @@ class Reservoir:
             Required=True,
             ErrMessage="run default reservoir model (Thermal Drawdown Percentage Model)",
             ToolTipText='; '.join([f'{it.int_value}: {it.value}' for it in ReservoirModel]),
-            UI={
-                "tab": "Project",
-                "group": "Model controls",
-                "order": 4,
-                "dependency": None,
-            },
         )
 
         self.depth = self.ParameterDict[self.depth.Name] = floatParameter(
@@ -88,12 +82,6 @@ class Reservoir:
             Required=True,
             ErrMessage="assume default reservoir depth (3 km)",
             ToolTipText="Depth of the reservoir",
-            UI={
-                "tab": "Reservoir",
-                "group": "Limits",
-                "order": 10,
-                "dependency": None,
-            },
         )
 
         self.Tmax = self.ParameterDict[self.Tmax.Name] = floatParameter(
@@ -108,12 +96,6 @@ class Reservoir:
             ErrMessage="assume default maximum temperature (400 deg.C)",
             ToolTipText="Maximum allowable reservoir temperature (e.g. due to drill bit or logging tools constraints). "
                         "GEOPHIRES will cap the drilling depth to stay below this maximum temperature.",
-            UI={
-                "tab": "Reservoir",
-                "group": "Limits",
-                "order": 20,
-                "dependency": None,
-            },
         )
 
         self.numseg = self.ParameterDict[self.numseg.Name] = intParameter(
@@ -138,12 +120,6 @@ class Reservoir:
             Required=True,
             ErrMessage="assume default geothermal gradients 1 (50 deg.C/km)",
             ToolTipText="Geothermal gradient(s)",
-            UI={
-                "tab": "Reservoir",
-                "group": "Gradient",
-                "order": 30,
-                "dependency": None,
-            },
         )
 
         self.gradient1 = self.ParameterDict[self.gradient1.Name] = floatParameter(
@@ -214,12 +190,6 @@ class Reservoir:
             CurrentUnits=LengthUnit.KILOMETERS,
             ErrMessage="assume default layer thicknesses (100,000, 0, 0, 0 km)",
             ToolTipText="Thicknesses of rock segments",
-            UI={
-                "tab": "Reservoir",
-                "group": "Gradient",
-                "order": 40,
-                "dependency": None,
-            },
         )
 
         self.layerthickness1 = self.ParameterDict[self.layerthickness1.Name] = floatParameter(
@@ -288,12 +258,6 @@ class Reservoir:
                         "heat in place. The fracture distribution is needed as input for the EGS fracture-based "
                         "reservoir models 1 and 2. " +
                         '; '.join([f'{it.int_value}: {it.name}: {it.value}' for it in ReservoirVolume]),
-            UI={
-                "tab": "Reservoir",
-                "group": "Reservoir volume and Fracture properties",
-                "order": 100,
-                "dependency": None,
-            },
         )
 
         self.fracshape = self.ParameterDict[self.fracshape.Name] = intParameter(
@@ -305,17 +269,6 @@ class Reservoir:
             ErrMessage="assume default fracture shape (1)",
             ToolTipText="Specifies the shape of the (identical) fractures in a fracture-based reservoir: " +
                         '; '.join([f'{it.int_value}: {it.value}' for it in FractureShape]),
-            UI={
-                "tab": "Reservoir",
-                "group": "Reservoir volume and Fracture properties",
-                "order": 150,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [
-                        {'parameter': 'Reservoir Volume Option', 'operator': 'in', 'values': [1, 2, 3]},
-                    ],
-                    'reason': 'Fracture geometry is not used when only reservoir volume is specified.'},
-            },
         )
 
         self.fracarea = self.ParameterDict[self.fracarea.Name] = floatParameter(
@@ -328,18 +281,6 @@ class Reservoir:
             CurrentUnits=AreaUnit.METERS2,
             ErrMessage="assume default fracture shape (1)",
             ToolTipText="Effective heat transfer area per fracture",
-            UI={
-                "tab": "Reservoir",
-                "group": "Reservoir volume and Fracture properties",
-                "order": 160,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [
-                        {'parameter': 'Reservoir Volume Option', 'operator': 'in', 'values': [1, 2, 3]},
-                        {'parameter': 'Fracture Shape', 'operator': 'in', 'values': [1]},
-                    ],
-                    'reason': 'Direct input for a circular fracture with known area.'},
-            },
         )
 
         self.fracheight = self.ParameterDict[self.fracheight.Name] = floatParameter(
@@ -352,18 +293,6 @@ class Reservoir:
             CurrentUnits=LengthUnit.METERS,
             ErrMessage="assume default fracture height (500 m)",
             ToolTipText="Diameter (if fracture shape = 2) or height (if fracture shape = 3 or 4) of each fracture",
-            UI={
-                "tab": "Reservoir",
-                "group": "Reservoir volume and Fracture properties",
-                "order": 170,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [
-                        {'parameter': 'Reservoir Volume Option', 'operator': 'in', 'values': [1, 2, 3]},
-                        {'parameter': 'Fracture Shape', 'operator': 'in', 'values': [2, 3, 4]},
-                    ],
-                    'reason': 'Direct input for diameter-defined circular, square, and rectangular fractures.'},
-            },
         )
 
         self.fracwidth = self.ParameterDict[self.fracwidth.Name] = floatParameter(
@@ -378,18 +307,6 @@ class Reservoir:
             ToolTipText="Total horizontal length of each fracture plane (from tip to tip). "
                         "Note: In some contexts this is called 'Fracture Length'; it refers to the fracture's lateral "
                         "extent, not its aperture or thickness.",
-            UI={
-                "tab": "Reservoir",
-                "group": "Reservoir volume and Fracture properties",
-                "order": 180,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [
-                        {'parameter': 'Reservoir Volume Option', 'operator': 'in', 'values': [1, 2, 3]},
-                        {'parameter': 'Fracture Shape', 'operator': 'in', 'values': [4]},
-                    ],
-                    'reason': 'Direct input only for a rectangular fracture.'},
-            },
         )
 
         fracnumb_allowable_range = list(range(1, _MAX_ALLOWED_FRACTURES + 1, 1))
@@ -400,20 +317,6 @@ class Reservoir:
             UnitType=Units.NONE,
             ErrMessage="assume default number of fractures (10)",
             ToolTipText="Number of identical parallel fractures in EGS fracture-based reservoir model.",
-            UI={
-                "tab": "Reservoir",
-                "group": "Reservoir volume and Fracture properties",
-                "order": 120,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Reservoir Volume Option',
-                                          'operator': 'in',
-                                          'values': [1, 3]},
-                                      {   'parameter': 'Number of Fractures per Stimulated Well',
-                                          'operator': 'provided',
-                                          'values': [False]}],
-                    'reason': 'Fracture count is an input only for Reservoir Volume Options 1 and 3.'},
-            },
         )
 
         # Variable is a workaround for the fact that model.economics has not been initialized yet.
@@ -430,21 +333,6 @@ class Reservoir:
                         f'(Note that injection wells are assumed to be stimulated by default; '
                         f'production wells are assumed to be stimulated if '
                         f'{model_economics_stimulation_cost_per_production_well_name} is provided.)',
-            UI={
-                "tab": "Reservoir",
-                "group": "Reservoir volume and Fracture properties",
-                "order": 130,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Reservoir Volume Option',
-                                          'operator': 'in',
-                                          'values': [1, 3]},
-                                      {   'parameter': 'Number of Fractures',
-                                          'operator': 'provided',
-                                          'values': [False]}],
-                    'reason': 'Alternative fracture-count input for Reservoir Volume Options 1 and 3; mutually '
-                              'exclusive with Number of Fractures.'},
-            },
         )
 
         self.fracsep = self.ParameterDict[self.fracsep.Name] = floatParameter(
@@ -458,15 +346,6 @@ class Reservoir:
             ErrMessage="assume default fracture separation (50 m)",
             ToolTipText="Separation of identical parallel fractures with uniform spatial distribution \
             in EGS fracture-based reservoir",
-            UI={
-                "tab": "Reservoir",
-                "group": "Reservoir volume and Fracture properties",
-                "order": 140,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Reservoir Volume Option', 'operator': 'in', 'values': [1, 2]}],
-                    'reason': 'Fracture separation is an input only for Reservoir Volume Options 1 and 2.'},
-            },
         )
 
         self.resvol = self.ParameterDict[self.resvol.Name] = floatParameter(
@@ -479,15 +358,6 @@ class Reservoir:
             CurrentUnits=VolumeUnit.METERS3,
             ErrMessage="assume default reservoir volume (1.25E8 m3)",
             ToolTipText="Geothermal reservoir volume",
-            UI={
-                "tab": "Reservoir",
-                "group": "Reservoir volume and Fracture properties",
-                "order": 110,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Reservoir Volume Option', 'operator': 'in', 'values': [2, 3, 4]}],
-                    'reason': 'Reservoir volume is calculated instead when Reservoir Volume Option is 1.'},
-            },
         )
 
         # noinspection SpellCheckingInspection
@@ -503,12 +373,6 @@ class Reservoir:
             ErrMessage="assume default water loss fraction (0)",
             ToolTipText="Fraction of water lost in the reservoir defined as "
                         "(total geofluid lost)/(total geofluid produced).",
-            UI={
-                "tab": "Reservoir",
-                "group": "Rock and flow properties",
-                "order": 280,
-                "dependency": None,
-            },
         )
 
         self.cprock = self.ParameterDict[self.cprock.Name] = floatParameter(
@@ -523,12 +387,6 @@ class Reservoir:
             Required=True,
             ErrMessage=" assume default reservoir heat capacity (1000 J/kg/K)",
             ToolTipText="Constant and uniform reservoir rock heat capacity",
-            UI={
-                "tab": "Reservoir",
-                "group": "Rock and flow properties",
-                "order": 200,
-                "dependency": None,
-            },
         )
 
         self.rhorock = self.ParameterDict[self.rhorock.Name] = floatParameter(
@@ -543,12 +401,6 @@ class Reservoir:
             Required=True,
             ErrMessage="assume default reservoir density (2700 kg/m^3)",
             ToolTipText="Constant and uniform reservoir rock density",
-            UI={
-                "tab": "Reservoir",
-                "group": "Rock and flow properties",
-                "order": 210,
-                "dependency": None,
-            },
         )
 
         self.krock = self.ParameterDict[self.krock.Name] = floatParameter(
@@ -562,12 +414,6 @@ class Reservoir:
             AllowFormulaInput=True,
             ErrMessage="assume default reservoir thermal conductivity (3 W/m/K)",
             ToolTipText="Constant and uniform reservoir rock thermal conductivity",
-            UI={
-                "tab": "Reservoir",
-                "group": "Rock and flow properties",
-                "order": 220,
-                "dependency": None,
-            },
         )
 
         self.permrock = self.ParameterDict[self.permrock.Name] = floatParameter(
@@ -581,15 +427,6 @@ class Reservoir:
             AllowFormulaInput=True,
             ErrMessage="assume default reservoir permeability (1E-13 m^2)",
             ToolTipText="Constant and uniform reservoir permeability",
-            UI={
-                "tab": "Reservoir",
-                "group": "Rock and flow properties",
-                "order": 230,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Reservoir Model', 'operator': 'in', 'values': [6]}],
-                    'reason': 'Used computationally only by the TOUGH2 reservoir model.'},
-            },
         )
 
         self.porrock = self.ParameterDict[self.porrock.Name] = floatParameter(
@@ -603,15 +440,6 @@ class Reservoir:
             AllowFormulaInput=True,
             ErrMessage="assume default reservoir porosity (0.04)",
             ToolTipText="Constant and uniform reservoir porosity",
-            UI={
-                "tab": "Reservoir",
-                "group": "Rock and flow properties",
-                "order": 240,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Reservoir Model', 'operator': 'in', 'values': [2, 6]}],
-                    'reason': 'Used by the linear heat sweep and TOUGH2 reservoir calculations.'},
-            },
         )
 
         self.Tsurf = self.ParameterDict[self.Tsurf.Name] = floatParameter(
@@ -626,12 +454,6 @@ class Reservoir:
             ErrMessage="assume default surface temperature (15 deg.C)",
             ToolTipText="Surface temperature used for calculating bottom-hole temperature "
                         "(with geothermal gradient and reservoir depth)",
-            UI={
-                "tab": "Project",
-                "group": "Model controls",
-                "order": 7,
-                "dependency": None,
-            },
         )
 
         self.usebuiltintough2model = False
@@ -694,12 +516,6 @@ class Reservoir:
             UnitType=Units.VOLUME,
             PreferredUnits=VolumeUnit.METERS3,
             CurrentUnits=VolumeUnit.METERS3,
-            UI={
-                "tab": "Reservoir",
-                "group": "",
-                "order": 1,
-                "dependency": None,
-            },
         )
 
         self.cpwater = self.OutputParameterDict[self.cpwater.Name] = floatParameter(
@@ -707,12 +523,6 @@ class Reservoir:
             value=0.0,
             UnitType=Units.NONE,
             ToolTipText='water heat capacity',
-            UI={
-                "tab": "Reservoir",
-                "group": "",
-                "order": 1,
-                "dependency": None,
-            },
         )
 
         self.rhowater = self.OutputParameterDict[self.rhowater.Name] = floatParameter(
@@ -720,24 +530,12 @@ class Reservoir:
             value=0.0,
             UnitType=Units.NONE,
             ToolTipText='water density',
-            UI={
-                "tab": "Reservoir",
-                "group": "",
-                "order": 1,
-                "dependency": None,
-            },
         )
 
         self.averagegradient = self.OutputParameterDict[self.averagegradient.Name] = floatParameter(
             "averagegradient",
             value=0.0,
             UnitType=Units.NONE,
-            UI={
-                "tab": "Reservoir",
-                "group": "",
-                "order": 1,
-                "dependency": None,
-            },
         )
 
         self.Trock = self.OutputParameterDict[self.Trock.Name] = OutputParameter(

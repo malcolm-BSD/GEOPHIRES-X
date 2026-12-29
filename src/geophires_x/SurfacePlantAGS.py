@@ -114,17 +114,6 @@ class SurfacePlantAGS(SurfacePlant):
             CurrentUnits=PercentUnit.TENTH,
             ErrMessage="assume default end-use efficiency factor (0.9)",
             ToolTipText="Constant thermal efficiency of the direct-use application",
-            UI={
-                "tab": "SurfacePlant",
-                "group": "Common plant operation",
-                "order": 50,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'End-Use Option',
-                                          'operator': 'in',
-                                          'values': [2, 31, 32, 41, 42, 51, 52]}],
-                    'reason': 'Used only when the selected end use has a direct-use heat component.'},
-            },
         )
 
         self.P0 = self.ParameterDict[self.P0.Name] = floatParameter(
@@ -138,19 +127,6 @@ class SurfacePlantAGS(SurfacePlant):
             CurrentUnits=PressureUnit.PASCAL,
             Required=True,
             ErrMessage="assume default Dead-state pressure (1e5 Pa)",
-            UI={
-                "tab": "SurfacePlant",
-                "group": "AGS thermodynamic reference",
-                "order": 700,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {'parameter': 'Is AGS', 'operator': 'in', 'values': [True]},
-                                      {   'parameter': 'Reservoir Model',
-                                          'operator': 'in',
-                                          'values': [0, 1, 2, 3, 4, 5, 6, 7]},
-                                      {'parameter': 'End-Use Option', 'operator': 'in', 'values': [1]}],
-                    'reason': 'Used for advanced closed-loop electricity exergy calculations, but not by SBT.'},
-            },
         )
 
         # Input data for electricity generation with CO2
@@ -166,20 +142,6 @@ class SurfacePlantAGS(SurfacePlant):
             CurrentUnits=PercentUnit.TENTH,
             Required=False,
             ErrMessage="assume default Isentropic efficiency for turbine when CO2 is working fluid (0.9)",
-            UI={
-                "tab": "SurfacePlant",
-                "group": "AGS CO2 power cycle",
-                "order": 710,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {'parameter': 'Is AGS', 'operator': 'in', 'values': [True]},
-                                      {   'parameter': 'Reservoir Model',
-                                          'operator': 'in',
-                                          'values': [0, 1, 2, 3, 4, 5, 6, 7]},
-                                      {'parameter': 'End-Use Option', 'operator': 'in', 'values': [1]},
-                                      {'parameter': 'Heat Transfer Fluid', 'operator': 'in', 'values': [2]}],
-                    'reason': 'Used only by the sCO2 advanced closed-loop electricity calculation.'},
-            },
         )
         self.Generator_efficiency = self.ParameterDict[self.Generator_efficiency.Name] = floatParameter(
             "Generator Conversion Efficiency",
@@ -192,20 +154,6 @@ class SurfacePlantAGS(SurfacePlant):
             CurrentUnits=PercentUnit.TENTH,
             Required=False,
             ErrMessage="assume default Conversion efficiency from mechanical turbine work to electricity (0.98)",
-            UI={
-                "tab": "SurfacePlant",
-                "group": "AGS CO2 power cycle",
-                "order": 720,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {'parameter': 'Is AGS', 'operator': 'in', 'values': [True]},
-                                      {   'parameter': 'Reservoir Model',
-                                          'operator': 'in',
-                                          'values': [0, 1, 2, 3, 4, 5, 6, 7]},
-                                      {'parameter': 'End-Use Option', 'operator': 'in', 'values': [1]},
-                                      {'parameter': 'Heat Transfer Fluid', 'operator': 'in', 'values': [2]}],
-                    'reason': 'Used only by the sCO2 advanced closed-loop electricity calculation.'},
-            },
         )
         self.Compressor_isentropic_efficiency = self.ParameterDict[
             self.Compressor_isentropic_efficiency.Name] = floatParameter(
@@ -219,20 +167,6 @@ class SurfacePlantAGS(SurfacePlant):
             CurrentUnits=PercentUnit.TENTH,
             Required=False,
             ErrMessage="assume default Isentropic efficiency for compressor when CO2 is working fluid (0.9)",
-            UI={
-                "tab": "SurfacePlant",
-                "group": "AGS CO2 power cycle",
-                "order": 730,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {'parameter': 'Is AGS', 'operator': 'in', 'values': [True]},
-                                      {   'parameter': 'Reservoir Model',
-                                          'operator': 'in',
-                                          'values': [0, 1, 2, 3, 4, 5, 6, 7]},
-                                      {'parameter': 'End-Use Option', 'operator': 'in', 'values': [1]},
-                                      {'parameter': 'Heat Transfer Fluid', 'operator': 'in', 'values': [2]}],
-                    'reason': 'Used only by the sCO2 advanced closed-loop electricity calculation.'},
-            },
         )
         self.Pre_Cooling_Delta_T = self.ParameterDict[self.Pre_Cooling_Delta_T.Name] = floatParameter(
             "CO2 Temperature Decline with Cooling",
@@ -245,20 +179,6 @@ class SurfacePlantAGS(SurfacePlant):
             CurrentUnits=TemperatureUnit.CELSIUS,
             Required=False,
             ErrMessage="assume default CO2 temperature decline with cooling after turbine and before compressor (12 degC)",
-            UI={
-                "tab": "SurfacePlant",
-                "group": "AGS CO2 power cycle",
-                "order": 740,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {'parameter': 'Is AGS', 'operator': 'in', 'values': [True]},
-                                      {   'parameter': 'Reservoir Model',
-                                          'operator': 'in',
-                                          'values': [0, 1, 2, 3, 4, 5, 6, 7]},
-                                      {'parameter': 'End-Use Option', 'operator': 'in', 'values': [1]},
-                                      {'parameter': 'Heat Transfer Fluid', 'operator': 'in', 'values': [2]}],
-                    'reason': 'Used only by the sCO2 advanced closed-loop electricity calculation.'},
-            },
         )
         self.Turbine_outlet_pressure = self.ParameterDict[self.Turbine_outlet_pressure.Name] = floatParameter(
             "CO2 Turbine Outlet Pressure",
@@ -271,20 +191,6 @@ class SurfacePlantAGS(SurfacePlant):
             CurrentUnits=PressureUnit.BAR,
             Required=False,
             ErrMessage="assume default CO2 turbine outlet pressure (81 bar)",
-            UI={
-                "tab": "SurfacePlant",
-                "group": "AGS CO2 power cycle",
-                "order": 750,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {'parameter': 'Is AGS', 'operator': 'in', 'values': [True]},
-                                      {   'parameter': 'Reservoir Model',
-                                          'operator': 'in',
-                                          'values': [0, 1, 2, 3, 4, 5, 6, 7]},
-                                      {'parameter': 'End-Use Option', 'operator': 'in', 'values': [1]},
-                                      {'parameter': 'Heat Transfer Fluid', 'operator': 'in', 'values': [2]}],
-                    'reason': 'Used only by the sCO2 advanced closed-loop electricity calculation.'},
-            },
         )
 
         # local variable initiation

@@ -68,8 +68,11 @@ class CombinedHeatingCoolingTestCase(unittest.TestCase):
         )
         for setting, should_warn in cases:
             with self.subTest(setting=setting), self.assertLogs(level="INFO") as messages:
-                model = self.campus_model(extra=setting)
-                warning = model.economics.royalty_revenue_basis.UI["warning"]["message"]
+                self.campus_model(extra=setting)
+                warning = (
+                    "Electricity-only royalties yield zero production royalties on thermal sales. "
+                    "Select Heat, Cooling, or All energy sales if the contract covers those sales."
+                )
                 self.assertEqual(any(record.getMessage() == warning for record in messages.records), should_warn)
 
     def test_sam_baseload_sales_credits_and_shared_costs(self):

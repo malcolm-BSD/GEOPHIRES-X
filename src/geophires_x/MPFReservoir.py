@@ -84,15 +84,6 @@ class MPFReservoir(Reservoir):
                         'Reservoir Model. '
                         'The default value provides maximum result stability; '
                         'lower values calculate faster but may reduce consistency.',
-            UI={
-                "tab": "Reservoir",
-                "group": "Thermal drawdown and output profile options",
-                "order": 420,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Reservoir Model', 'operator': 'in', 'values': [1]}],
-                    'reason': 'Used only by the multiple-parallel-fractures reservoir model.'},
-            },
         )
 
 

@@ -54,15 +54,6 @@ class CylindricalReservoir(Reservoir):
             Required=True,
             ErrMessage="assume default cylindrical reservoir depth (3 km)",
             ToolTipText="Depth of the inflow end of a cylindrical reservoir",
-            UI={
-                "tab": "Reservoir",
-                "group": "Cylindrical reservoir model",
-                "order": 500,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Reservoir Model', 'operator': 'in', 'values': [0]}],
-                    'reason': 'Used only by the simple cylindrical reservoir model.'},
-            },
         )
 
         self.OutputDepth = self.ParameterDict[self.OutputDepth.Name] = floatParameter(
@@ -77,15 +68,6 @@ class CylindricalReservoir(Reservoir):
             Required=True,
             ErrMessage="assume default cylindrical reservoir input depth (3 km)",
             ToolTipText="Depth of the outflow end of a cylindrical reservoir",
-            UI={
-                "tab": "Reservoir",
-                "group": "Cylindrical reservoir model",
-                "order": 510,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Reservoir Model', 'operator': 'in', 'values': [0]}],
-                    'reason': 'Used only by the simple cylindrical reservoir model.'},
-            },
         )
         self.Length = self.ParameterDict[self.Length.Name] = floatParameter(
             "Cylindrical Reservoir Length",
@@ -99,15 +81,6 @@ class CylindricalReservoir(Reservoir):
             Required=True,
             ErrMessage="assume default cylindrical reservoir length (4 km)",
             ToolTipText="Length of cylindrical reservoir",
-            UI={
-                "tab": "Reservoir",
-                "group": "Cylindrical reservoir model",
-                "order": 520,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Reservoir Model', 'operator': 'in', 'values': [0]}],
-                    'reason': 'Used only by the simple cylindrical reservoir model.'},
-            },
         )
         self.RadiusOfEffect = self.ParameterDict[self.RadiusOfEffect.Name] = floatParameter(
             "Cylindrical Reservoir Radius of Effect",
@@ -121,15 +94,6 @@ class CylindricalReservoir(Reservoir):
             ErrMessage="assume default cylindrical reservoir radius of effect (30 m)",
             ToolTipText="The radius of effect - the distance into the rock from the center of the cylinder that will"
                         + " be perturbed by at least 1 C",
-            UI={
-                "tab": "Reservoir",
-                "group": "Cylindrical reservoir model",
-                "order": 530,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Reservoir Model', 'operator': 'in', 'values': [0]}],
-                    'reason': 'Used only by the simple cylindrical reservoir model.'},
-            },
         )
         self.RadiusOfEffectFactor = self.ParameterDict[self.RadiusOfEffectFactor.Name] = floatParameter(
             "Cylindrical Reservoir Radius of Effect Factor",
@@ -143,15 +107,6 @@ class CylindricalReservoir(Reservoir):
             ErrMessage="assume default cyclindrical reservoir radius of effect reduction factor (0.1)",
             ToolTipText="The radius of effect reduction factor - to account for the fact that we cannot extract 100%"
                         + " of the heat in the cylinder.",
-            UI={
-                "tab": "Reservoir",
-                "group": "Cylindrical reservoir model",
-                "order": 540,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Reservoir Model', 'operator': 'in', 'values': [0]}],
-                    'reason': 'Used only by the simple cylindrical reservoir model.'},
-            },
         )
 
         sclass = str(__class__).replace("<class \'", "")
@@ -170,15 +125,6 @@ class CylindricalReservoir(Reservoir):
             Required=True,
             ErrMessage="assume default cyclindrical reservoir depth (3 km)",
             ToolTipText="Depth of the inflow end of a cyclindrical reservoir",
-            UI={
-                "tab": "Reservoir",
-                "group": "Cylindrical reservoir model",
-                "order": 550,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Reservoir Model', 'operator': 'in', 'values': [0]}],
-                    'reason': 'Used only by the simple cylindrical reservoir model.'},
-            },
         )
         self.waterloss = self.ParameterDict[self.waterloss.Name] = floatParameter(
             "Water Loss Fraction",
@@ -191,12 +137,6 @@ class CylindricalReservoir(Reservoir):
             CurrentUnits=PercentUnit.TENTH,
             ErrMessage="assume default water loss fraction (0)",
             ToolTipText="Fraction of water lost in the reservoir defined as (total geofluid lost)/(total geofluid produced).",
-            UI={
-                "tab": "Reservoir",
-                "group": "Rock and flow properties",
-                "order": 280,
-                "dependency": None,
-            },
         )
 
         # Results - used by other objects or printed in output downstream

@@ -56,20 +56,12 @@ class SBTWellbores(WellBores):
 
         self.loop_charge_pressure = self.ParameterDict['SBT Surface Charge Pressure'] = floatParameter(
             'SBT Surface Charge Pressure',
-            UI={'tab': 'WellBores', 'group': 'SBT hydraulics', 'order': 490,
-                'dependency': {'effect': 'enable', 'match': 'all',
-                               'conditions': [{'parameter': 'Reservoir Model', 'operator': 'in', 'values': [8]}],
-                               'reason': 'Used for SBT closed-loop hydraulics.'}},
             DefaultValue=10000., Min=1., Max=100000.,
             UnitType=Units.PRESSURE, PreferredUnits=PressureUnit.KPASCAL, CurrentUnits=PressureUnit.KPASCAL,
             ToolTipText='Absolute surface pressure for closed-loop water properties. Subsurface properties use '
                         'this pressure plus a reference hydrostatic column of 1000 kg/m^3.')
         self.surface_equipment_drop = self.ParameterDict['SBT Surface Equipment Pressure Drop'] = floatParameter(
             'SBT Surface Equipment Pressure Drop',
-            UI={'tab': 'WellBores', 'group': 'SBT hydraulics', 'order': 500,
-                'dependency': {'effect': 'enable', 'match': 'all',
-                               'conditions': [{'parameter': 'Reservoir Model', 'operator': 'in', 'values': [8]}],
-                               'reason': 'Used for SBT closed-loop hydraulics.'}},
             DefaultValue=68.95, Min=0., Max=100000.,
             UnitType=Units.PRESSURE, PreferredUnits=PressureUnit.KPASCAL, CurrentUnits=PressureUnit.KPASCAL,
             ToolTipText='Surface circuit loss per loop at the specified Production Flow Rate per Well. '
@@ -86,16 +78,6 @@ class SBTWellbores(WellBores):
             CurrentUnits=LengthUnit.METERS,
             ErrMessage='assume default for Vertical Section Length (2000.0 meters)',
             ToolTipText='length/depth to the bottom of the vertical wellbores',
-            UI={
-                "tab": "WellBores",
-                "group": "Multilateral wells",
-                "order": 310,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {'parameter': 'Reservoir Model', 'operator': 'in', 'values': [8]},
-                                      {'parameter': 'Well Geometry Configuration', 'operator': 'in', 'values': [1, 5]}],
-                    'reason': 'Used by implemented SBT U-loop and EavorLoop configurations.'},
-            },
         )
         self.vertical_wellbore_spacing = self.ParameterDict[self.vertical_wellbore_spacing.Name] = floatParameter(
             'Vertical Wellbore Spacing',
@@ -108,16 +90,6 @@ class SBTWellbores(WellBores):
             CurrentUnits=LengthUnit.METERS,
             ErrMessage='assume default for Vertical Wellbore Spacing (100.0 meters)',
             ToolTipText='Horizontal distance between vertical wellbores',
-            UI={
-                "tab": "WellBores",
-                "group": "Multilateral wells",
-                "order": 320,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {'parameter': 'Reservoir Model', 'operator': 'in', 'values': [8]},
-                                      {'parameter': 'Well Geometry Configuration', 'operator': 'in', 'values': [1, 5]}],
-                    'reason': 'Used by implemented SBT U-loop and EavorLoop configurations.'},
-            },
         )
         self.lateral_spacing = self.ParameterDict[self.lateral_spacing.Name] = floatParameter(
             'Lateral Spacing',
@@ -130,16 +102,6 @@ class SBTWellbores(WellBores):
             CurrentUnits=LengthUnit.METERS,
             ErrMessage='assume default for Lateral Spacing (100.0 meters)',
             ToolTipText='Horizontal distance between laterals',
-            UI={
-                "tab": "WellBores",
-                "group": "Multilateral wells",
-                "order": 370,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {'parameter': 'Reservoir Model', 'operator': 'in', 'values': [8]},
-                                      {'parameter': 'Well Geometry Configuration', 'operator': 'in', 'values': [1, 5]}],
-                    'reason': 'Used by implemented SBT U-loop and EavorLoop configurations.'},
-            },
         )
         self.lateral_inclination_angle = self.ParameterDict[self.lateral_inclination_angle.Name] = floatParameter(
             'Lateral Inclination Angle',
@@ -151,16 +113,6 @@ class SBTWellbores(WellBores):
             CurrentUnits=AngleUnit.DEGREES,
             ErrMessage='assume default for Lateral Inclination Angle (20.0 degrees)',
             ToolTipText='Inclination of the lateral section, where 0 degrees would mean vertical while 90 degrees is pure horizontal',
-            UI={
-                "tab": "WellBores",
-                "group": "Multilateral wells",
-                "order": 380,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {'parameter': 'Reservoir Model', 'operator': 'in', 'values': [8]},
-                                      {'parameter': 'Well Geometry Configuration', 'operator': 'in', 'values': [1, 5]}],
-                    'reason': 'Used by implemented SBT U-loop and EavorLoop configurations.'},
-            },
         )
         self.element_length = self.ParameterDict[self.element_length.Name] = floatParameter(
             'Discretization Length',
@@ -173,16 +125,6 @@ class SBTWellbores(WellBores):
             CurrentUnits=LengthUnit.METERS,
             ErrMessage='assume default for Discretization Length (250.0 meters)',
             ToolTipText='distance between sample point along length of model',
-            UI={
-                "tab": "WellBores",
-                "group": "Multilateral wells",
-                "order": 470,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {'parameter': 'Reservoir Model', 'operator': 'in', 'values': [8]},
-                                      {'parameter': 'Well Geometry Configuration', 'operator': 'in', 'values': [1, 5]}],
-                    'reason': 'Used by implemented SBT U-loop and EavorLoop configurations.'},
-            },
         )
         self.junction_depth = self.ParameterDict[self.junction_depth.Name] = floatParameter(
             'Junction Depth',
@@ -195,16 +137,6 @@ class SBTWellbores(WellBores):
             CurrentUnits=LengthUnit.METERS,
             ErrMessage='assume default for Junction Depth (4000.0 meters)',
             ToolTipText='vertical depth where the different laterals branch out (where the multilateral section starts, second deepest depth of model)',
-            UI={
-                "tab": "WellBores",
-                "group": "Multilateral wells",
-                "order": 390,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {'parameter': 'Reservoir Model', 'operator': 'in', 'values': [8]},
-                                      {'parameter': 'Well Geometry Configuration', 'operator': 'in', 'values': [1, 5]}],
-                    'reason': 'Used by implemented SBT U-loop and EavorLoop configurations.'},
-            },
         )
         self.lateral_endpoint_depth = self.ParameterDict[self.lateral_endpoint_depth.Name] = floatParameter(
             'Lateral Endpoint Depth',
@@ -217,16 +149,6 @@ class SBTWellbores(WellBores):
             CurrentUnits=LengthUnit.METERS,
             ErrMessage='assume default for Lateral Endpoint Depth (7000.0 meters)',
             ToolTipText='vertical depth where the lateral section ends (tip of the multilateral section, deepest depth of model)',
-            UI={
-                "tab": "WellBores",
-                "group": "Multilateral wells",
-                "order": 400,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {'parameter': 'Reservoir Model', 'operator': 'in', 'values': [8]},
-                                      {'parameter': 'Well Geometry Configuration', 'operator': 'in', 'values': [1, 5]}],
-                    'reason': 'Used by implemented SBT U-loop and EavorLoop configurations.'},
-            },
         )
 
         model.logger.info(f'complete {__class__!s}: {sys._getframe().f_code.co_name}')

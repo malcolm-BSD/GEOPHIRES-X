@@ -446,12 +446,6 @@ class Economics:
             ErrMessage="assume default economic model (2)",
             ToolTipText="Specify the economic model to calculate the levelized cost of energy. " +
                         '; '.join([f'{it.int_value}: {it.value}' for it in EconomicModel]),
-            UI={
-                "tab": "Project",
-                "group": "Model controls",
-                "order": 3,
-                "dependency": None,
-            },
         )
 
         self.ccstimfixed = self.ParameterDict[self.ccstimfixed.Name] = floatParameter(
@@ -466,15 +460,6 @@ class Economics:
             Valid=False,
             ToolTipText='Total reservoir stimulation capital cost, including indirect costs and contingency. '
                         f'For traditional hydrothermal reservoirs, this parameter should be set to $0.',
-            UI={
-                "tab": "Economics",
-                "group": "Common Development costs (CAPEX)",
-                "order": 200,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Total Capital Cost', 'operator': 'provided', 'values': [False]}],
-                    'reason': 'Ignored when a valid Total Capital Cost override is provided.'},
-            },
         )
 
         before_stim_modifiers_note = f'before adjustment factor, indirect costs, and contingency'
@@ -491,15 +476,6 @@ class Economics:
             CurrentUnits=CurrencyUnit.MDOLLARS,
             Provided=False,
             ToolTipText=f'Reservoir stimulation capital cost per injection well {before_stim_modifiers_note}',
-            UI={
-                "tab": "Economics",
-                "group": "Common Development costs (CAPEX)",
-                "order": 220,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Total Capital Cost', 'operator': 'provided', 'values': [False]}],
-                    'reason': 'Ignored when a valid Total Capital Cost override is provided.'},
-            },
         )
 
         stimulation_cost_per_production_well_default_value_MUSD = 0
@@ -518,15 +494,6 @@ class Economics:
             auto_raise_exception_on_invalid_read=True,
             ToolTipText=f'Reservoir stimulation capital cost per production well {before_stim_modifiers_note}'
                         f'{stimulation_cost_per_production_well_default_value_note}',
-            UI={
-                "tab": "Economics",
-                "group": "Common Development costs (CAPEX)",
-                "order": 230,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Total Capital Cost', 'operator': 'provided', 'values': [False]}],
-                    'reason': 'Ignored when a valid Total Capital Cost override is provided.'},
-            },
         )
 
         self.stimulation_cost_per_fracture_surface_area = \
@@ -541,15 +508,6 @@ class Economics:
             ToolTipText=f'Direct reservoir stimulation cost per fracture surface area {before_stim_modifiers_note}. '
                         f'By default, this applies only to injection wells. To include production wells, set '
                         f'{self.stimulation_cost_per_production_well.Name} = {CALCULATED_PARAMETER_PLACEHOLDER_VALUE}.',
-            UI={
-                "tab": "Economics",
-                "group": "Common Development costs (CAPEX)",
-                "order": 240,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Total Capital Cost', 'operator': 'provided', 'values': [False]}],
-                    'reason': 'Ignored when a valid Total Capital Cost override is provided.'},
-            },
         )
 
         # noinspection SpellCheckingInspection
@@ -564,31 +522,6 @@ class Economics:
             Provided=False,
             Valid=True,
             ToolTipText="Multiplier for reservoir stimulation capital cost correlation",
-            UI={
-                "tab": "Economics",
-                "group": "Common Development costs (CAPEX)",
-                "order": 210,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Total Capital Cost',
-                                          'operator': 'provided',
-                                          'values': [False]},
-                                      {   'parameter': 'Reservoir Stimulation Capital Cost',
-                                          'operator': 'provided',
-                                          'values': [False]},
-                                      {   'parameter': 'Reservoir Stimulation Capital Cost per Injection Well',
-                                          'operator': 'provided',
-                                          'values': [False]},
-                                      {   'parameter': 'Reservoir Stimulation Capital Cost per Production Well',
-                                          'operator': 'provided',
-                                          'values': [False]},
-                                      {   'parameter': 'Reservoir Stimulation Capital Cost per Fracture Surface '
-                                                       'Area',
-                                          'operator': 'provided',
-                                          'values': [False]}],
-                    'reason': 'Used by the built-in stimulation-cost correlation when no stimulation-cost override '
-                              'is provided.'},
-            },
         )
         self.stimulation_indirect_capital_cost_percentage = \
           self.ParameterDict[self.stimulation_indirect_capital_cost_percentage.Name] = floatParameter(
@@ -603,15 +536,6 @@ class Economics:
             ToolTipText=f'The indirect capital cost for reservoir stimulation, '
                         f'calculated as a percentage of the direct cost. '
                         f'(Not applied if {self.ccstimfixed.Name} is provided.)',
-            UI={
-                "tab": "Economics",
-                "group": "Common Development costs (CAPEX)",
-                "order": 250,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Total Capital Cost', 'operator': 'provided', 'values': [False]}],
-                    'reason': 'Ignored when a valid Total Capital Cost override is provided.'},
-            },
         )
 
         self.ccexplfixed = self.ParameterDict[self.ccexplfixed.Name] = floatParameter(
@@ -625,15 +549,6 @@ class Economics:
             Provided=False,
             Valid=False,
             ToolTipText="Total exploration capital cost",
-            UI={
-                "tab": "Economics",
-                "group": "Common cost overrides",
-                "order": 4,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Total Capital Cost', 'operator': 'provided', 'values': [False]}],
-                    'reason': 'Ignored when a valid Total Capital Cost override is provided.'},
-            },
         )
         self.ccexpladjfactor = self.ParameterDict[self.ccexpladjfactor.Name] = floatParameter(
             "Exploration Capital Cost Adjustment Factor",
@@ -646,20 +561,6 @@ class Economics:
             Provided=False,
             Valid=True,
             ToolTipText="Multiplier for built-in exploration capital cost correlation",
-            UI={
-                "tab": "Economics",
-                "group": "Common cost overrides",
-                "order": 5,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Total Capital Cost',
-                                          'operator': 'provided',
-                                          'values': [False]},
-                                      {   'parameter': 'Exploration Capital Cost',
-                                          'operator': 'provided',
-                                          'values': [False]}],
-                    'reason': 'Used by the exploration-cost correlation when fixed exploration cost is omitted.'},
-            },
         )
 
         per_injection_well_cost_name = 'Injection Well Drilling and Completion Capital Cost'
@@ -676,15 +577,6 @@ class Economics:
             ToolTipText=f'Well drilling and completion capital cost per well including indirect costs and contingency. '
                         f'Applied to production wells; also applied to injection wells unless '
                         f'{per_injection_well_cost_name} is provided.',
-            UI={
-                "tab": "Economics",
-                "group": "Common Development costs (CAPEX)",
-                "order": 110,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Total Capital Cost', 'operator': 'provided', 'values': [False]}],
-                    'reason': 'Ignored when a valid Total Capital Cost override is provided.'},
-            },
         )
         self.per_injection_well_cost = self.ParameterDict[self.per_injection_well_cost.Name] = floatParameter(
             per_injection_well_cost_name,
@@ -698,15 +590,6 @@ class Economics:
             Valid=False,
             ToolTipText='Injection well drilling and completion capital cost per well '
                         'including indirect costs and contingency',
-            UI={
-                "tab": "Economics",
-                "group": "Common Development costs (CAPEX)",
-                "order": 130,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Total Capital Cost', 'operator': 'provided', 'values': [False]}],
-                    'reason': 'Ignored when a valid Total Capital Cost override is provided.'},
-            },
         )
 
         inj_well_cost_adjustment_factor_name = "Injection Well Drilling and Completion Capital Cost Adjustment Factor"
@@ -723,24 +606,6 @@ class Economics:
             ToolTipText=f'Well Drilling and Completion Capital Cost Adjustment Factor. Applies to production wells; '
                         f'also applies to injection wells unless a value is provided for '
                         f'{inj_well_cost_adjustment_factor_name}.',
-            UI={
-                "tab": "Economics",
-                "group": "Common Development costs (CAPEX)",
-                "order": 120,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Total Capital Cost',
-                                          'operator': 'provided',
-                                          'values': [False]},
-                                      {   'parameter': 'Well Drilling and Completion Capital Cost',
-                                          'operator': 'provided',
-                                          'values': [False]},
-                                      {   'parameter': 'Well Drilling Cost Correlation',
-                                          'operator': 'in',
-                                          'values': [1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]}],
-                    'reason': 'Used by the production-well drilling correlation when fixed and per-meter costs are '
-                              'not selected.'},
-            },
         )
         self.injection_well_cost_adjustment_factor = self.ParameterDict[self.injection_well_cost_adjustment_factor.Name] = floatParameter(
             inj_well_cost_adjustment_factor_name,
@@ -755,24 +620,6 @@ class Economics:
             ToolTipText="Injection Well Drilling and Completion Capital Cost Adjustment Factor. "
                         f"If not provided, this value will be set automatically to the same value as "
                         f"{self.production_well_cost_adjustment_factor.Name}.",
-            UI={
-                "tab": "Economics",
-                "group": "Common Development costs (CAPEX)",
-                "order": 140,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Total Capital Cost',
-                                          'operator': 'provided',
-                                          'values': [False]},
-                                      {   'parameter': 'Injection Well Drilling and Completion Capital Cost',
-                                          'operator': 'provided',
-                                          'values': [False]},
-                                      {   'parameter': 'Well Drilling Cost Correlation',
-                                          'operator': 'in',
-                                          'values': [1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]}],
-                    'reason': 'Used by the injection-well drilling correlation when fixed and per-meter costs are '
-                              'not selected.'},
-            },
         )
 
         self.oamwellfixed = self.ParameterDict[self.oamwellfixed.Name] = floatParameter(
@@ -786,15 +633,6 @@ class Economics:
             Provided=False,
             Valid=False,
             ToolTipText="Total annual wellfield O&M cost",
-            UI={
-                "tab": "Economics",
-                "group": "Common operating costs",
-                "order": 150,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Total O&M Cost', 'operator': 'provided', 'values': [False]}],
-                    'reason': 'Ignored when a valid Total O&M Cost override is provided.'},
-            },
         )
         self.oamwelladjfactor = self.ParameterDict[self.oamwelladjfactor.Name] = floatParameter(
             "Wellfield O&M Cost Adjustment Factor",
@@ -807,18 +645,6 @@ class Economics:
             Provided=False,
             Valid=True,
             ToolTipText="Multiplier for built-in wellfield O&M cost correlation",
-            UI={
-                "tab": "Economics",
-                "group": "Common operating costs",
-                "order": 160,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {'parameter': 'Total O&M Cost', 'operator': 'provided', 'values': [False]},
-                                      {   'parameter': 'Wellfield O&M Cost',
-                                          'operator': 'provided',
-                                          'values': [False]}],
-                    'reason': 'Used by the wellfield O&M correlation when fixed wellfield O&M cost is omitted.'},
-            },
         )
         self.redrilling_learning_rate = self.ParameterDict[self.redrilling_learning_rate.Name] = floatParameter(
             "Redrilling Learning Rate",
@@ -837,12 +663,6 @@ class Economics:
                         "stimulation cost of the original wellfield. For example, at 0.15 the first redrilling costs "
                         "85% of the original wellfield and the third 72%. At 0 (the default), every redrilling event "
                         "costs as much as the original wellfield.",
-            UI={
-                "tab": "Economics",
-                "group": "Common Development costs (CAPEX)",
-                "order": 170,
-                "dependency": None,
-            },
         )
 
         self.ccplantfixed = self.ParameterDict[self.ccplantfixed.Name] = floatParameter(
@@ -856,15 +676,6 @@ class Economics:
             Provided=False,
             Valid=False,
             ToolTipText="Total surface plant capital cost",
-            UI={
-                "tab": "Economics",
-                "group": "Common surface plant and end-use costs",
-                "order": 180,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Total Capital Cost', 'operator': 'provided', 'values': [False]}],
-                    'reason': 'Ignored when a valid Total Capital Cost override is provided.'},
-            },
         )
         self.ccplantadjfactor = self.ParameterDict[self.ccplantadjfactor.Name] = floatParameter(
             "Surface Plant Capital Cost Adjustment Factor",
@@ -877,20 +688,6 @@ class Economics:
             Provided=False,
             Valid=True,
             ToolTipText="Multiplier applied to surface plant capital cost, whether calculated by the built-in correlation or derived from a provided Capital Cost for Power Plant for Electricity Generation. Not applied when Surface Plant Capital Cost (total) is provided.",
-            UI={
-                "tab": "Economics",
-                "group": "Common surface plant and end-use costs",
-                "order": 190,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Total Capital Cost',
-                                          'operator': 'provided',
-                                          'values': [False]},
-                                      {   'parameter': 'Surface Plant Capital Cost',
-                                          'operator': 'provided',
-                                          'values': [False]}],
-                    'reason': 'Used by the surface-plant cost correlation when fixed plant cost is omitted.'},
-            },
         )
         self._default_Power_plant_cost_USD_per_kWe = 3000
         self.Power_plant_cost_per_kWe = self.ParameterDict[self.Power_plant_cost_per_kWe.Name] = floatParameter(
@@ -903,21 +700,6 @@ class Economics:
             CurrentUnits=EnergyCostUnit.DOLLARSPERKW,
             ErrMessage=f'assume default Power plant capital cost per kWe '
                        f'({self._default_Power_plant_cost_USD_per_kWe} USD/kWe)',
-            UI={
-                "tab": "Economics",
-                "group": "Common surface plant and end-use costs",
-                "order": 200,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [
-                        {
-                            'parameter': 'End-Use Option',
-                            'operator': 'in',
-                            'values': [1, 31, 32, 41, 42, 51, 52],
-                        },
-                    ],
-                    'reason': 'Used when the project produces electricity, including the CLGS electricity path.'},
-            },
         )
 
         self.ccgathfixed = self.ParameterDict[self.ccgathfixed.Name] = floatParameter(
@@ -931,15 +713,6 @@ class Economics:
             Provided=False,
             Valid=False,
             ToolTipText="Total field gathering system capital cost",
-            UI={
-                "tab": "Economics",
-                "group": "Common Development costs (CAPEX)",
-                "order": 300,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Total Capital Cost', 'operator': 'provided', 'values': [False]}],
-                    'reason': 'Ignored when a valid Total Capital Cost override is provided.'},
-            },
         )
         self.ccgathadjfactor = self.ParameterDict[self.ccgathadjfactor.Name] = floatParameter(
             "Field Gathering System Capital Cost Adjustment Factor",
@@ -952,20 +725,6 @@ class Economics:
             Provided=False,
             Valid=True,
             ToolTipText="Multiplier for built-in field gathering system capital cost correlation",
-            UI={
-                "tab": "Economics",
-                "group": "Common Development costs (CAPEX)",
-                "order": 310,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Total Capital Cost',
-                                          'operator': 'provided',
-                                          'values': [False]},
-                                      {   'parameter': 'Field Gathering System Capital Cost',
-                                          'operator': 'provided',
-                                          'values': [False]}],
-                    'reason': 'Used by the field-gathering cost correlation when fixed gathering cost is omitted.'},
-            },
         )
         self.oamplantfixed = self.ParameterDict[self.oamplantfixed.Name] = floatParameter(
             "Surface Plant O&M Cost",
@@ -978,15 +737,6 @@ class Economics:
             Provided=False,
             Valid=False,
             ToolTipText="Total annual surface plant O&M cost",
-            UI={
-                "tab": "Economics",
-                "group": "Common operating costs",
-                "order": 230,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Total O&M Cost', 'operator': 'provided', 'values': [False]}],
-                    'reason': 'Ignored when a valid Total O&M Cost override is provided.'},
-            },
         )
         self.oamplantadjfactor = self.ParameterDict[self.oamplantadjfactor.Name] = floatParameter(
             "Surface Plant O&M Cost Adjustment Factor",
@@ -999,38 +749,12 @@ class Economics:
             Provided=False,
             Valid=True,
             ToolTipText="Multiplier for built-in surface plant O&M cost correlation",
-            UI={
-                "tab": "Economics",
-                "group": "Common operating costs",
-                "order": 240,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {'parameter': 'Total O&M Cost', 'operator': 'provided', 'values': [False]},
-                                      {   'parameter': 'Surface Plant O&M Cost',
-                                          'operator': 'provided',
-                                          'values': [False]}],
-                    'reason': 'Used by the surface-plant O&M correlation when fixed plant O&M cost is omitted.'},
-            },
         )
         self.makeup_water_price = floatParameter(
             "Makeup Water Price", DefaultValue=0.925, Min=0., Max=1.e6,
             UnitType=Units.COSTPERVOLUME, CurrentUnits=CostPerVolumeUnit.DOLLARSPERMETERS3,
             PreferredUnits=CostPerVolumeUnit.DOLLARSPERMETERS3,
             ToolTipText="Purchase price per cubic metre of makeup water. Water Cost overrides the annual bill.",
-            UI={
-                "tab": "Economics",
-                "group": "Common operating costs",
-                "order": 265,
-                "dependency": {
-                    "effect": "enable",
-                    "match": "all",
-                    "conditions": [
-                        {"parameter": "Total O&M Cost", "operator": "provided", "values": [False]},
-                        {"parameter": "Water Cost", "operator": "provided", "values": [False]},
-                    ],
-                    "reason": "Used to price makeup water when fixed operating and water costs are omitted.",
-                },
-            },
         )
         self.ParameterDict[self.makeup_water_price.Name] = self.makeup_water_price
         self.oamwaterfixed = self.ParameterDict[self.oamwaterfixed.Name] = floatParameter(
@@ -1044,15 +768,6 @@ class Economics:
             Provided=False,
             Valid=False,
             ToolTipText="Total annual make-up water cost",
-            UI={
-                "tab": "Economics",
-                "group": "Common operating costs",
-                "order": 250,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Total O&M Cost', 'operator': 'provided', 'values': [False]}],
-                    'reason': 'Ignored when a valid Total O&M Cost override is provided.'},
-            },
         )
         self.oamwateradjfactor = self.ParameterDict[self.oamwateradjfactor.Name] = floatParameter(
             "Water Cost Adjustment Factor",
@@ -1065,16 +780,6 @@ class Economics:
             Provided=False,
             Valid=True,
             ToolTipText="Multiplier for built-in make-up water cost correlation",
-            UI={
-                "tab": "Economics",
-                "group": "Common operating costs",
-                "order": 260,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {'parameter': 'Total O&M Cost', 'operator': 'provided', 'values': [False]},
-                                      {'parameter': 'Water Cost', 'operator': 'provided', 'values': [False]}],
-                    'reason': 'Used by the water-cost correlation when fixed water cost is omitted.'},
-            },
         )
         self.totalcapcost = self.ParameterDict[self.totalcapcost.Name] = floatParameter(
             "Total Capital Cost",
@@ -1091,12 +796,6 @@ class Economics:
                        " built-in correlations for each category.",
             ToolTipText=f'Total initial capital cost. For SAM Economic Models, '
                         f'this is treated as the {overnight_capital_cost_output_parameter().Name}.',
-            UI={
-                "tab": "Economics",
-                "group": "Common cost overrides",
-                "order": 2,
-                "dependency": None,
-            },
         )
         self.oamtotalfixed = self.ParameterDict[self.oamtotalfixed.Name] = floatParameter(
             "Total O&M Cost",
@@ -1110,12 +809,6 @@ class Economics:
             Valid=False,
             ErrMessage="calculate total O&M cost using user-provided costs or built-in correlations for each category.",
             ToolTipText="Total initial O&M cost.",
-            UI={
-                "tab": "Economics",
-                "group": "Common cost overrides",
-                "order": 3,
-                "dependency": None,
-            },
         )
         self.timestepsperyear = self.ParameterDict[self.timestepsperyear.Name] = intParameter(
             "Time steps per year",
@@ -1136,12 +829,6 @@ class Economics:
                         'For even shorter timescale effects, e.g., to account for an hourly varying ambient '
                         'temperature or investigate the response in plant operation to a fluctuating revenue rate), '
                         'the user can select an even smaller time step, e.g., 1 h (or 8760 time steps per year).',
-            UI={
-                "tab": "Project",
-                "group": "Model controls",
-                "order": 6,
-                "dependency": None,
-            },
         )
         self.FCR = self.ParameterDict[self.FCR.Name] = floatParameter(
             "Fixed Charge Rate",
@@ -1153,15 +840,6 @@ class Economics:
             CurrentUnits=PercentUnit.TENTH,
             ErrMessage="assume default fixed charge rate (0.1)",
             ToolTipText="Fixed charge rate (FCR) used in the Fixed Charge Rate Model",
-            UI={
-                "tab": "Economics",
-                "group": "Common financial assumptions",
-                "order": 300,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Economic Model', 'operator': 'in', 'values': [1]}],
-                    'reason': 'Used only by the fixed-charge-rate model.'},
-            },
         )
 
         discount_rate_default_val = 0.07
@@ -1177,12 +855,6 @@ class Economics:
             ToolTipText="Discount rate used by levelized-cost, financial-performance, CLGS, SAM, SUTRA, and "
                         "extended-cost calculations. Discount Rate is synonymous with Fixed Internal Rate. If one "
                         "is provided, the other's value will be automatically set to the same value.",
-            UI={
-                "tab": "Economics",
-                "group": "Common financial assumptions",
-                "order": 310,
-                "dependency": None,
-            },
         )
         self.social_discountrate = self.ParameterDict[self.social_discountrate.Name] = floatParameter(
             "Social Discount Rate",
@@ -1195,17 +867,6 @@ class Economics:
             ErrMessage=f'assume default social discount rate ({discount_rate_default_val})',
             ToolTipText="Social discount rate for XLCO(E|H|C) Market + Social calculations. "
                         "This parameter is ignored unless XLCO(E|H|C) calculations are enabled.",
-            UI={
-                "tab": "Economics",
-                "group": "XLCO",
-                "order": 540,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Do XLCO(E|H|C) Calculations',
-                                          'operator': 'in',
-                                          'values': [True]}],
-                    'reason': 'Used only when extended levelized-cost calculations are enabled.'},
-            },
         )
         self.DoXLCOCalculations = self.ParameterDict[self.DoXLCOCalculations.Name] = boolParameter(
             "Do XLCO(E|H|C) Calculations",
@@ -1214,12 +875,6 @@ class Economics:
             Required=False,
             ErrMessage="assume default: no XLCO(E|H|C) calculations",
             ToolTipText="Enable Extended Levelized Cost of Electricity|Hear|Cooling (XLCO(E|H|C)) calculations. ",
-            UI={
-                "tab": "Project",
-                "group": "Optional Calculations",
-                "order": 12,
-                "dependency": None,
-            },
         )
         self.XLCOEAvoidedEmissionsIntensity = self.ParameterDict[self.XLCOEAvoidedEmissionsIntensity.Name] = floatParameter(
             "XLCOE Avoided Emissions Intensity",
@@ -1231,20 +886,6 @@ class Economics:
             Required=False,
             ErrMessage="assume default avoided emissions intensity (0.0 tCO2/MWh) for electricity production",
             ToolTipText="Avoided emissions intensity for electricity production used for XLCOE carbon-offset benefits.",
-            UI={
-                "tab": "Economics",
-                "group": "XLCO",
-                "order": 620,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Do XLCO(E|H|C) Calculations',
-                                          'operator': 'in',
-                                          'values': [True]},
-                                      {   'parameter': 'End-Use Option',
-                                          'operator': 'in',
-                                          'values': [1, 31, 32, 41, 42, 51, 52]}],
-                    'reason': 'Used by XLCOE when electricity is produced.'},
-            },
         )
         self.XLCOCarbonPrice = self.ParameterDict[self.XLCOCarbonPrice.Name] = floatParameter(
             "XLCO(E|H|C) Carbon Price",
@@ -1256,17 +897,6 @@ class Economics:
             Required=False,
             ErrMessage="assume default carbon price (0.0 USD/tonne)",
             ToolTipText="Carbon price used for XLCO(E|H|C) market carbon-offset benefits.",
-            UI={
-                "tab": "Economics",
-                "group": "XLCO",
-                "order": 550,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Do XLCO(E|H|C) Calculations',
-                                          'operator': 'in',
-                                          'values': [True]}],
-                    'reason': 'Used only when extended levelized-cost calculations are enabled.'},
-            },
         )
         self.XLCOERECPrice = self.ParameterDict[self.XLCOERECPrice.Name] = floatParameter(
             "XLCOE REC Price",
@@ -1278,20 +908,6 @@ class Economics:
             Required=False,
             ErrMessage="assume default REC price (0.0 USD/MWh)",
             ToolTipText="Renewable Energy Credit price used for XLCOE market benefits.",
-            UI={
-                "tab": "Economics",
-                "group": "XLCO",
-                "order": 630,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Do XLCO(E|H|C) Calculations',
-                                          'operator': 'in',
-                                          'values': [True]},
-                                      {   'parameter': 'End-Use Option',
-                                          'operator': 'in',
-                                          'values': [1, 31, 32, 41, 42, 51, 52]}],
-                    'reason': 'Used by XLCOE when electricity is produced.'},
-            },
         )
         self.XLCOEDisplacedWaterUseIntensity = self.ParameterDict[self.XLCOEDisplacedWaterUseIntensity.Name] = floatParameter(
             "XLCOE Displaced Water Use Intensity",
@@ -1301,20 +917,6 @@ class Economics:
             Required=False,
             ErrMessage="assume default displaced water use intensity (0.0 m3/MWh) for electricity",
             ToolTipText="Displaced water use intensity used for XLCOE social water-offset benefits in m3/MWh.",
-            UI={
-                "tab": "Economics",
-                "group": "XLCO",
-                "order": 640,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Do XLCO(E|H|C) Calculations',
-                                          'operator': 'in',
-                                          'values': [True]},
-                                      {   'parameter': 'End-Use Option',
-                                          'operator': 'in',
-                                          'values': [1, 31, 32, 41, 42, 51, 52]}],
-                    'reason': 'Used by XLCOE when electricity is produced.'},
-            },
         )
         self.XLCOWaterShadowPrice = self.ParameterDict[self.XLCOWaterShadowPrice.Name] = floatParameter(
             "XLCO(E|H|C) Water Shadow Price",
@@ -1326,17 +928,6 @@ class Economics:
             Required=False,
             ErrMessage="assume default water shadow price (0.0 USD per m3)",
             ToolTipText="Water shadow price used for XLCO(E|H|C) social water-offset benefits, interpreted as USD per m3.",
-            UI={
-                "tab": "Economics",
-                "group": "XLCO",
-                "order": 560,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Do XLCO(E|H|C) Calculations',
-                                          'operator': 'in',
-                                          'values': [True]}],
-                    'reason': 'Used only when extended levelized-cost calculations are enabled.'},
-            },
         )
         self.IdleRigDiscountRate = self.ParameterDict[self.IdleRigDiscountRate.Name] = floatParameter(
             "Idle Rig Discount Rate",
@@ -1349,17 +940,6 @@ class Economics:
             Required=False,
             ErrMessage="assume default idle rig discount rate (0.0)",
             ToolTipText="XLCO(E|H|C) market input for idle-rig discounts applied to drilling and completion CAPEX only.",
-            UI={
-                "tab": "Economics",
-                "group": "XLCO",
-                "order": 570,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Do XLCO(E|H|C) Calculations',
-                                          'operator': 'in',
-                                          'values': [True]}],
-                    'reason': 'Used only when extended levelized-cost calculations are enabled.'},
-            },
         )
         self.XLCOConstructionJobsPerRig = self.ParameterDict[self.XLCOConstructionJobsPerRig.Name] = floatParameter(
             "XLCO(E|H|C) Construction Jobs Per Rig",
@@ -1369,17 +949,6 @@ class Economics:
             Required=False,
             ErrMessage="assume default construction jobs per rig (0.0)",
             ToolTipText="Construction jobs per rig-equivalent used for XLCO(E|H|C) social jobs benefits.",
-            UI={
-                "tab": "Economics",
-                "group": "XLCO",
-                "order": 580,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Do XLCO(E|H|C) Calculations',
-                                          'operator': 'in',
-                                          'values': [True]}],
-                    'reason': 'Used only when extended levelized-cost calculations are enabled.'},
-            },
         )
         self.XLCOOperationsJobsPerMW = self.ParameterDict[self.XLCOOperationsJobsPerMW.Name] = floatParameter(
             "XLCO(E|H|C) Operations Jobs Per MW",
@@ -1389,17 +958,6 @@ class Economics:
             Required=False,
             ErrMessage="assume default operations jobs per MW (0.0)",
             ToolTipText="Operations jobs per average MW used for XLCO(E|H|C) social jobs benefits.",
-            UI={
-                "tab": "Economics",
-                "group": "XLCO",
-                "order": 590,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Do XLCO(E|H|C) Calculations',
-                                          'operator': 'in',
-                                          'values': [True]}],
-                    'reason': 'Used only when extended levelized-cost calculations are enabled.'},
-            },
         )
         self.XLCOIndirectJobsMultiplier = self.ParameterDict[self.XLCOIndirectJobsMultiplier.Name] = floatParameter(
             "XLCO(E|H|C) Indirect Jobs Multiplier",
@@ -1409,17 +967,6 @@ class Economics:
             Required=False,
             ErrMessage="assume default indirect jobs multiplier (1.0)",
             ToolTipText="Multiplier applied to XLCO(E|H|C) direct construction and operations jobs benefits.",
-            UI={
-                "tab": "Economics",
-                "group": "XLCO",
-                "order": 600,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Do XLCO(E|H|C) Calculations',
-                                          'operator': 'in',
-                                          'values': [True]}],
-                    'reason': 'Used only when extended levelized-cost calculations are enabled.'},
-            },
         )
         self.XLCOAverageMonthlyWage = self.ParameterDict[self.XLCOAverageMonthlyWage.Name] = floatParameter(
             "XLCO(E|H|C) Average Monthly Wage",
@@ -1431,17 +978,6 @@ class Economics:
             Required=False,
             ErrMessage="assume default average monthly wage (0.0 USD)",
             ToolTipText="Average monthly wage used for XLCO(E|H|C) social jobs benefits.",
-            UI={
-                "tab": "Economics",
-                "group": "XLCO",
-                "order": 610,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Do XLCO(E|H|C) Calculations',
-                                          'operator': 'in',
-                                          'values': [True]}],
-                    'reason': 'Used only when extended levelized-cost calculations are enabled.'},
-            },
         )
         self.XLCOHAvoidedEmissionsIntensity = self.ParameterDict[self.XLCOHAvoidedEmissionsIntensity.Name] = floatParameter(
             "XLCOH Avoided Emissions Intensity",
@@ -1453,23 +989,6 @@ class Economics:
             Required=False,
             ErrMessage="assume default heat avoided emissions intensity (0.0 tCO2/MWh)",
             ToolTipText="Avoided emissions intensity used for XLCOH carbon-offset benefits.",
-            UI={
-                "tab": "Economics",
-                "group": "XLCO",
-                "order": 650,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Do XLCO(E|H|C) Calculations',
-                                          'operator': 'in',
-                                          'values': [True]},
-                                      {   'parameter': 'End-Use Option',
-                                          'operator': 'in',
-                                          'values': [2, 31, 32, 41, 42, 51, 52]},
-                                      {   'parameter': 'Power Plant Type',
-                                          'operator': 'in',
-                                          'values': [1, 2, 3, 4, 6, 7, 8, 9]}],
-                    'reason': 'Used by XLCOH when heat is produced.'},
-            },
         )
         self.XLCOHDisplacedWaterUseIntensity = self.ParameterDict[self.XLCOHDisplacedWaterUseIntensity.Name] = floatParameter(
             "XLCOH Displaced Water Use Intensity",
@@ -1479,23 +998,6 @@ class Economics:
             Required=False,
             ErrMessage="assume default XLCOH displaced water use intensity (0.0 m3/MWh)",
             ToolTipText="Displaced water use intensity used for XLCOH social water-offset benefits in m3/MWh.",
-            UI={
-                "tab": "Economics",
-                "group": "XLCO",
-                "order": 670,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Do XLCO(E|H|C) Calculations',
-                                          'operator': 'in',
-                                          'values': [True]},
-                                      {   'parameter': 'End-Use Option',
-                                          'operator': 'in',
-                                          'values': [2, 31, 32, 41, 42, 51, 52]},
-                                      {   'parameter': 'Power Plant Type',
-                                          'operator': 'in',
-                                          'values': [1, 2, 3, 4, 6, 7, 8, 9]}],
-                    'reason': 'Used by XLCOH when heat is produced.'},
-            },
         )
         self.XLCOHREC = self.ParameterDict[self.XLCOHREC.Name] = floatParameter(
             "XLCOH Thermal REC",
@@ -1507,23 +1009,6 @@ class Economics:
             Required=False,
             ErrMessage="assume default XLCOH Renewable Energy Credit (0.0 USD/MWh)",
             ToolTipText="Thermal Energy Credit used for XLCOH market benefits.",
-            UI={
-                "tab": "Economics",
-                "group": "XLCO",
-                "order": 660,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Do XLCO(E|H|C) Calculations',
-                                          'operator': 'in',
-                                          'values': [True]},
-                                      {   'parameter': 'End-Use Option',
-                                          'operator': 'in',
-                                          'values': [2, 31, 32, 41, 42, 51, 52]},
-                                      {   'parameter': 'Power Plant Type',
-                                          'operator': 'in',
-                                          'values': [1, 2, 3, 4, 6, 7, 8, 9]}],
-                    'reason': 'Used by XLCOH when heat is produced.'},
-            },
         )
         self.XLCOCAvoidedEmissionsIntensity = self.ParameterDict["XLCOC Avoided Emissions Intensity"] = floatParameter(
             "XLCOC Avoided Emissions Intensity",
@@ -1535,19 +1020,6 @@ class Economics:
             Required=False,
             ErrMessage="assume default cooling avoided emissions intensity (0.0 tCO2/MWh)",
             ToolTipText="Avoided emissions intensity used for XLCOC carbon-offset benefits.",
-            UI={
-                "tab": "Economics",
-                "group": "XLCO",
-                "order": 680,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Do XLCO(E|H|C) Calculations',
-                                          'operator': 'in',
-                                          'values': [True]},
-                                      {'parameter': 'End-Use Option', 'operator': 'in', 'values': [2]},
-                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [5]}],
-                    'reason': 'Used by XLCOC when cooling is produced.'},
-            },
         )
         self.XLCOCREC = self.ParameterDict[self.XLCOCREC.Name] = floatParameter(
             "XLCOC Thermal REC",
@@ -1559,19 +1031,6 @@ class Economics:
             Required=False,
             ErrMessage="assume default XLCOC Renewable Energy Credit (0.0 USD/MWh)",
             ToolTipText="Cooling Renewable Energy Credit used for future XLCOC market benefits.",
-            UI={
-                "tab": "Economics",
-                "group": "XLCO",
-                "order": 690,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Do XLCO(E|H|C) Calculations',
-                                          'operator': 'in',
-                                          'values': [True]},
-                                      {'parameter': 'End-Use Option', 'operator': 'in', 'values': [2]},
-                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [5]}],
-                    'reason': 'Used by XLCOC when cooling is produced.'},
-            },
         )
         self.XLCOCDisplacedWaterUseIntensity = self.ParameterDict["XLCOC Displaced Water Use Intensity"] = floatParameter(
             "XLCOC Displaced Water Use Intensity",
@@ -1581,19 +1040,6 @@ class Economics:
             Required=False,
             ErrMessage="assume default XLCOC displaced water use intensity (0.0 m3/MWh)",
             ToolTipText="Displaced water use intensity used for XLCOC social water-offset benefits in m3/MWh.",
-            UI={
-                "tab": "Economics",
-                "group": "XLCO",
-                "order": 700,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Do XLCO(E|H|C) Calculations',
-                                          'operator': 'in',
-                                          'values': [True]},
-                                      {'parameter': 'End-Use Option', 'operator': 'in', 'values': [2]},
-                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [5]}],
-                    'reason': 'Used by XLCOC when cooling is produced.'},
-            },
         )
         self.DoVALCOCalculations = self.ParameterDict[self.DoVALCOCalculations.Name] = boolParameter(
             "Do VALCO(E|H|C) Calculations",
@@ -1602,12 +1048,6 @@ class Economics:
             Required=False,
             ErrMessage="assume default: no VALCO(E|H|C) calculations",
             ToolTipText="Enable Value-Adjusted Levelized Cost of Electricity|Heat|Cooling (VALCO(E|H|C)) calculations.",
-            UI={
-                "tab": "Project",
-                "group": "Optional Calculations",
-                "order": 11,
-                "dependency": None,
-            },
         )
         self.VALCOCalculationMode = self.ParameterDict[self.VALCOCalculationMode.Name] = strParameter(
             "VALCO Calculation Mode",
@@ -1618,17 +1058,6 @@ class Economics:
             ErrMessage="assume default VALCO calculation mode (Direct)",
             ToolTipText=("Select Direct to provide value components explicitly, or Derived to calculate value "
                          "components from capacity, flexibility, emissions, and water-benefit inputs."),
-            UI={
-                "tab": "Economics",
-                "group": "VALCO",
-                "order": 521,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Do VALCO(E|H|C) Calculations',
-                                          'operator': 'in',
-                                          'values': [True]}],
-                    'reason': 'Used only when value-adjusted levelized-cost calculations are enabled.'},
-            },
         )
         self.VALCOESystemAverageEnergyValue = self.ParameterDict[self.VALCOESystemAverageEnergyValue.Name] = floatParameter(
             "VALCOE System Average Energy Value",
@@ -1640,20 +1069,6 @@ class Economics:
             Required=False,
             ErrMessage="assume default VALCOE system average energy value (0.0 cents/kWh)",
             ToolTipText="Direct-input system average energy value used in VALCOE calculations.",
-            UI={
-                "tab": "Economics",
-                "group": "VALCO",
-                "order": 522,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Do VALCO(E|H|C) Calculations',
-                                          'operator': 'in',
-                                          'values': [True]},
-                                      {   'parameter': 'End-Use Option',
-                                          'operator': 'in',
-                                          'values': [1, 31, 32, 41, 42, 51, 52]}],
-                    'reason': 'Used by VALCOE in both Direct and Derived modes.'},
-            },
         )
         self.VALCOETechnologyEnergyValue = self.ParameterDict[self.VALCOETechnologyEnergyValue.Name] = floatParameter(
             "VALCOE Technology Energy Value",
@@ -1665,20 +1080,6 @@ class Economics:
             Required=False,
             ErrMessage="assume default VALCOE technology energy value (0.0 cents/kWh)",
             ToolTipText="Direct-input technology energy value used in VALCOE calculations.",
-            UI={
-                "tab": "Economics",
-                "group": "VALCO",
-                "order": 530,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Do VALCO(E|H|C) Calculations',
-                                          'operator': 'in',
-                                          'values': [True]},
-                                      {   'parameter': 'End-Use Option',
-                                          'operator': 'in',
-                                          'values': [1, 31, 32, 41, 42, 51, 52]}],
-                    'reason': 'Used by VALCOE in both Direct and Derived modes.'},
-            },
         )
         self.VALCOESystemAverageCapacityValue = self.ParameterDict[self.VALCOESystemAverageCapacityValue.Name] = floatParameter(
             "VALCOE System Average Capacity Value",
@@ -1690,20 +1091,6 @@ class Economics:
             Required=False,
             ErrMessage="assume default VALCOE system average capacity value (0.0 cents/kWh)",
             ToolTipText="Direct-input system average capacity value used in VALCOE calculations.",
-            UI={
-                "tab": "Economics",
-                "group": "VALCO",
-                "order": 540,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Do VALCO(E|H|C) Calculations',
-                                          'operator': 'in',
-                                          'values': [True]},
-                                      {   'parameter': 'End-Use Option',
-                                          'operator': 'in',
-                                          'values': [1, 31, 32, 41, 42, 51, 52]}],
-                    'reason': 'Used by VALCOE in both Direct and Derived modes.'},
-            },
         )
         self.VALCOETechnologyCapacityValue = self.ParameterDict[self.VALCOETechnologyCapacityValue.Name] = floatParameter(
             "VALCOE Technology Capacity Value",
@@ -1715,23 +1102,6 @@ class Economics:
             Required=False,
             ErrMessage="assume default VALCOE technology capacity value (0.0 cents/kWh)",
             ToolTipText="Direct-input technology capacity value used in VALCOE calculations.",
-            UI={
-                "tab": "Economics",
-                "group": "VALCO",
-                "order": 550,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Do VALCO(E|H|C) Calculations',
-                                          'operator': 'in',
-                                          'values': [True]},
-                                      {   'parameter': 'End-Use Option',
-                                          'operator': 'in',
-                                          'values': [1, 31, 32, 41, 42, 51, 52]},
-                                      {   'parameter': 'VALCO Calculation Mode',
-                                          'operator': 'in',
-                                          'values': ['Direct']}],
-                    'reason': 'Used by VALCOE only in Direct mode.'},
-            },
         )
         self.VALCOESystemAverageFlexibilityValue = self.ParameterDict[self.VALCOESystemAverageFlexibilityValue.Name] = floatParameter(
             "VALCOE System Average Flexibility Value",
@@ -1743,20 +1113,6 @@ class Economics:
             Required=False,
             ErrMessage="assume default VALCOE system average flexibility value (0.0 cents/kWh)",
             ToolTipText="Direct-input system average flexibility value used in VALCOE calculations.",
-            UI={
-                "tab": "Economics",
-                "group": "VALCO",
-                "order": 560,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Do VALCO(E|H|C) Calculations',
-                                          'operator': 'in',
-                                          'values': [True]},
-                                      {   'parameter': 'End-Use Option',
-                                          'operator': 'in',
-                                          'values': [1, 31, 32, 41, 42, 51, 52]}],
-                    'reason': 'Used by VALCOE in both Direct and Derived modes.'},
-            },
         )
         self.VALCOETechnologyFlexibilityValue = self.ParameterDict[self.VALCOETechnologyFlexibilityValue.Name] = floatParameter(
             "VALCOE Technology Flexibility Value",
@@ -1768,23 +1124,6 @@ class Economics:
             Required=False,
             ErrMessage="assume default VALCOE technology flexibility value (0.0 cents/kWh)",
             ToolTipText="Direct-input technology flexibility value used in VALCOE calculations.",
-            UI={
-                "tab": "Economics",
-                "group": "VALCO",
-                "order": 570,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Do VALCO(E|H|C) Calculations',
-                                          'operator': 'in',
-                                          'values': [True]},
-                                      {   'parameter': 'End-Use Option',
-                                          'operator': 'in',
-                                          'values': [1, 31, 32, 41, 42, 51, 52]},
-                                      {   'parameter': 'VALCO Calculation Mode',
-                                          'operator': 'in',
-                                          'values': ['Direct']}],
-                    'reason': 'Used by VALCOE only in Direct mode.'},
-            },
         )
         self.VALCOEBasisCapacityValue = self.ParameterDict[self.VALCOEBasisCapacityValue.Name] = floatParameter(
             "VALCOE Basis Capacity Value",
@@ -1794,23 +1133,6 @@ class Economics:
             Required=False,
             ErrMessage="assume default VALCOE basis capacity value (0.0 USD/kW-yr)",
             ToolTipText="Derived-mode electricity basis capacity value used to calculate VALCOE technology capacity value in USD/kW-yr.",
-            UI={
-                "tab": "Economics",
-                "group": "VALCO",
-                "order": 580,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Do VALCO(E|H|C) Calculations',
-                                          'operator': 'in',
-                                          'values': [True]},
-                                      {   'parameter': 'End-Use Option',
-                                          'operator': 'in',
-                                          'values': [1, 31, 32, 41, 42, 51, 52]},
-                                      {   'parameter': 'VALCO Calculation Mode',
-                                          'operator': 'in',
-                                          'values': ['Derived']}],
-                    'reason': 'Used by VALCOE only in Derived mode.'},
-            },
         )
         self.VALCOECapacityCredit = self.ParameterDict[self.VALCOECapacityCredit.Name] = floatParameter(
             "VALCOE Capacity Credit",
@@ -1821,23 +1143,6 @@ class Economics:
             Required=False,
             ErrMessage="assume default VALCOE capacity credit (0.0)",
             ToolTipText="Derived-mode electricity capacity credit used to calculate VALCOE technology capacity value.",
-            UI={
-                "tab": "Economics",
-                "group": "VALCO",
-                "order": 590,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Do VALCO(E|H|C) Calculations',
-                                          'operator': 'in',
-                                          'values': [True]},
-                                      {   'parameter': 'End-Use Option',
-                                          'operator': 'in',
-                                          'values': [1, 31, 32, 41, 42, 51, 52]},
-                                      {   'parameter': 'VALCO Calculation Mode',
-                                          'operator': 'in',
-                                          'values': ['Derived']}],
-                    'reason': 'Used by VALCOE only in Derived mode.'},
-            },
         )
         self.VALCOEBaseFlexibilityValue = self.ParameterDict[self.VALCOEBaseFlexibilityValue.Name] = floatParameter(
             "VALCOE Base Flexibility Value",
@@ -1847,23 +1152,6 @@ class Economics:
             Required=False,
             ErrMessage="assume default VALCOE base flexibility value (0.0 USD/kW-yr)",
             ToolTipText="Derived-mode electricity base flexibility value used to calculate VALCOE technology flexibility value in USD/kW-yr.",
-            UI={
-                "tab": "Economics",
-                "group": "VALCO",
-                "order": 600,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Do VALCO(E|H|C) Calculations',
-                                          'operator': 'in',
-                                          'values': [True]},
-                                      {   'parameter': 'End-Use Option',
-                                          'operator': 'in',
-                                          'values': [1, 31, 32, 41, 42, 51, 52]},
-                                      {   'parameter': 'VALCO Calculation Mode',
-                                          'operator': 'in',
-                                          'values': ['Derived']}],
-                    'reason': 'Used by VALCOE only in Derived mode.'},
-            },
         )
         self.VALCOEFlexibilityMultiplier = self.ParameterDict[self.VALCOEFlexibilityMultiplier.Name] = floatParameter(
             "VALCOE Flexibility Multiplier",
@@ -1873,23 +1161,6 @@ class Economics:
             Required=False,
             ErrMessage="assume default VALCOE flexibility multiplier (0.0)",
             ToolTipText="Derived-mode electricity flexibility multiplier used to calculate VALCOE technology flexibility value.",
-            UI={
-                "tab": "Economics",
-                "group": "VALCO",
-                "order": 610,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Do VALCO(E|H|C) Calculations',
-                                          'operator': 'in',
-                                          'values': [True]},
-                                      {   'parameter': 'End-Use Option',
-                                          'operator': 'in',
-                                          'values': [1, 31, 32, 41, 42, 51, 52]},
-                                      {   'parameter': 'VALCO Calculation Mode',
-                                          'operator': 'in',
-                                          'values': ['Derived']}],
-                    'reason': 'Used by VALCOE only in Derived mode.'},
-            },
         )
         self.VALCOHSystemAverageEnergyValue = self.ParameterDict[self.VALCOHSystemAverageEnergyValue.Name] = floatParameter(
             "VALCOH System Average Energy Value",
@@ -1901,23 +1172,6 @@ class Economics:
             Required=False,
             ErrMessage="assume default VALCOH system average energy value (0.0 $/MMBTU)",
             ToolTipText="Direct-input system average energy value used in VALCOH calculations.",
-            UI={
-                "tab": "Economics",
-                "group": "VALCO",
-                "order": 620,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Do VALCO(E|H|C) Calculations',
-                                          'operator': 'in',
-                                          'values': [True]},
-                                      {   'parameter': 'End-Use Option',
-                                          'operator': 'in',
-                                          'values': [2, 31, 32, 41, 42, 51, 52]},
-                                      {   'parameter': 'Power Plant Type',
-                                          'operator': 'in',
-                                          'values': [1, 2, 3, 4, 6, 7, 8, 9]}],
-                    'reason': 'Used by VALCOH in both Direct and Derived modes.'},
-            },
         )
         self.VALCOHTechnologyEnergyValue = self.ParameterDict[self.VALCOHTechnologyEnergyValue.Name] = floatParameter(
             "VALCOH Technology Energy Value",
@@ -1929,23 +1183,6 @@ class Economics:
             Required=False,
             ErrMessage="assume default VALCOH technology energy value (0.0 $/MMBTU)",
             ToolTipText="Direct-input technology energy value used in VALCOH calculations.",
-            UI={
-                "tab": "Economics",
-                "group": "VALCO",
-                "order": 630,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Do VALCO(E|H|C) Calculations',
-                                          'operator': 'in',
-                                          'values': [True]},
-                                      {   'parameter': 'End-Use Option',
-                                          'operator': 'in',
-                                          'values': [2, 31, 32, 41, 42, 51, 52]},
-                                      {   'parameter': 'Power Plant Type',
-                                          'operator': 'in',
-                                          'values': [1, 2, 3, 4, 6, 7, 8, 9]}],
-                    'reason': 'Used by VALCOH in both Direct and Derived modes.'},
-            },
         )
         self.VALCOHSystemAverageCapacityValue = self.ParameterDict[self.VALCOHSystemAverageCapacityValue.Name] = floatParameter(
             "VALCOH System Average Capacity Value",
@@ -1957,23 +1194,6 @@ class Economics:
             Required=False,
             ErrMessage="assume default VALCOH system average capacity value (0.0 $/MMBTU)",
             ToolTipText="Direct-input system average capacity value used in VALCOH calculations.",
-            UI={
-                "tab": "Economics",
-                "group": "VALCO",
-                "order": 640,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Do VALCO(E|H|C) Calculations',
-                                          'operator': 'in',
-                                          'values': [True]},
-                                      {   'parameter': 'End-Use Option',
-                                          'operator': 'in',
-                                          'values': [2, 31, 32, 41, 42, 51, 52]},
-                                      {   'parameter': 'Power Plant Type',
-                                          'operator': 'in',
-                                          'values': [1, 2, 3, 4, 6, 7, 8, 9]}],
-                    'reason': 'Used by VALCOH in both Direct and Derived modes.'},
-            },
         )
         self.VALCOHTechnologyCapacityValue = self.ParameterDict[self.VALCOHTechnologyCapacityValue.Name] = floatParameter(
             "VALCOH Technology Capacity Value",
@@ -1985,26 +1205,6 @@ class Economics:
             Required=False,
             ErrMessage="assume default VALCOH technology capacity value (0.0 $/MMBTU)",
             ToolTipText="Direct-input technology capacity value used in VALCOH calculations.",
-            UI={
-                "tab": "Economics",
-                "group": "VALCO",
-                "order": 650,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Do VALCO(E|H|C) Calculations',
-                                          'operator': 'in',
-                                          'values': [True]},
-                                      {   'parameter': 'End-Use Option',
-                                          'operator': 'in',
-                                          'values': [2, 31, 32, 41, 42, 51, 52]},
-                                      {   'parameter': 'Power Plant Type',
-                                          'operator': 'in',
-                                          'values': [1, 2, 3, 4, 6, 7, 8, 9]},
-                                      {   'parameter': 'VALCO Calculation Mode',
-                                          'operator': 'in',
-                                          'values': ['Direct']}],
-                    'reason': 'Used by VALCOH only in Direct mode.'},
-            },
         )
         self.VALCOHSystemAverageFlexibilityValue = self.ParameterDict[self.VALCOHSystemAverageFlexibilityValue.Name] = floatParameter(
             "VALCOH System Average Flexibility Value",
@@ -2016,23 +1216,6 @@ class Economics:
             Required=False,
             ErrMessage="assume default VALCOH system average flexibility value (0.0 $/MMBTU)",
             ToolTipText="Direct-input system average flexibility value used in VALCOH calculations.",
-            UI={
-                "tab": "Economics",
-                "group": "VALCO",
-                "order": 660,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Do VALCO(E|H|C) Calculations',
-                                          'operator': 'in',
-                                          'values': [True]},
-                                      {   'parameter': 'End-Use Option',
-                                          'operator': 'in',
-                                          'values': [2, 31, 32, 41, 42, 51, 52]},
-                                      {   'parameter': 'Power Plant Type',
-                                          'operator': 'in',
-                                          'values': [1, 2, 3, 4, 6, 7, 8, 9]}],
-                    'reason': 'Used by VALCOH in both Direct and Derived modes.'},
-            },
         )
         self.VALCOHTechnologyFlexibilityValue = self.ParameterDict[self.VALCOHTechnologyFlexibilityValue.Name] = floatParameter(
             "VALCOH Technology Flexibility Value",
@@ -2044,26 +1227,6 @@ class Economics:
             Required=False,
             ErrMessage="assume default VALCOH technology flexibility value (0.0 $/MMBTU)",
             ToolTipText="Direct-input technology flexibility value used in VALCOH calculations.",
-            UI={
-                "tab": "Economics",
-                "group": "VALCO",
-                "order": 670,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Do VALCO(E|H|C) Calculations',
-                                          'operator': 'in',
-                                          'values': [True]},
-                                      {   'parameter': 'End-Use Option',
-                                          'operator': 'in',
-                                          'values': [2, 31, 32, 41, 42, 51, 52]},
-                                      {   'parameter': 'Power Plant Type',
-                                          'operator': 'in',
-                                          'values': [1, 2, 3, 4, 6, 7, 8, 9]},
-                                      {   'parameter': 'VALCO Calculation Mode',
-                                          'operator': 'in',
-                                          'values': ['Direct']}],
-                    'reason': 'Used by VALCOH only in Direct mode.'},
-            },
         )
         self.VALCOHBasisCapacityValue = self.ParameterDict[self.VALCOHBasisCapacityValue.Name] = floatParameter(
             "VALCOH Basis Capacity Value",
@@ -2073,26 +1236,6 @@ class Economics:
             Required=False,
             ErrMessage="assume default VALCOH basis capacity value (0.0 USD/kW-yr)",
             ToolTipText="Derived-mode heat basis capacity value used to calculate VALCOH technology capacity value in USD/kW-yr.",
-            UI={
-                "tab": "Economics",
-                "group": "VALCO",
-                "order": 680,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Do VALCO(E|H|C) Calculations',
-                                          'operator': 'in',
-                                          'values': [True]},
-                                      {   'parameter': 'End-Use Option',
-                                          'operator': 'in',
-                                          'values': [2, 31, 32, 41, 42, 51, 52]},
-                                      {   'parameter': 'Power Plant Type',
-                                          'operator': 'in',
-                                          'values': [1, 2, 3, 4, 6, 7, 8, 9]},
-                                      {   'parameter': 'VALCO Calculation Mode',
-                                          'operator': 'in',
-                                          'values': ['Derived']}],
-                    'reason': 'Used by VALCOH only in Derived mode.'},
-            },
         )
         self.VALCOHCapacityCredit = self.ParameterDict[self.VALCOHCapacityCredit.Name] = floatParameter(
             "VALCOH Capacity Credit",
@@ -2103,26 +1246,6 @@ class Economics:
             Required=False,
             ErrMessage="assume default VALCOH capacity credit (0.0)",
             ToolTipText="Derived-mode heat capacity credit used to calculate VALCOH technology capacity value.",
-            UI={
-                "tab": "Economics",
-                "group": "VALCO",
-                "order": 690,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Do VALCO(E|H|C) Calculations',
-                                          'operator': 'in',
-                                          'values': [True]},
-                                      {   'parameter': 'End-Use Option',
-                                          'operator': 'in',
-                                          'values': [2, 31, 32, 41, 42, 51, 52]},
-                                      {   'parameter': 'Power Plant Type',
-                                          'operator': 'in',
-                                          'values': [1, 2, 3, 4, 6, 7, 8, 9]},
-                                      {   'parameter': 'VALCO Calculation Mode',
-                                          'operator': 'in',
-                                          'values': ['Derived']}],
-                    'reason': 'Used by VALCOH only in Derived mode.'},
-            },
         )
         self.VALCOHBaseFlexibilityValue = self.ParameterDict[self.VALCOHBaseFlexibilityValue.Name] = floatParameter(
             "VALCOH Base Flexibility Value",
@@ -2132,26 +1255,6 @@ class Economics:
             Required=False,
             ErrMessage="assume default VALCOH base flexibility value (0.0 USD/kW-yr)",
             ToolTipText="Derived-mode heat base flexibility value used to calculate VALCOH technology flexibility value in USD/kW-yr.",
-            UI={
-                "tab": "Economics",
-                "group": "VALCO",
-                "order": 700,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Do VALCO(E|H|C) Calculations',
-                                          'operator': 'in',
-                                          'values': [True]},
-                                      {   'parameter': 'End-Use Option',
-                                          'operator': 'in',
-                                          'values': [2, 31, 32, 41, 42, 51, 52]},
-                                      {   'parameter': 'Power Plant Type',
-                                          'operator': 'in',
-                                          'values': [1, 2, 3, 4, 6, 7, 8, 9]},
-                                      {   'parameter': 'VALCO Calculation Mode',
-                                          'operator': 'in',
-                                          'values': ['Derived']}],
-                    'reason': 'Used by VALCOH only in Derived mode.'},
-            },
         )
         self.VALCOHFlexibilityMultiplier = self.ParameterDict[self.VALCOHFlexibilityMultiplier.Name] = floatParameter(
             "VALCOH Flexibility Multiplier",
@@ -2161,26 +1264,6 @@ class Economics:
             Required=False,
             ErrMessage="assume default VALCOH flexibility multiplier (0.0)",
             ToolTipText="Derived-mode heat flexibility multiplier used to calculate VALCOH technology flexibility value.",
-            UI={
-                "tab": "Economics",
-                "group": "VALCO",
-                "order": 710,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Do VALCO(E|H|C) Calculations',
-                                          'operator': 'in',
-                                          'values': [True]},
-                                      {   'parameter': 'End-Use Option',
-                                          'operator': 'in',
-                                          'values': [2, 31, 32, 41, 42, 51, 52]},
-                                      {   'parameter': 'Power Plant Type',
-                                          'operator': 'in',
-                                          'values': [1, 2, 3, 4, 6, 7, 8, 9]},
-                                      {   'parameter': 'VALCO Calculation Mode',
-                                          'operator': 'in',
-                                          'values': ['Derived']}],
-                    'reason': 'Used by VALCOH only in Derived mode.'},
-            },
         )
         self.VALCOCSystemAverageEnergyValue = self.ParameterDict[self.VALCOCSystemAverageEnergyValue.Name] = floatParameter(
             "VALCOC System Average Energy Value",
@@ -2192,19 +1275,6 @@ class Economics:
             Required=False,
             ErrMessage="assume default VALCOC system average energy value (0.0 $/MMBTU)",
             ToolTipText="Direct-input system average energy value used in VALCOC calculations.",
-            UI={
-                "tab": "Economics",
-                "group": "VALCO",
-                "order": 720,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Do VALCO(E|H|C) Calculations',
-                                          'operator': 'in',
-                                          'values': [True]},
-                                      {'parameter': 'End-Use Option', 'operator': 'in', 'values': [2]},
-                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [5]}],
-                    'reason': 'Used by VALCOC in both Direct and Derived modes.'},
-            },
         )
         self.VALCOCTechnologyEnergyValue = self.ParameterDict[self.VALCOCTechnologyEnergyValue.Name] = floatParameter(
             "VALCOC Technology Energy Value",
@@ -2216,19 +1286,6 @@ class Economics:
             Required=False,
             ErrMessage="assume default VALCOC technology energy value (0.0 $/MMBTU)",
             ToolTipText="Direct-input technology energy value used in VALCOC calculations.",
-            UI={
-                "tab": "Economics",
-                "group": "VALCO",
-                "order": 730,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Do VALCO(E|H|C) Calculations',
-                                          'operator': 'in',
-                                          'values': [True]},
-                                      {'parameter': 'End-Use Option', 'operator': 'in', 'values': [2]},
-                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [5]}],
-                    'reason': 'Used by VALCOC in both Direct and Derived modes.'},
-            },
         )
         self.VALCOCSystemAverageCapacityValue = self.ParameterDict[self.VALCOCSystemAverageCapacityValue.Name] = floatParameter(
             "VALCOC System Average Capacity Value",
@@ -2240,19 +1297,6 @@ class Economics:
             Required=False,
             ErrMessage="assume default VALCOC system average capacity value (0.0 $/MMBTU)",
             ToolTipText="Direct-input system average capacity value used in VALCOC calculations.",
-            UI={
-                "tab": "Economics",
-                "group": "VALCO",
-                "order": 740,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Do VALCO(E|H|C) Calculations',
-                                          'operator': 'in',
-                                          'values': [True]},
-                                      {'parameter': 'End-Use Option', 'operator': 'in', 'values': [2]},
-                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [5]}],
-                    'reason': 'Used by VALCOC in both Direct and Derived modes.'},
-            },
         )
         self.VALCOCTechnologyCapacityValue = self.ParameterDict[self.VALCOCTechnologyCapacityValue.Name] = floatParameter(
             "VALCOC Technology Capacity Value",
@@ -2264,22 +1308,6 @@ class Economics:
             Required=False,
             ErrMessage="assume default VALCOC technology capacity value (0.0 $/MMBTU)",
             ToolTipText="Direct-input technology capacity value used in VALCOC calculations.",
-            UI={
-                "tab": "Economics",
-                "group": "VALCO",
-                "order": 750,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Do VALCO(E|H|C) Calculations',
-                                          'operator': 'in',
-                                          'values': [True]},
-                                      {'parameter': 'End-Use Option', 'operator': 'in', 'values': [2]},
-                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [5]},
-                                      {   'parameter': 'VALCO Calculation Mode',
-                                          'operator': 'in',
-                                          'values': ['Direct']}],
-                    'reason': 'Used by VALCOC only in Direct mode.'},
-            },
         )
         self.VALCOCSystemAverageFlexibilityValue = self.ParameterDict[self.VALCOCSystemAverageFlexibilityValue.Name] = floatParameter(
             "VALCOC System Average Flexibility Value",
@@ -2291,19 +1319,6 @@ class Economics:
             Required=False,
             ErrMessage="assume default VALCOC system average flexibility value (0.0 $/MMBTU)",
             ToolTipText="Direct-input system average flexibility value used in VALCOC calculations.",
-            UI={
-                "tab": "Economics",
-                "group": "VALCO",
-                "order": 760,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Do VALCO(E|H|C) Calculations',
-                                          'operator': 'in',
-                                          'values': [True]},
-                                      {'parameter': 'End-Use Option', 'operator': 'in', 'values': [2]},
-                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [5]}],
-                    'reason': 'Used by VALCOC in both Direct and Derived modes.'},
-            },
         )
         self.VALCOCTechnologyFlexibilityValue = self.ParameterDict[self.VALCOCTechnologyFlexibilityValue.Name] = floatParameter(
             "VALCOC Technology Flexibility Value",
@@ -2315,22 +1330,6 @@ class Economics:
             Required=False,
             ErrMessage="assume default VALCOC technology flexibility value (0.0 $/MMBTU)",
             ToolTipText="Direct-input technology flexibility value used in VALCOC calculations.",
-            UI={
-                "tab": "Economics",
-                "group": "VALCO",
-                "order": 770,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Do VALCO(E|H|C) Calculations',
-                                          'operator': 'in',
-                                          'values': [True]},
-                                      {'parameter': 'End-Use Option', 'operator': 'in', 'values': [2]},
-                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [5]},
-                                      {   'parameter': 'VALCO Calculation Mode',
-                                          'operator': 'in',
-                                          'values': ['Direct']}],
-                    'reason': 'Used by VALCOC only in Direct mode.'},
-            },
         )
         self.VALCOCBasisCapacityValue = self.ParameterDict[self.VALCOCBasisCapacityValue.Name] = floatParameter(
             "VALCOC Basis Capacity Value",
@@ -2340,22 +1339,6 @@ class Economics:
             Required=False,
             ErrMessage="assume default VALCOC basis capacity value (0.0 USD/kW-yr)",
             ToolTipText="Derived-mode cooling basis capacity value used to calculate VALCOC technology capacity value in USD/kW-yr.",
-            UI={
-                "tab": "Economics",
-                "group": "VALCO",
-                "order": 780,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Do VALCO(E|H|C) Calculations',
-                                          'operator': 'in',
-                                          'values': [True]},
-                                      {'parameter': 'End-Use Option', 'operator': 'in', 'values': [2]},
-                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [5]},
-                                      {   'parameter': 'VALCO Calculation Mode',
-                                          'operator': 'in',
-                                          'values': ['Derived']}],
-                    'reason': 'Used by VALCOC only in Derived mode.'},
-            },
         )
         self.VALCOCCapacityCredit = self.ParameterDict[self.VALCOCCapacityCredit.Name] = floatParameter(
             "VALCOC Capacity Credit",
@@ -2366,22 +1349,6 @@ class Economics:
             Required=False,
             ErrMessage="assume default VALCOC capacity credit (0.0)",
             ToolTipText="Derived-mode cooling capacity credit used to calculate VALCOC technology capacity value.",
-            UI={
-                "tab": "Economics",
-                "group": "VALCO",
-                "order": 790,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Do VALCO(E|H|C) Calculations',
-                                          'operator': 'in',
-                                          'values': [True]},
-                                      {'parameter': 'End-Use Option', 'operator': 'in', 'values': [2]},
-                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [5]},
-                                      {   'parameter': 'VALCO Calculation Mode',
-                                          'operator': 'in',
-                                          'values': ['Derived']}],
-                    'reason': 'Used by VALCOC only in Derived mode.'},
-            },
         )
         self.VALCOCBaseFlexibilityValue = self.ParameterDict[self.VALCOCBaseFlexibilityValue.Name] = floatParameter(
             "VALCOC Base Flexibility Value",
@@ -2391,22 +1358,6 @@ class Economics:
             Required=False,
             ErrMessage="assume default VALCOC base flexibility value (0.0 USD/kW-yr)",
             ToolTipText="Derived-mode cooling base flexibility value used to calculate VALCOC technology flexibility value in USD/kW-yr.",
-            UI={
-                "tab": "Economics",
-                "group": "VALCO",
-                "order": 800,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Do VALCO(E|H|C) Calculations',
-                                          'operator': 'in',
-                                          'values': [True]},
-                                      {'parameter': 'End-Use Option', 'operator': 'in', 'values': [2]},
-                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [5]},
-                                      {   'parameter': 'VALCO Calculation Mode',
-                                          'operator': 'in',
-                                          'values': ['Derived']}],
-                    'reason': 'Used by VALCOC only in Derived mode.'},
-            },
         )
         self.VALCOCFlexibilityMultiplier = self.ParameterDict[self.VALCOCFlexibilityMultiplier.Name] = floatParameter(
             "VALCOC Flexibility Multiplier",
@@ -2416,22 +1367,6 @@ class Economics:
             Required=False,
             ErrMessage="assume default VALCOC flexibility multiplier (0.0)",
             ToolTipText="Derived-mode cooling flexibility multiplier used to calculate VALCOC technology flexibility value.",
-            UI={
-                "tab": "Economics",
-                "group": "VALCO",
-                "order": 810,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Do VALCO(E|H|C) Calculations',
-                                          'operator': 'in',
-                                          'values': [True]},
-                                      {'parameter': 'End-Use Option', 'operator': 'in', 'values': [2]},
-                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [5]},
-                                      {   'parameter': 'VALCO Calculation Mode',
-                                          'operator': 'in',
-                                          'values': ['Derived']}],
-                    'reason': 'Used by VALCOC only in Derived mode.'},
-            },
         )
 
         royalty_rate_and_schedule_mutual_exclusivity_note = ("Note: Providing both Royalty Rate and Royalty Rate "
@@ -2439,16 +1374,6 @@ class Economics:
 
         self.royalty_revenue_basis = self.ParameterDict['Royalty Revenue Basis'] = intParameter(
             'Royalty Revenue Basis',
-            UI={'tab': 'Economics', 'group': 'Royalty revenue basis', 'order': 10,
-                'warning': {
-                    'when': {'properties': {
-                        'End-Use Option': {'enum': [2]},
-                        'Royalty Revenue Basis': {'enum': [1, 'Electricity']},
-                        'Royalty Rate': {'type': 'number', 'minimum': 0, 'exclusiveMinimum': True},
-                    }, 'required': ['End-Use Option', 'Royalty Rate']},
-                    'message': 'Electricity-only royalties yield zero production royalties on thermal sales. '
-                               'Select Heat, Cooling, or All energy sales if the contract covers those sales.',
-                }},
             DefaultValue=RoyaltyRevenueBasis.ELECTRICITY.int_value,
             AllowableRange=[basis.int_value for basis in RoyaltyRevenueBasis],
             ValuesEnum=RoyaltyRevenueBasis,
@@ -2458,12 +1383,6 @@ class Economics:
         )
         self.district_heating_royalty_basis = self.ParameterDict['District Heating Royalty Basis'] = intParameter(
             'District Heating Royalty Basis',
-            UI={'tab': 'Economics', 'group': 'Royalty revenue basis', 'order': 20,
-                'dependency': {'effect': 'enable', 'match': 'all',
-                               'conditions': [{'parameter': 'Power Plant Type', 'operator': 'in', 'values': [7]},
-                                              {'parameter': 'Royalty Revenue Basis', 'operator': 'in',
-                                               'values': [2, 4, 'Heat', 'All energy sales']}],
-                               'reason': 'Selects eligible heat sales for district heating royalties.'}},
             DefaultValue=DistrictHeatingRoyaltyBasis.GEOTHERMAL.int_value,
             AllowableRange=[basis.int_value for basis in DistrictHeatingRoyaltyBasis],
             ValuesEnum=DistrictHeatingRoyaltyBasis,
@@ -2483,17 +1402,6 @@ class Economics:
                         "This is modeled as a variable production-based operating expense, reducing the developer's "
                         "taxable income. It is calculated in addition to any scheduled Royalty Supplemental Payments. "
                         f"{royalty_rate_and_schedule_mutual_exclusivity_note}",
-            UI={
-                "tab": "Economics",
-                "group": "SAM financing, construction, and royalties",
-                "order": 1300,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{   'parameter': 'Royalty Rate Schedule',
-                                          'operator': 'provided',
-                                          'values': [False]}],
-                    'reason': 'Used when an explicit Royalty Rate Schedule is omitted.'},
-            },
         )
 
         rate_based_only_param_note = (f'Note: This parameter only applies if {self.royalty_rate.Name} is provided '
@@ -2510,17 +1418,6 @@ class Economics:
             ToolTipText=f"The additive amount the royalty rate increases each year. For example, a value of 0.001 "
                         f"increases a 4% rate (0.04) to 4.1% (0.041) in the next year. "
                         f"{rate_based_only_param_note}",
-            UI={
-                "tab": "Economics",
-                "group": "SAM financing, construction, and royalties",
-                "order": 1310,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{   'parameter': 'Royalty Rate Schedule',
-                                          'operator': 'provided',
-                                          'values': [False]}],
-                    'reason': 'Used when an explicit Royalty Rate Schedule is omitted.'},
-            },
         )
 
         self.royalty_escalation_rate_start_year = self.ParameterDict[self.royalty_escalation_rate_start_year.Name] = intParameter(
@@ -2533,17 +1430,6 @@ class Economics:
             ToolTipText=f'The first year that the {self.royalty_escalation_rate.Name} is applied. '
                         f'{_YEAR_INDEX_VALUE_EXPLANATION_SNIPPET}. '
                         f'{rate_based_only_param_note}',
-            UI={
-                "tab": "Economics",
-                "group": "SAM financing, construction, and royalties",
-                "order": 1320,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{   'parameter': 'Royalty Rate Schedule',
-                                          'operator': 'provided',
-                                          'values': [False]}],
-                    'reason': 'Used when an explicit Royalty Rate Schedule is omitted.'},
-            },
         )
 
         maximum_royalty_rate_default_val = 1.0
@@ -2558,17 +1444,6 @@ class Economics:
             ToolTipText=f"The maximum royalty rate after escalation, expressed as a fraction (e.g., 0.06 for a 6% cap)."
                         f"{' Defaults to 100% (no effective cap).' if maximum_royalty_rate_default_val == 1.0 else ''} "
                         f"{rate_based_only_param_note}",
-            UI={
-                "tab": "Economics",
-                "group": "SAM financing, construction, and royalties",
-                "order": 1330,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{   'parameter': 'Royalty Rate Schedule',
-                                          'operator': 'provided',
-                                          'values': [False]}],
-                    'reason': 'Used when an explicit Royalty Rate Schedule is omitted.'},
-            },
         )
 
         self.royalty_rate_schedule = self.ParameterDict[self.royalty_rate_schedule.Name] = listParameter(
@@ -2584,12 +1459,6 @@ class Economics:
                         f'Syntax: "<rate> * <years>, <rate> * <years>, ..., <terminal_rate>". '
                         f'For example "0.0175 * 10, 0.035" means 1.75% for 10 years then 3.5% thereafter. '
                         f'{royalty_rate_and_schedule_mutual_exclusivity_note}',
-            UI={
-                "tab": "Economics",
-                "group": "SAM financing, construction, and royalties",
-                "order": 1340,
-                "dependency": None,
-            },
         )
 
         self.royalty_supplemental_payments = self.ParameterDict[self.royalty_supplemental_payments.Name] = listParameter(
@@ -2607,12 +1476,6 @@ class Economics:
                         f'Syntax: "<amount> * <years>, <amount> * <years>, ..., <terminal_amount_per_year>". '
                         f'For example "1 * 2, 0.25" means $1M for 2 years (e.g., during construction) then $250k/year '
                         f'thereafter.',
-            UI={
-                "tab": "Economics",
-                "group": "SAM financing, construction, and royalties",
-                "order": 1350,
-                "dependency": None,
-            },
         )
 
         self.royalty_holder_discount_rate = self.ParameterDict[self.royalty_holder_discount_rate.Name] = floatParameter(
@@ -2626,12 +1489,6 @@ class Economics:
             ToolTipText="The discount rate used to calculate the Net Present Value (NPV) of the royalty holder's "
                         "income stream. This rate should reflect the royalty holder's specific risk profile and is "
                         "separate from the main project discount rate.",
-            UI={
-                "tab": "Economics",
-                "group": "SAM financing, construction, and royalties",
-                "order": 1360,
-                "dependency": None,
-            },
         )
 
 
@@ -2649,12 +1506,6 @@ class Economics:
                         'Excel-style NPV calculation might be preferred for familiarity '
                         'or compatibility with existing business processes. '
                         'See https://github.com/NREL/GEOPHIRES-X/discussions/344 for further details.',
-            UI={
-                "tab": "Economics",
-                "group": "Common financial assumptions",
-                "order": 890,
-                "dependency": None,
-            },
         )
 
         default_fraction_in_bonds = 0.5
@@ -2668,15 +1519,6 @@ class Economics:
             CurrentUnits=PercentUnit.TENTH,
             ErrMessage=f"assume default fraction of investment in bonds ({default_fraction_in_bonds})",
             ToolTipText="Fraction of geothermal project financing through bonds (debt/loans).",
-            UI={
-                "tab": "Economics",
-                "group": "Tax-aware financing — BICYCLE and SAM",
-                "order": 900,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Economic Model', 'operator': 'in', 'values': [3, 5]}],
-                    'reason': 'Used by the tax-aware BICYCLE and SAM single-owner PPA economic models.'},
-            },
         )
 
         default_bond_interest_rate = 0.05
@@ -2690,15 +1532,6 @@ class Economics:
             CurrentUnits=PercentUnit.TENTH,
             ErrMessage=f"assume default inflated bond interest rate ({default_bond_interest_rate})",
             ToolTipText="Inflated bond interest rate (for debt/loans)",
-            UI={
-                "tab": "Economics",
-                "group": "Tax-aware financing — BICYCLE and SAM",
-                "order": 910,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Economic Model', 'operator': 'in', 'values': [3, 5]}],
-                    'reason': 'Used by the tax-aware BICYCLE and SAM single-owner PPA economic models.'},
-            },
         )
 
         self.bond_interest_rate_during_construction = self.ParameterDict[self.bond_interest_rate_during_construction.Name] = floatParameter(
@@ -2710,15 +1543,6 @@ class Economics:
             PreferredUnits=PercentUnit.TENTH,
             CurrentUnits=PercentUnit.TENTH,
             ToolTipText='Inflated bond interest rate during construction (for debt/loans)',
-            UI={
-                "tab": "Economics",
-                "group": "SAM financing, construction, and royalties",
-                "order": 1370,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Economic Model', 'operator': 'in', 'values': [5]}],
-                    'reason': 'Supported only by the SAM single-owner PPA model.'},
-            },
         )
 
         self.construction_loan_upfront_fee = self.ParameterDict[self.construction_loan_upfront_fee.Name] = floatParameter(
@@ -2734,17 +1558,6 @@ class Economics:
                         "paid by equity in that year, and capitalized into installed cost. This is a simplification: "
                         "real up-front fees are typically charged on the full loan commitment at financial close. "
                         "SAM Economic Models only.",
-            UI={
-                "tab": "Economics",
-                "group": "SAM financing, construction, and royalties",
-                "order": 1375,
-                "dependency": {
-                    "effect": "enable",
-                    "match": "all",
-                    "conditions": [{"parameter": "Economic Model", "operator": "in", "values": [5]}],
-                    "reason": "Supported only by the SAM single-owner PPA model.",
-                },
-            },
         )
         self.debt_tenor = self.ParameterDict[self.debt_tenor.Name] = intParameter(
             "Debt Tenor",
@@ -2759,15 +1572,6 @@ class Economics:
                         f"as term debt at COD and repaid in level annual payments over this tenor. "
                         f"Defaults to {model.surfaceplant.plant_lifetime.Name} if not provided, "
                         f"and may not exceed it. SAM Single Owner PPA economic model only.",
-            UI={
-                "tab": "Economics",
-                "group": "SAM financing, construction, and royalties",
-                "order": 1380,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Economic Model', 'operator': 'in', 'values': [5]}],
-                    'reason': 'Supported only by the SAM single-owner PPA model.'},
-            },
         )
         self.depreciation_schedule = self.ParameterDict[self.depreciation_schedule.Name] = intParameter(
             "Depreciation Schedule",
@@ -2783,15 +1587,6 @@ class Economics:
                         "resulting tax losses are counted as tax benefits in the years they occur, which assumes the "
                         "owner can use them (for example, against other taxable income or through a tax equity "
                         "partner). SAM Single Owner PPA economic model only.",
-            UI={
-                "tab": "Economics",
-                "group": "SAM financing, construction, and royalties",
-                "order": 1390,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Economic Model', 'operator': 'in', 'values': [5]}],
-                    'reason': 'Supported only by the SAM single-owner PPA model.'},
-            },
         )
         self.salvage_value_rate = self.ParameterDict[self.salvage_value_rate.Name] = floatParameter(
             "Salvage Value Rate",
@@ -2805,23 +1600,10 @@ class Economics:
                         "cost, credited as revenue in the final year. Decommissioning costs (such as well plugging and "
                         "abandonment and site restoration) are not modeled separately, so this value should be net of "
                         "them. SAM Single Owner PPA economic model only.",
-            UI={
-                "tab": "Economics",
-                "group": "SAM financing, construction, and royalties",
-                "order": 1400,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Economic Model', 'operator': 'in', 'values': [5]}],
-                    'reason': 'Supported only by the SAM single-owner PPA model.'},
-            },
         )
         self.construction_start_calendar_year = self.ParameterDict[self.construction_start_calendar_year.Name] = (
             intParameter(
                 "Construction Start Calendar Year",
-                UI={'tab': 'Economics', 'group': 'Construction schedule', 'order': 10,
-                    'dependency': {'effect': 'enable', 'match': 'all',
-                                   'conditions': [{'parameter': 'Economic Model', 'operator': 'in', 'values': [5]}],
-                                   'reason': 'Sets the first calendar year in the SAM cash flow profile.'}},
                 DefaultValue=None,
                 AllowableRange=list(range(1900, 3001)),
                 UnitType=Units.NONE,
@@ -2841,15 +1623,6 @@ class Economics:
             CurrentUnits=PercentUnit.TENTH,
             ErrMessage="assume default inflated equity interest rate (0.1)",
             ToolTipText="Inflated equity interest rate (see docs)",
-            UI={
-                "tab": "Economics",
-                "group": "BICYCLE financing and taxes",
-                "order": 950,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Economic Model', 'operator': 'in', 'values': [3]}],
-                    'reason': 'Used by the tax-aware BICYCLE economic model.'},
-            },
         )
         self.RINFL = self.ParameterDict[self.RINFL.Name] = floatParameter(
             "Inflation Rate",
@@ -2861,22 +1634,6 @@ class Economics:
             CurrentUnits=PercentUnit.TENTH,
             ErrMessage="assume default inflation rate (0.02)",
             ToolTipText="Inflation rate",
-            UI={
-                "tab": "Economics",
-                "group": "Common financial assumptions",
-                "order": 960,
-                "dependency": {   'effect': 'enable',
-                    'match': 'any',
-                    'conditions': [
-                        {'parameter': 'Economic Model', 'operator': 'in', 'values': [3, 5]},
-                        {
-                            'parameter': 'Production Tax Credit Inflation Adjusted',
-                            'operator': 'in',
-                            'values': [True],
-                        },
-                    ],
-                    'reason': 'Used by BICYCLE and SAM, and to escalate an inflation-adjusted production tax credit.'},
-            },
         )
         self.CTR = self.ParameterDict[self.CTR.Name] = floatParameter(
             "Combined Income Tax Rate",
@@ -2888,15 +1645,6 @@ class Economics:
             CurrentUnits=PercentUnit.TENTH,
             ErrMessage="assume default combined income tax rate (0.3)",
             ToolTipText="Combined income tax rate (see docs)",
-            UI={
-                "tab": "Economics",
-                "group": "Tax-aware financing — BICYCLE and SAM",
-                "order": 970,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Economic Model', 'operator': 'in', 'values': [3, 5]}],
-                    'reason': 'Used by the tax-aware BICYCLE and SAM single-owner PPA economic models.'},
-            },
         )
         self.GTR = self.ParameterDict[self.GTR.Name] = floatParameter(
             "Gross Revenue Tax Rate",
@@ -2908,15 +1656,6 @@ class Economics:
             CurrentUnits=PercentUnit.TENTH,
             ErrMessage="assume default gross revenue tax rate (0)",
             ToolTipText="Gross revenue tax rate (see docs)",
-            UI={
-                "tab": "Economics",
-                "group": "BICYCLE financing and taxes",
-                "order": 980,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Economic Model', 'operator': 'in', 'values': [3]}],
-                    'reason': 'Used by the tax-aware BICYCLE economic model.'},
-            },
         )
         self.RITC = self.ParameterDict[self.RITC.Name] = floatParameter(
             "Investment Tax Credit Rate",
@@ -2928,12 +1667,6 @@ class Economics:
             CurrentUnits=PercentUnit.TENTH,
             ErrMessage="assume default investment tax credit rate (0)",
             ToolTipText="Investment tax credit rate (ITC). For SAM Economic Models, this is the federal rate.",
-            UI={
-                "tab": "Economics",
-                "group": "Common financial assumptions",
-                "order": 990,
-                "dependency": None,
-            },
         )
         self.ritc_state_amount = self.ParameterDict[self.ritc_state_amount.Name] = floatParameter(
             'State Investment Tax Credit Amount',
@@ -2944,15 +1677,6 @@ class Economics:
             PreferredUnits=self.totalcapcost.PreferredUnits,
             CurrentUnits=self.totalcapcost.CurrentUnits,
             ToolTipText='State investment tax credit amount (state ITC).',
-            UI={
-                "tab": "Economics",
-                "group": "SAM financing, construction, and royalties",
-                "order": 1410,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Economic Model', 'operator': 'in', 'values': [5]}],
-                    'reason': 'Supported only by the SAM single-owner PPA model.'},
-            },
         )
         self.PTR = self.ParameterDict[self.PTR.Name] = floatParameter(
             "Property Tax Rate",
@@ -2964,15 +1688,6 @@ class Economics:
             CurrentUnits=PercentUnit.TENTH,
             ErrMessage="assume default property tax rate (0)",
             ToolTipText="Property tax rate (see docs)",
-            UI={
-                "tab": "Economics",
-                "group": "Tax-aware financing — BICYCLE and SAM",
-                "order": 1010,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Economic Model', 'operator': 'in', 'values': [3, 5]}],
-                    'reason': 'Used by the tax-aware BICYCLE and SAM single-owner PPA economic models.'},
-            },
         )
         # noinspection SpellCheckingInspection
         self.inflrateconstruction = self.ParameterDict[self.inflrateconstruction.Name] = floatParameter(
@@ -2989,18 +1704,6 @@ class Economics:
                         'This value defines the Accrued financing during construction output. '
                         'Note: For SAM Economic Models, if this parameter is not provided, inflation costs will be '
                         'calculated automatically by compounding Inflation Rate over Construction Years.',
-            UI={
-                "tab": "Economics",
-                "group": "Common financial assumptions",
-                "order": 1020,
-                "dependency": {   'effect': 'enable',
-                    'match': 'any',
-                    'conditions': [
-                        {'parameter': 'Economic Model', 'operator': 'in', 'values': [1, 2, 3, 5]},
-                        {'parameter': 'Reservoir Model', 'operator': 'in', 'values': [7]},
-                    ],
-                    'reason': 'Used by the classic and SAM economic models, and by the SUTRA reservoir calculation.'},
-            },
         )
 
         self.construction_capex_schedule = self.ParameterDict[self.construction_capex_schedule.Name] = listParameter(
@@ -3013,15 +1716,6 @@ class Economics:
                         f'and 50% in the third, provide {CONSTRUCTION_CAPEX_SCHEDULE_PARAMETER_NAME} = 0.1,0.4,0.5. '
                         f'The schedule will be automatically interpolated to match the number of construction years '
                         f'and normalized to sum to 1.0.',
-            UI={
-                "tab": "Economics",
-                "group": "SAM financing, construction, and royalties",
-                "order": 1420,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Economic Model', 'operator': 'in', 'values': [5]}],
-                    'reason': 'Supported only by the SAM single-owner PPA model.'},
-            },
         )
 
         bond_financing_start_year_name = 'Bond Financing Start Year'
@@ -3055,15 +1749,6 @@ class Economics:
                         f'and Year 0. '
                         f'Bond financing will start on the first construction year if the specified year index is '
                         f'prior to the first construction year.',
-            UI={
-                "tab": "Economics",
-                "group": "SAM financing, construction, and royalties",
-                "order": 1430,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Economic Model', 'operator': 'in', 'values': [5]}],
-                    'reason': 'Supported only by the SAM single-owner PPA model.'},
-            },
         )
 
         self.contingency_percentage = self.ParameterDict[self.contingency_percentage.Name] = floatParameter(
@@ -3079,15 +1764,6 @@ class Economics:
                         'field gathering system, exploration, and surface plant. '
                         '(Note: well drilling and completion costs do not have contingency applied and are not '
                         'affected by this parameter.)',
-            UI={
-                "tab": "Economics",
-                "group": "Common cost overrides",
-                "order": 6,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Total Capital Cost', 'operator': 'provided', 'values': [False]}],
-                    'reason': 'Ignored when a valid Total Capital Cost override is provided.'},
-            },
         )
 
         self.wellcorrelation = self.ParameterDict[self.wellcorrelation.Name] = intParameter(
@@ -3105,12 +1781,6 @@ class Economics:
                         f'{_WellDrillingCostCorrelationCitation.NREL_COST_CURVE_2025.value}.'
                         f' Intermediate and ideal correlations (6-17) are from '
                         f'{_WellDrillingCostCorrelationCitation.GEOVISION.value}.',
-            UI={
-                "tab": "Economics",
-                "group": "Common Development costs (CAPEX)",
-                "order": 100,
-                "dependency": None,
-            },
         )
         self.DoAddOnCalculations = self.ParameterDict[self.DoAddOnCalculations.Name] = boolParameter(
             "Do AddOn Calculations",
@@ -3120,12 +1790,6 @@ class Economics:
             ToolTipText="By default, add-on calculations are automatically enabled if add-ons parameters are provided. "
                         "Set this value to false to disable add-on economics calculations. "
                         "(If, for example, you wish to quickly compare between economics with and without add-ons.)",
-            UI={
-                "tab": "Project",
-                "group": "Optional Calculations",
-                "order": 10,
-                "dependency": None,
-            },
         )
         self.DoCarbonCalculations = self.ParameterDict[self.DoCarbonCalculations.Name] = boolParameter(
             "Do Carbon Price Calculations",
@@ -3136,12 +1800,6 @@ class Economics:
             ToolTipText="By default, carbon credit calculations are automatically enabled if carbon credit parameters "
                         "are provided. "
                         "Set this value to false to disable carbon credit calculations.",
-            UI={
-                "tab": "Project",
-                "group": "Optional Calculations",
-                "order": 8,
-                "dependency": None,
-            },
         )
         self.DoSDACGTCalculations = self.ParameterDict[self.DoSDACGTCalculations.Name] = boolParameter(
             "Do S-DAC-GT Calculations",
@@ -3152,12 +1810,6 @@ class Economics:
             ToolTipText="By default, S-DAC-GT economics calculations are automatically enabled if S-DAC-GT parameters "
                         "are provided. "
                         "Set this value to false to disable S-DAC-GT economics calculations.",
-            UI={
-                "tab": "Project",
-                "group": "Optional Calculations",
-                "order": 9,
-                "dependency": None,
-            },
         )
 
         self.Vertical_drilling_cost_per_m = self.ParameterDict[self.Vertical_drilling_cost_per_m.Name] = floatParameter(
@@ -3171,20 +1823,6 @@ class Economics:
             ErrMessage="assume default all-in cost for drill vertical well segment(s) (1000 $/m)",
             ToolTipText="Set user specified all-in cost per meter of vertical drilling, including drilling, casing, "
                         "cement, insulated insert",
-            UI={
-                "tab": "Economics",
-                "group": "Simple CLGS cost inputs",
-                "order": 1090,
-                "dependency": {   'effect': 'enable',
-                    'match': 'any',
-                    'conditions': [   {   'parameter': 'Economic Model',
-                                          'operator': 'in',
-                                          'values': [4]},
-                                      {   'parameter': 'Well Drilling Cost Correlation',
-                                          'operator': 'in',
-                                          'values': [5]}],
-                    'reason': 'Used by CLGS or by the simple per-meter drilling-cost method.'},
-            },
         )
         self.Nonvertical_drilling_cost_per_m = self.ParameterDict[
             self.Nonvertical_drilling_cost_per_m.Name] = floatParameter(
@@ -3198,18 +1836,6 @@ class Economics:
             ErrMessage="assume default all-in cost for drill non-vertical well segment(s) ($1300/m)",
             ToolTipText="Set user specified all-in cost per meter of non-vertical drilling, including drilling, "
                         "casing, cement, insulated insert",
-            UI={
-                "tab": "Economics",
-                "group": "Common Development costs (CAPEX)",
-                "order": 160,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Well Geometry Configuration',
-                                          'operator': 'in',
-                                          'values': [1, 2, 4, 5]}],
-                    'reason': 'Used when nonvertical drilling exists; CLGS consumes this value regardless of the '
-                              'standard drilling-cost correlation or Total Capital Cost override.'},
-            },
         )
         self.wellfield_indirect_capital_cost_percentage = self.ParameterDict[self.wellfield_indirect_capital_cost_percentage.Name] = floatParameter(
             'Well Drilling and Completion Indirect Capital Cost Percentage',
@@ -3222,15 +1848,6 @@ class Economics:
             AllowFormulaInput=True,
             ToolTipText=f'The indirect capital cost for well drilling and completion of all wells (the wellfield), '
                         f'calculated as a percentage of the direct cost.',
-            UI={
-                "tab": "Economics",
-                "group": "Common Development costs (CAPEX)",
-                "order": 150,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Total Capital Cost', 'operator': 'provided', 'values': [False]}],
-                    'reason': 'Ignored when a valid Total Capital Cost override is provided.'},
-            },
         )
 
         default_indirect_capital_cost_percentage = 12
@@ -3253,15 +1870,6 @@ class Economics:
                         f'(default {self.wellfield_indirect_capital_cost_percentage.DefaultValue}%). '
                         f'Stimulation costs use {self.stimulation_indirect_capital_cost_percentage.Name} '
                         f'(default {self.stimulation_indirect_capital_cost_percentage.DefaultValue}%).',
-            UI={
-                "tab": "Economics",
-                "group": "Common cost overrides",
-                "order": 7,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Total Capital Cost', 'operator': 'provided', 'values': [False]}],
-                    'reason': 'Ignored when a valid Total Capital Cost override is provided.'},
-            },
         )
 
         # absorption chiller
@@ -3277,19 +1885,6 @@ class Economics:
             Provided=False,
             Valid=False,
             ToolTipText="Absorption chiller capital cost",
-            UI={
-                "tab": "Economics",
-                "group": "Common surface plant and end-use costs",
-                "order": 1130,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Total Capital Cost',
-                                          'operator': 'provided',
-                                          'values': [False]},
-                                      {'parameter': 'End-Use Option', 'operator': 'in', 'values': [2]},
-                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [5]}],
-                    'reason': 'Used only by the absorption-chiller economic calculation.'},
-            },
         )
         self.chilleropex = self.ParameterDict[self.chilleropex.Name] = floatParameter(
             "Absorption Chiller O&M Cost",
@@ -3303,17 +1898,6 @@ class Economics:
             Provided=False,
             Valid=False,
             ToolTipText="Absorption chiller O&M cost",
-            UI={
-                "tab": "Economics",
-                "group": "Common operating costs",
-                "order": 1140,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {'parameter': 'Total O&M Cost', 'operator': 'provided', 'values': [False]},
-                                      {'parameter': 'End-Use Option', 'operator': 'in', 'values': [2]},
-                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [5]}],
-                    'reason': 'Used only when absorption-chiller O&M is not replaced by Total O&M Cost.'},
-            },
         )
 
         # heat pump
@@ -3329,19 +1913,6 @@ class Economics:
             Provided=False,
             Valid=False,
             ToolTipText="Heat pump capital cost",
-            UI={
-                "tab": "Economics",
-                "group": "Common surface plant and end-use costs",
-                "order": 1150,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Total Capital Cost',
-                                          'operator': 'provided',
-                                          'values': [False]},
-                                      {'parameter': 'End-Use Option', 'operator': 'in', 'values': [2]},
-                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [6]}],
-                    'reason': 'Used only by the heat-pump economic calculation.'},
-            },
         )
 
         # district heating
@@ -3355,16 +1926,6 @@ class Economics:
             CurrentUnits=EnergyCostUnit.DOLLARSPERKWH,
             ErrMessage="assume default peaking fuel rate ($0.034/kWh)",
             ToolTipText="Price of peaking fuel for peaking boilers",
-            UI={
-                "tab": "Economics",
-                "group": "Common surface plant and end-use costs",
-                "order": 1160,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {'parameter': 'End-Use Option', 'operator': 'in', 'values': [2]},
-                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [7]}],
-                    'reason': 'Used to calculate district-heating peaking-fuel costs.'},
-            },
         )
         self.peakingboilerefficiency = self.ParameterDict[self.peakingboilerefficiency.Name] = floatParameter(
             "Peaking Boiler Efficiency",
@@ -3378,16 +1939,6 @@ class Economics:
             Valid=False,
             ErrMessage="assume default peaking boiler efficiency (85%)",
             ToolTipText="Peaking boiler efficiency",
-            UI={
-                "tab": "Economics",
-                "group": "Common surface plant and end-use costs",
-                "order": 1170,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {'parameter': 'End-Use Option', 'operator': 'in', 'values': [2]},
-                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [7]}],
-                    'reason': 'Used to calculate district-heating peaking-fuel costs.'},
-            },
         )
         self._default_peaking_boiler_cost_USD_per_kW = 65
         self.peaking_boiler_cost_per_kW = self.ParameterDict[self.peaking_boiler_cost_per_kW.Name] = floatParameter(
@@ -3400,19 +1951,6 @@ class Economics:
             CurrentUnits=EnergyCostUnit.DOLLARSPERKW,
             Required=False,
             ToolTipText="Peaking boiler cost per kW of maximum peaking boiler demand",
-            UI={
-                "tab": "Economics",
-                "group": "Common surface plant and end-use costs",
-                "order": 1180,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Total Capital Cost',
-                                          'operator': 'provided',
-                                          'values': [False]},
-                                      {'parameter': 'End-Use Option', 'operator': 'in', 'values': [2]},
-                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [7]}],
-                    'reason': 'Used only by the district-heating economic calculation.'},
-            },
         )
         self.dhpipingcostrate = self.ParameterDict[self.dhpipingcostrate.Name] = floatParameter(
             "District Heating Piping Cost Rate",
@@ -3426,22 +1964,6 @@ class Economics:
             Valid=False,
             ErrMessage="assume default district heating piping cost rate ($1,200/m)",
             ToolTipText="District heating piping cost rate ($/m)",
-            UI={
-                "tab": "Economics",
-                "group": "District heating network economics",
-                "order": 10,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Total Capital Cost',
-                                          'operator': 'provided',
-                                          'values': [False]},
-                                      {'parameter': 'End-Use Option', 'operator': 'in', 'values': [2]},
-                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [7]},
-                                      {   'parameter': 'Total District Heating Network Cost',
-                                          'operator': 'provided',
-                                          'values': [False]}],
-                    'reason': 'Used when total district-network cost is not supplied directly.'},
-            },
         )
         self.CPipelineCost = self.ParameterDict[self.CPipelineCost.Name] = floatParameter(
             "Transmission/pipeline Cost",
@@ -3453,18 +1975,6 @@ class Economics:
             CurrentUnits=CostPerDistanceUnit.KDOLLARSPERKM,
             ErrMessage="assume default Transmission/pipeline Cost rate (KUSD750/km)",
             ToolTipText="Transmission/pipeline Cost rate per km, in KUSD/km.",
-            UI={
-                "tab": "Economics",
-                "group": "Common surface plant and end-use costs",
-                "order": 1200,
-                "dependency": {   'effect': 'enable',
-                    'match': 'any',
-                    'conditions': [
-                        {'parameter': 'Total Capital Cost', 'operator': 'provided', 'values': [False]},
-                        {'parameter': 'Economic Model', 'operator': 'in', 'values': [4]},
-                    ],
-                    'reason': 'Used without a Total Capital Cost override, and always used by the CLGS calculation.'},
-            },
         )
         self.dhtotaldistrictnetworkcost = self.ParameterDict[self.dhtotaldistrictnetworkcost.Name] = floatParameter(
             "Total District Heating Network Cost",
@@ -3478,19 +1988,6 @@ class Economics:
             Valid=False,
             ErrMessage="assume default district heating network cost ($10M)",
             ToolTipText="Total district heating network cost ($M)",
-            UI={
-                "tab": "Economics",
-                "group": "District heating network economics",
-                "order": 20,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Total Capital Cost',
-                                          'operator': 'provided',
-                                          'values': [False]},
-                                      {'parameter': 'End-Use Option', 'operator': 'in', 'values': [2]},
-                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [7]}],
-                    'reason': 'Used only by the district-heating economic calculation.'},
-            },
         )
         self.dhoandmcost = self.ParameterDict[self.dhoandmcost.Name] = floatParameter(
             "District Heating O&M Cost",
@@ -3502,17 +1999,6 @@ class Economics:
             CurrentUnits=CurrencyFrequencyUnit.MDOLLARSPERYEAR,
             Provided=False, Valid=False,
             ToolTipText="Total annual district heating O&M cost ($M/year)",
-            UI={
-                "tab": "Economics",
-                "group": "District heating network economics",
-                "order": 30,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {'parameter': 'Total O&M Cost', 'operator': 'provided', 'values': [False]},
-                                      {'parameter': 'End-Use Option', 'operator': 'in', 'values': [2]},
-                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [7]}],
-                    'reason': 'Used only when district-heating O&M is not replaced by Total O&M Cost.'},
-            },
         )
         self.dhpipinglength = self.ParameterDict[self.dhpipinglength.Name] = floatParameter(
             "District Heating Network Piping Length",
@@ -3524,22 +2010,6 @@ class Economics:
             CurrentUnits=LengthUnit.KILOMETERS,
             ErrMessage="assume default district heating network piping length (10 km)",
             ToolTipText="District heating network piping length (km)",
-            UI={
-                "tab": "Economics",
-                "group": "District heating network economics",
-                "order": 40,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Total Capital Cost',
-                                          'operator': 'provided',
-                                          'values': [False]},
-                                      {'parameter': 'End-Use Option', 'operator': 'in', 'values': [2]},
-                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [7]},
-                                      {   'parameter': 'Total District Heating Network Cost',
-                                          'operator': 'provided',
-                                          'values': [False]}],
-                    'reason': 'Used when total district-network cost is not supplied directly.'},
-            },
         )
         self.dhroadlength = self.ParameterDict[self.dhroadlength.Name] = floatParameter(
             "District Heating Road Length",
@@ -3551,25 +2021,6 @@ class Economics:
             CurrentUnits=LengthUnit.KILOMETERS,
             ErrMessage="assume default district heating road length (10 km)",
             ToolTipText="District heating road length (km)",
-            UI={
-                "tab": "Economics",
-                "group": "District heating network economics",
-                "order": 50,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Total Capital Cost',
-                                          'operator': 'provided',
-                                          'values': [False]},
-                                      {'parameter': 'End-Use Option', 'operator': 'in', 'values': [2]},
-                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [7]},
-                                      {   'parameter': 'Total District Heating Network Cost',
-                                          'operator': 'provided',
-                                          'values': [False]},
-                                      {   'parameter': 'District Heating Network Piping Length',
-                                          'operator': 'provided',
-                                          'values': [False]}],
-                    'reason': 'Used to estimate pipe length when total cost and pipe length are omitted.'},
-            },
         )
         self.dhlandarea = self.ParameterDict[self.dhlandarea.Name] = floatParameter(
             "District Heating Land Area",
@@ -3581,29 +2032,6 @@ class Economics:
             CurrentUnits=AreaUnit.KILOMETERS2,
             ErrMessage="assume default district heating land area (10 km2)",
             ToolTipText="District heating land area (km2)",
-            UI={
-                "tab": "Economics",
-                "group": "District heating network economics",
-                "order": 60,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Total Capital Cost',
-                                          'operator': 'provided',
-                                          'values': [False]},
-                                      {'parameter': 'End-Use Option', 'operator': 'in', 'values': [2]},
-                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [7]},
-                                      {   'parameter': 'Total District Heating Network Cost',
-                                          'operator': 'provided',
-                                          'values': [False]},
-                                      {   'parameter': 'District Heating Network Piping Length',
-                                          'operator': 'provided',
-                                          'values': [False]},
-                                      {   'parameter': 'District Heating Road Length',
-                                          'operator': 'provided',
-                                          'values': [False]}],
-                    'reason': 'Used for the population-density network estimate when higher-precedence inputs are '
-                              'omitted.'},
-            },
         )
         self.dhpopulation = self.ParameterDict[self.dhpopulation.Name] = floatParameter(
             "District Heating Population",
@@ -3613,29 +2041,6 @@ class Economics:
             UnitType=Units.NONE,
             ErrMessage="assume default population (200)",
             ToolTipText="Specify the population in the district heating network",
-            UI={
-                "tab": "Economics",
-                "group": "District heating network economics",
-                "order": 70,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Total Capital Cost',
-                                          'operator': 'provided',
-                                          'values': [False]},
-                                      {'parameter': 'End-Use Option', 'operator': 'in', 'values': [2]},
-                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [7]},
-                                      {   'parameter': 'Total District Heating Network Cost',
-                                          'operator': 'provided',
-                                          'values': [False]},
-                                      {   'parameter': 'District Heating Network Piping Length',
-                                          'operator': 'provided',
-                                          'values': [False]},
-                                      {   'parameter': 'District Heating Road Length',
-                                          'operator': 'provided',
-                                          'values': [False]}],
-                    'reason': 'Used for the population-density network estimate when higher-precedence inputs are '
-                              'omitted.'},
-            },
         )
 
         self.HeatStartPrice = self.ParameterDict[self.HeatStartPrice.Name] = floatParameter(
@@ -3647,20 +2052,6 @@ class Economics:
             UnitType=Units.ENERGYCOST,
             PreferredUnits=EnergyCostUnit.DOLLARSPERKWH,
             CurrentUnits=EnergyCostUnit.DOLLARSPERKWH,
-            UI={
-                "tab": "Economics",
-                "group": "Common revenues, incentives, and employment",
-                "order": 640,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'End-Use Option',
-                                          'operator': 'in',
-                                          'values': [2, 31, 32, 41, 42, 51, 52]},
-                                      {   'parameter': 'Power Plant Type',
-                                          'operator': 'in',
-                                          'values': [1, 2, 3, 4, 6, 7, 8, 9, 10]}],
-                    'reason': 'Used when the plant delivers saleable heat.'},
-            },
         )
         self.HeatEndPrice = self.ParameterDict[self.HeatEndPrice.Name] = floatParameter(
             "Ending Heat Sale Price",
@@ -3671,20 +2062,6 @@ class Economics:
             UnitType=Units.ENERGYCOST,
             PreferredUnits=EnergyCostUnit.DOLLARSPERKWH,
             CurrentUnits=EnergyCostUnit.DOLLARSPERKWH,
-            UI={
-                "tab": "Economics",
-                "group": "Common revenues, incentives, and employment",
-                "order": 650,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'End-Use Option',
-                                          'operator': 'in',
-                                          'values': [2, 31, 32, 41, 42, 51, 52]},
-                                      {   'parameter': 'Power Plant Type',
-                                          'operator': 'in',
-                                          'values': [1, 2, 3, 4, 6, 7, 8, 9, 10]}],
-                    'reason': 'Used when the plant delivers saleable heat.'},
-            },
         )
         self.HeatEscalationStart = self.ParameterDict[self.HeatEscalationStart.Name] = intParameter(
             "Heat Escalation Start Year",
@@ -3695,20 +2072,6 @@ class Economics:
             CurrentUnits=TimeUnit.YEAR,
             ErrMessage="assume default heat escalation delay time (5 years)",
             ToolTipText="Number of years after start of project before start of escalation",
-            UI={
-                "tab": "Economics",
-                "group": "Common revenues, incentives, and employment",
-                "order": 660,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'End-Use Option',
-                                          'operator': 'in',
-                                          'values': [2, 31, 32, 41, 42, 51, 52]},
-                                      {   'parameter': 'Power Plant Type',
-                                          'operator': 'in',
-                                          'values': [1, 2, 3, 4, 6, 7, 8, 9, 10]}],
-                    'reason': 'Used when the plant delivers saleable heat.'},
-            },
         )
         self.HeatEscalationRate = self.ParameterDict[self.HeatEscalationRate.Name] = floatParameter(
             "Heat Escalation Rate Per Year",
@@ -3720,20 +2083,6 @@ class Economics:
             CurrentUnits=EnergyCostUnit.DOLLARSPERKWH,
             ErrMessage="assume no heat price escalation (0.0)",
             ToolTipText="additional cost per year of price after escalation starts",
-            UI={
-                "tab": "Economics",
-                "group": "Common revenues, incentives, and employment",
-                "order": 670,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'End-Use Option',
-                                          'operator': 'in',
-                                          'values': [2, 31, 32, 41, 42, 51, 52]},
-                                      {   'parameter': 'Power Plant Type',
-                                          'operator': 'in',
-                                          'values': [1, 2, 3, 4, 6, 7, 8, 9, 10]}],
-                    'reason': 'Used when the plant delivers saleable heat.'},
-            },
         )
         self.ElecStartPrice = self.ParameterDict[self.ElecStartPrice.Name] = floatParameter(
             "Starting Electricity Sale Price",
@@ -3744,17 +2093,6 @@ class Economics:
             UnitType=Units.ENERGYCOST,
             PreferredUnits=EnergyCostUnit.DOLLARSPERKWH,
             CurrentUnits=EnergyCostUnit.DOLLARSPERKWH,
-            UI={
-                "tab": "Economics",
-                "group": "Common revenues, incentives, and employment",
-                "order": 490,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'End-Use Option',
-                                          'operator': 'in',
-                                          'values': [1, 31, 32, 41, 42, 51, 52]}],
-                    'reason': 'Used only when electricity is produced.'},
-            },
         )
         self.ElecEndPrice = self.ParameterDict[self.ElecEndPrice.Name] = floatParameter(
             "Ending Electricity Sale Price",
@@ -3771,17 +2109,6 @@ class Economics:
                         "The price will then remain at 0.15 USD/kWh for the remaining years of the project lifetime. "
                         "If the Ending Electricity Sale Price is not reached by escalation during the project "
                         "lifetime, then the value will have no effect beyond allowing escalation to occur every year.",
-            UI={
-                "tab": "Economics",
-                "group": "Common revenues, incentives, and employment",
-                "order": 610,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'End-Use Option',
-                                          'operator': 'in',
-                                          'values': [1, 31, 32, 41, 42, 51, 52]}],
-                    'reason': 'Used only when electricity is produced.'},
-            },
         )
         self.ElecEscalationStart = self.ParameterDict[self.ElecEscalationStart.Name] = intParameter(
             "Electricity Escalation Start Year",
@@ -3792,17 +2119,6 @@ class Economics:
             CurrentUnits=TimeUnit.YEAR,
             ErrMessage="assume default electricity escalation delay time (5 years)",
             ToolTipText="Number of years after start of project before start of escalation",
-            UI={
-                "tab": "Economics",
-                "group": "Common revenues, incentives, and employment",
-                "order": 620,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'End-Use Option',
-                                          'operator': 'in',
-                                          'values': [1, 31, 32, 41, 42, 51, 52]}],
-                    'reason': 'Used only when electricity is produced.'},
-            },
         )
         self.ElecEscalationRate = self.ParameterDict[self.ElecEscalationRate.Name] = floatParameter(
             "Electricity Escalation Rate Per Year",
@@ -3814,17 +2130,6 @@ class Economics:
             CurrentUnits=EnergyCostUnit.DOLLARSPERKWH,
             ErrMessage="assume no electricity price escalation (0.0)",
             ToolTipText="additional cost per year of price after escalation starts",
-            UI={
-                "tab": "Economics",
-                "group": "Common revenues, incentives, and employment",
-                "order": 630,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'End-Use Option',
-                                          'operator': 'in',
-                                          'values': [1, 31, 32, 41, 42, 51, 52]}],
-                    'reason': 'Used only when electricity is produced.'},
-            },
         )
         self.CoolingStartPrice = self.ParameterDict[self.CoolingStartPrice.Name] = floatParameter(
             "Starting Cooling Sale Price",
@@ -3834,16 +2139,6 @@ class Economics:
             UnitType=Units.ENERGYCOST,
             PreferredUnits=EnergyCostUnit.DOLLARSPERKWH,
             CurrentUnits=EnergyCostUnit.DOLLARSPERKWH,
-            UI={
-                "tab": "Economics",
-                "group": "Common revenues, incentives, and employment",
-                "order": 680,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {'parameter': 'End-Use Option', 'operator': 'in', 'values': [2]},
-                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [5, 10]}],
-                    'reason': 'Used when the plant delivers cooling.'},
-            },
         )
         self.CoolingEndPrice = self.ParameterDict[self.CoolingEndPrice.Name] = floatParameter(
             "Ending Cooling Sale Price",
@@ -3853,16 +2148,6 @@ class Economics:
             UnitType=Units.ENERGYCOST,
             PreferredUnits=EnergyCostUnit.DOLLARSPERKWH,
             CurrentUnits=EnergyCostUnit.DOLLARSPERKWH,
-            UI={
-                "tab": "Economics",
-                "group": "Common revenues, incentives, and employment",
-                "order": 690,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {'parameter': 'End-Use Option', 'operator': 'in', 'values': [2]},
-                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [5, 10]}],
-                    'reason': 'Used when the plant delivers cooling.'},
-            },
         )
         self.CoolingEscalationStart = self.ParameterDict[self.CoolingEscalationStart.Name] = intParameter(
             "Cooling Escalation Start Year",
@@ -3873,16 +2158,6 @@ class Economics:
             CurrentUnits=TimeUnit.YEAR,
             ErrMessage="assume default cooling escalation delay time (5 years)",
             ToolTipText="Number of years after start of project before start of escalation",
-            UI={
-                "tab": "Economics",
-                "group": "Common revenues, incentives, and employment",
-                "order": 700,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {'parameter': 'End-Use Option', 'operator': 'in', 'values': [2]},
-                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [5, 10]}],
-                    'reason': 'Used when the plant delivers cooling.'},
-            },
         )
         self.CoolingEscalationRate = self.ParameterDict[self.CoolingEscalationRate.Name] = floatParameter(
             "Cooling Escalation Rate Per Year",
@@ -3894,16 +2169,6 @@ class Economics:
             CurrentUnits=EnergyCostUnit.DOLLARSPERKWH,
             ErrMessage="assume no cooling price escalation (0.0)",
             ToolTipText="additional cost per year of price after escalation starts",
-            UI={
-                "tab": "Economics",
-                "group": "Common revenues, incentives, and employment",
-                "order": 710,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {'parameter': 'End-Use Option', 'operator': 'in', 'values': [2]},
-                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [5, 10]}],
-                    'reason': 'Used when the plant delivers cooling.'},
-            },
         )
         self.CarbonStartPrice = self.ParameterDict[self.CarbonStartPrice.Name] = floatParameter(
             "Starting Carbon Credit Value",
@@ -3913,17 +2178,6 @@ class Economics:
             UnitType=Units.COSTPERMASS,
             PreferredUnits=CostPerMassUnit.DOLLARSPERLB,
             CurrentUnits=CostPerMassUnit.DOLLARSPERLB,
-            UI={
-                "tab": "Economics",
-                "group": "Carbon Pricing",
-                "order": 510,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Do Carbon Price Calculations',
-                                          'operator': 'in',
-                                          'values': [True]}],
-                    'reason': 'Used only when carbon-price calculations are enabled.'},
-            },
         )
         self.CarbonEndPrice = self.ParameterDict[self.CarbonEndPrice.Name] = floatParameter(
             "Ending Carbon Credit Value",
@@ -3933,17 +2187,6 @@ class Economics:
             UnitType=Units.COSTPERMASS,
             PreferredUnits=CostPerMassUnit.DOLLARSPERLB,
             CurrentUnits=CostPerMassUnit.DOLLARSPERLB,
-            UI={
-                "tab": "Economics",
-                "group": "Carbon Pricing",
-                "order": 1400,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Do Carbon Price Calculations',
-                                          'operator': 'in',
-                                          'values': [True]}],
-                    'reason': 'Used only when carbon-price calculations are enabled.'},
-            },
         )
         self.CarbonEscalationStart = self.ParameterDict[self.CarbonEscalationStart.Name] = intParameter(
             "Carbon Escalation Start Year",
@@ -3954,17 +2197,6 @@ class Economics:
             CurrentUnits=TimeUnit.YEAR,
             ErrMessage="assume default Carbon escalation delay time (5 years)",
             ToolTipText="Number of years after start of project before start of Carbon incentives",
-            UI={
-                "tab": "Economics",
-                "group": "Carbon Pricing",
-                "order": 1410,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Do Carbon Price Calculations',
-                                          'operator': 'in',
-                                          'values': [True]}],
-                    'reason': 'Used only when carbon-price calculations are enabled.'},
-            },
             )
         self.CarbonEscalationRate = self.ParameterDict[self.CarbonEscalationRate.Name] = floatParameter(
             "Carbon Escalation Rate Per Year",
@@ -3976,17 +2208,6 @@ class Economics:
             CurrentUnits=CostPerMassUnit.DOLLARSPERLB,
             ErrMessage="assume no Carbon credit escalation (0.0)",
             ToolTipText="additional value per year of price after escalation starts",
-            UI={
-                "tab": "Economics",
-                "group": "Carbon Pricing",
-                "order": 1420,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Do Carbon Price Calculations',
-                                          'operator': 'in',
-                                          'values': [True]}],
-                    'reason': 'Used only when carbon-price calculations are enabled.'},
-            },
         )
         self.GridCO2Intensity = self.ParameterDict[self.GridCO2Intensity.Name] = floatParameter(
             "Current Grid CO2 production",
@@ -3998,20 +2219,6 @@ class Economics:
             CurrentUnits=CO2ProductionUnit.LBSPERKWH,
             ErrMessage="assume the grid carbon intensity of Texas ERCOT by grid (0.93916924 lbs/kWh)",  #LBSPERKWH https://uh.edu/uh-energy-innovation/uh-energy/energy-research/white-papers/white-paper-files/net-zero-in-texas-electric-grid.pdf
             ToolTipText="CO2 intensity of the grid (how much CO2 is produced per kWh of electricity produced (0.93916924 lbs/kWh for Texas ERCOT))",
-            UI={
-                "tab": "Economics",
-                "group": "Carbon Pricing",
-                "order": 1430,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Do Carbon Price Calculations',
-                                          'operator': 'in',
-                                          'values': [True]},
-                                      {   'parameter': 'End-Use Option',
-                                          'operator': 'in',
-                                          'values': [1, 31, 32, 41, 42, 51, 52]}],
-                    'reason': 'Used by carbon-price calculations when electricity is produced.'},
-            },
         )
         self.NaturalGasCO2Intensity = self.ParameterDict[self.NaturalGasCO2Intensity.Name] = floatParameter(
             "CO2 produced by Natural Gas",
@@ -4024,20 +2231,6 @@ class Economics:
             ErrMessage="assume the default value CO2 production for burning natural gas (0.070324961 lbs/kWh)",
             ToolTipText="CO2 intensity of burning natural gas (how much CO2 is produced per kWh of heat produced "
                         "(0.070324961 lbs/kWh; https://www.epa.gov/energy/greenhouse-gases-equivalencies-calculator-calculations-and-references))",
-            UI={
-                "tab": "Economics",
-                "group": "Carbon Pricing",
-                "order": 1440,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Do Carbon Price Calculations',
-                                          'operator': 'in',
-                                          'values': [True]},
-                                      {   'parameter': 'End-Use Option',
-                                          'operator': 'in',
-                                          'values': [2, 31, 32, 41, 42, 51, 52]}],
-                    'reason': 'Used by carbon-price calculations when heat is produced.'},
-            },
         )
 
         self.AnnualLicenseEtc = self.ParameterDict[self.AnnualLicenseEtc.Name] = floatParameter(
@@ -4048,12 +2241,6 @@ class Economics:
             UnitType=Units.CURRENCY,
             PreferredUnits=CurrencyUnit.MDOLLARS,
             CurrentUnits=CurrencyUnit.MDOLLARS,
-            UI={
-                "tab": "Economics",
-                "group": "Common revenues, incentives, and employment",
-                "order": 1450,
-                "dependency": None,
-            },
         )
         self.FlatLicenseEtc = self.ParameterDict[self.FlatLicenseEtc.Name] = floatParameter(
             "One-time Flat License Fees Etc",
@@ -4062,12 +2249,6 @@ class Economics:
             UnitType=Units.CURRENCY,
             PreferredUnits=CurrencyUnit.MDOLLARS,
             CurrentUnits=CurrencyUnit.MDOLLARS,
-            UI={
-                "tab": "Economics",
-                "group": "Common revenues, incentives, and employment",
-                "order": 1460,
-                "dependency": None,
-            },
         )
         self.OtherIncentives = self.ParameterDict[self.OtherIncentives.Name] = floatParameter(
             "Other Incentives",
@@ -4076,12 +2257,6 @@ class Economics:
             UnitType=Units.CURRENCY,
             PreferredUnits=CurrencyUnit.MDOLLARS,
             CurrentUnits=CurrencyUnit.MDOLLARS,
-            UI={
-                "tab": "Economics",
-                "group": "Common revenues, incentives, and employment",
-                "order": 1470,
-                "dependency": None,
-            },
         )
         self.TaxRelief = self.ParameterDict[self.TaxRelief.Name] = floatParameter(
             "Tax Relief Per Year",
@@ -4093,12 +2268,6 @@ class Economics:
             CurrentUnits=PercentUnit.PERCENT,
             ErrMessage="assume no tax relief (0.0)",
             ToolTipText="Fixed percent reduction in annual tax rate",
-            UI={
-                "tab": "Economics",
-                "group": "Common financial assumptions",
-                "order": 1480,
-                "dependency": None,
-            },
         )
         self.TotalGrant = self.ParameterDict[self.TotalGrant.Name] = floatParameter(
             "One-time Grants Etc",
@@ -4107,12 +2276,6 @@ class Economics:
             UnitType=Units.CURRENCY,
             PreferredUnits=CurrencyUnit.MDOLLARS,
             CurrentUnits=CurrencyUnit.MDOLLARS,
-            UI={
-                "tab": "Economics",
-                "group": "Common revenues, incentives, and employment",
-                "order": 1490,
-                "dependency": None,
-            },
         )
 
         fir_default_unit = PercentUnit.PERCENT
@@ -4129,12 +2292,6 @@ class Economics:
             ToolTipText="Fixed Internal Rate (used in NPV calculation). "
                         "Fixed Internal Rate is synonymous with Discount Rate. If one is provided, the other's value "
                         "will be automatically set to the same value.",
-            UI={
-                "tab": "Economics",
-                "group": "Common financial assumptions",
-                "order": 1500,
-                "dependency": None,
-            },
         )
         self.CAPEX_heat_electricity_plant_ratio = self.ParameterDict[self.CAPEX_heat_electricity_plant_ratio.Name] = floatParameter(
             "CHP Electrical Plant Cost Allocation Ratio",
@@ -4147,17 +2304,6 @@ class Economics:
             Provided=False,
             ErrMessage="assume calculation for CHP Electrical Plant Cost Allocation Ratio (cost electrical plant/total CAPEX)",
             ToolTipText="CHP Electrical Plant Cost Allocation Ratio (cost electrical plant/total CAPEX)",
-            UI={
-                "tab": "Economics",
-                "group": "Common surface plant and end-use costs",
-                "order": 1510,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'End-Use Option',
-                                          'operator': 'in',
-                                          'values': [31, 32, 41, 42, 51, 52]}],
-                    'reason': 'Used only to allocate cogeneration plant costs between electricity and heat.'},
-            },
         )
         self.PTCElec = self.ParameterDict[self.PTCElec.Name] = floatParameter(
             "Production Tax Credit Electricity",
@@ -4169,17 +2315,6 @@ class Economics:
             CurrentUnits=EnergyCostUnit.DOLLARSPERKWH,
             ErrMessage="assume default for Production Tax Credit Electricity ($0.04/kWh)",
             ToolTipText="Production tax credit for electricity in $/kWh",
-            UI={
-                "tab": "Economics",
-                "group": "Common revenues, incentives, and employment",
-                "order": 1520,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'End-Use Option',
-                                          'operator': 'in',
-                                          'values': [1, 31, 32, 41, 42, 51, 52]}],
-                    'reason': 'Used only when electricity is produced.'},
-            },
         )
         self.PTCHeat = self.ParameterDict[self.PTCHeat.Name] = floatParameter(
             "Production Tax Credit Heat",
@@ -4191,20 +2326,6 @@ class Economics:
             CurrentUnits=EnergyCostUnit.DOLLARSPERMMBTU,
             ErrMessage="assume default for Production Tax Credit Heat ($0.0/MMBTU)",
             ToolTipText="Production tax credit for heat in $/MMBTU",
-            UI={
-                "tab": "Economics",
-                "group": "Common revenues, incentives, and employment",
-                "order": 1530,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'End-Use Option',
-                                          'operator': 'in',
-                                          'values': [2, 31, 32, 41, 42, 51, 52]},
-                                      {   'parameter': 'Power Plant Type',
-                                          'operator': 'in',
-                                          'values': [1, 2, 3, 4, 6, 7, 8, 9, 10]}],
-                    'reason': 'Used when the plant delivers saleable heat.'},
-            },
         )
         self.PTCCooling = self.ParameterDict[self.PTCCooling.Name] = floatParameter(
             "Production Tax Credit Cooling",
@@ -4216,16 +2337,6 @@ class Economics:
             CurrentUnits=EnergyCostUnit.DOLLARSPERMMBTU,
             ErrMessage="assume default for Production Tax Credit Cooling ($0.0/MMBTU)",
             ToolTipText="Production tax credit for cooling in $/MMBTU",
-            UI={
-                "tab": "Economics",
-                "group": "Common revenues, incentives, and employment",
-                "order": 1540,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {'parameter': 'End-Use Option', 'operator': 'in', 'values': [2]},
-                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [5, 10]}],
-                    'reason': 'Used when the plant delivers cooling.'},
-            },
         )
         self.PTCDuration = self.ParameterDict[self.PTCDuration.Name] = intParameter(
             "Production Tax Credit Duration",
@@ -4236,23 +2347,6 @@ class Economics:
             CurrentUnits=TimeUnit.YEAR,
             ErrMessage="assume default for Production Tax Credit Duration (10 years)",
             ToolTipText="Production tax credit for duration in years",
-            UI={
-                "tab": "Economics",
-                "group": "Common revenues, incentives, and employment",
-                "order": 1550,
-                "dependency": {   'effect': 'enable',
-                    'match': 'any',
-                    'conditions': [   {   'parameter': 'Production Tax Credit Electricity',
-                                          'operator': 'provided',
-                                          'values': [True]},
-                                      {   'parameter': 'Production Tax Credit Heat',
-                                          'operator': 'provided',
-                                          'values': [True]},
-                                      {   'parameter': 'Production Tax Credit Cooling',
-                                          'operator': 'provided',
-                                          'values': [True]}],
-                    'reason': 'Used when at least one production tax credit is provided.'},
-            },
         )
         self.PTCInflationAdjusted = self.ParameterDict[self.PTCInflationAdjusted.Name] = boolParameter(
             "Production Tax Credit Inflation Adjusted",
@@ -4261,23 +2355,6 @@ class Economics:
             Required=False,
             ErrMessage="assume default for Production Tax Credit Inflation Adjusted (False)",
             ToolTipText="Production tax credit inflation adjusted",
-            UI={
-                "tab": "Economics",
-                "group": "Common revenues, incentives, and employment",
-                "order": 1560,
-                "dependency": {   'effect': 'enable',
-                    'match': 'any',
-                    'conditions': [   {   'parameter': 'Production Tax Credit Electricity',
-                                          'operator': 'provided',
-                                          'values': [True]},
-                                      {   'parameter': 'Production Tax Credit Heat',
-                                          'operator': 'provided',
-                                          'values': [True]},
-                                      {   'parameter': 'Production Tax Credit Cooling',
-                                          'operator': 'provided',
-                                          'values': [True]}],
-                    'reason': 'Used when at least one production tax credit is provided.'},
-            },
         )
 
         self.jobs_created_per_MW_electricity = self.ParameterDict[
@@ -4287,21 +2364,6 @@ class Economics:
             UnitType=Units.NONE,
             Required=False,
             ToolTipText="Estimated jobs created per MW of electricity produced, per https://geothermal.org/resources/geothermal-basics",
-            UI={
-                "tab": "Economics",
-                "group": "Common revenues, incentives, and employment",
-                "order": 1570,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [
-                        {
-                            'parameter': 'End-Use Option',
-                            'operator': 'in',
-                            'values': [1, 31, 32, 41, 42, 51, 52],
-                        },
-                    ],
-                    'reason': 'Used only when electricity is produced.'},
-            },
         )
 
         # local variable initialization
@@ -6553,7 +4615,10 @@ class Economics:
                 and self.royalty_revenue_basis.value in (RoyaltyRevenueBasis.ELECTRICITY, RoyaltyRevenueBasis.ELECTRICITY.int_value)
                 and self.has_production_based_royalties
                 and any(rate > 0 for rate in self.get_royalty_rate_schedule(model))):
-            model.logger.warning(self.royalty_revenue_basis.UI['warning']['message'])
+            model.logger.warning(
+                'Electricity-only royalties yield zero production royalties on thermal sales. '
+                'Select Heat, Cooling, or All energy sales if the contract covers those sales.'
+            )
 
         if self.royalty_rate_schedule.Provided:
             ignored_rate_modifiers = [

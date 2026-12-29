@@ -28,10 +28,6 @@ class SUTRAEconomics(Economics.Economics):
 
         self.charging_heat_price = floatParameter(
             "Storage Charging Heat Price",
-            UI={'tab': 'Economics', 'group': 'Storage charging costs', 'order': 10,
-                'dependency': {'effect': 'enable', 'match': 'all',
-                               'conditions': [{'parameter': 'Reservoir Model', 'operator': 'in', 'values': [7]}],
-                               'reason': 'Prices heat injected into SUTRA storage.'}},
             DefaultValue=0.0, Min=0.0,
             UnitType=Units.ENERGYCOST, PreferredUnits=EnergyCostUnit.DOLLARSPERKWH,
             CurrentUnits=EnergyCostUnit.DOLLARSPERKWH,

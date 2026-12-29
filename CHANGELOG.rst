@@ -5,6 +5,18 @@ Changelog
 GEOPHIRES v3 (2023-2026)
 ------------------------
 
+Unreleased
+^^^^^^^^^^
+
+Form clients should obtain the enriched GEOPHIRES schema from EGRET.
+The standalone generator no longer emits GEOPHIRES form extensions
+(``x-ui`` and ``x-dependencies``). Parameter constructors and serialized
+parameter metadata no longer include ``UI``. Pass ``CurrentUnits`` and
+subsequent constructor arguments by keyword. Generator subclasses that formerly
+overrode ``get_parameter_ui_metadata`` should provide their form metadata in
+the client. Raw CLI JSON consumers should read reservoir output values and
+units directly from each output record.
+
 3.21
 ^^^^
 

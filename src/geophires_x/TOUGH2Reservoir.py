@@ -36,15 +36,6 @@ class TOUGH2Reservoir(Reservoir):
             "TOUGH2 Executable Path",
             DefaultValue='xt2_eos1.exe',
             UnitType=Units.NONE,
-            UI={
-                "tab": "Reservoir",
-                "group": "TOUGH2 model",
-                "order": 800,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Reservoir Model', 'operator': 'in', 'values': [6]}],
-                    'reason': 'Used only by the TOUGH2 reservoir model.'},
-            },
         )
         self.tough2modelfilename = self.ParameterDict[self.tough2modelfilename.Name] = strParameter(
             "TOUGH2 Model/File Name",
@@ -52,15 +43,6 @@ class TOUGH2Reservoir(Reservoir):
             UnitType=Units.NONE,
             ErrMessage="assume default built-in TOUGH2 model (Doublet).",
             ToolTipText="File name of reservoir output in case reservoir model 5 is selected",
-            UI={
-                "tab": "Reservoir",
-                "group": "TOUGH2 model",
-                "order": 810,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Reservoir Model', 'operator': 'in', 'values': [6]}],
-                    'reason': 'Used only by the TOUGH2 reservoir model.'},
-            },
         )
         self.resthickness = self.ParameterDict[self.resthickness.Name] = floatParameter(
             "Reservoir Thickness",
@@ -72,15 +54,6 @@ class TOUGH2Reservoir(Reservoir):
             CurrentUnits=LengthUnit.METERS,
             ErrMessage="assume default reservoir thickness (250 m)",
             ToolTipText="Reservoir thickness for built-in TOUGH2 doublet reservoir model",
-            UI={
-                "tab": "Reservoir",
-                "group": "TOUGH2 model",
-                "order": 820,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Reservoir Model', 'operator': 'in', 'values': [6]}],
-                    'reason': 'Used only by the TOUGH2 reservoir model.'},
-            },
         )
         self.reswidth = self.ParameterDict[self.reswidth.Name] = floatParameter(
             "Reservoir Width",
@@ -91,15 +64,6 @@ class TOUGH2Reservoir(Reservoir):
             CurrentUnits=LengthUnit.METERS,
             ErrMessage="assume default reservoir width (500 m)",
             ToolTipText="Reservoir width for built-in TOUGH2 doublet reservoir model",
-            UI={
-                "tab": "Reservoir",
-                "group": "TOUGH2 model",
-                "order": 830,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Reservoir Model', 'operator': 'in', 'values': [6]}],
-                    'reason': 'Used only by the TOUGH2 reservoir model.'},
-            },
         )
 
         model.logger.info("Complete " + str(__class__) + ": " + sys._getframe().f_code.co_name)

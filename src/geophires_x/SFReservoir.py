@@ -47,15 +47,6 @@ class SFReservoir(Reservoir):
             AllowFormulaInput=True,
             ErrMessage="assume default drawdown parameter",
             ToolTipText="specify the thermal drawdown for reservoir model 3 and 4",
-            UI={
-                "tab": "Reservoir",
-                "group": "Thermal drawdown and output profile options",
-                "order": 400,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Reservoir Model', 'operator': 'in', 'values': [3, 4]}],
-                    'reason': 'Used only by the single-fracture and annual-percentage drawdown reservoir models.'},
-            },
         )
 
         model.logger.info(f'Complete {__class__}: {sys._getframe().f_code.co_name}')

@@ -60,15 +60,6 @@ class EconomicsS_DAC_GT(Economics.Economics):
             CurrentUnits=PercentUnit.PERCENT,
             ErrMessage="assume default Weighted Average Cost of Capital (10%)",
             ToolTipText="Weighted Average Cost of Capital (percent)",
-            UI={
-                "tab": "Economics",
-                "group": "S-DAC-GT",
-                "order": 520,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Do S-DAC-GT Calculations', 'operator': 'in', 'values': [True]}],
-                    'reason': 'Used only when S-DAC-GT calculations are enabled.'},
-            },
         )
         self.CAPEX = self.ParameterDict[self.CAPEX.Name] = floatParameter(
             "S-DAC-GT CAPEX",
@@ -80,15 +71,6 @@ class EconomicsS_DAC_GT(Economics.Economics):
             CurrentUnits=CostPerMassUnit.DOLLARSPERTONNE,
             ErrMessage="assume default CAPEX (1379 USD per tonne CO2 capacity)",
             ToolTipText="CAPEX (USD per tonne CO2 capacity)",
-            UI={
-                "tab": "Economics",
-                "group": "S-DAC-GT",
-                "order": 530,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Do S-DAC-GT Calculations', 'operator': 'in', 'values': [True]}],
-                    'reason': 'Used only when S-DAC-GT calculations are enabled.'},
-            },
         )
         self.OPEX = self.ParameterDict[self.OPEX.Name] = floatParameter(
             "S-DAC-GT OPEX",
@@ -100,15 +82,6 @@ class EconomicsS_DAC_GT(Economics.Economics):
             CurrentUnits=CostPerMassUnit.DOLLARSPERTONNE,
             ErrMessage="assume default OPEX (56 USD per tonne CO2)",
             ToolTipText="OPEX (USD per tonne CO2)",
-            UI={
-                "tab": "Economics",
-                "group": "S-DAC-GT",
-                "order": 540,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Do S-DAC-GT Calculations', 'operator': 'in', 'values': [True]}],
-                    'reason': 'Used only when S-DAC-GT calculations are enabled.'},
-            },
         )
         self.elec = self.ParameterDict[self.elec.Name] = floatParameter(
             "S-DAC-GT Electrical Energy",
@@ -119,15 +92,6 @@ class EconomicsS_DAC_GT(Economics.Economics):
             CurrentUnits=EnergyPerCO2Unit.KWHEPERTONNE,
             ErrMessage="assume default Electrical Energy (916 kWh_e per tonne CO2)",
             ToolTipText="Electrical Energy (kWh_e per tonne CO2)",
-            UI={
-                "tab": "Economics",
-                "group": "S-DAC-GT",
-                "order": 590,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Do S-DAC-GT Calculations', 'operator': 'in', 'values': [True]}],
-                    'reason': 'Used only when S-DAC-GT calculations are enabled.'},
-            },
         )
         self.therm = self.ParameterDict[self.therm.Name] = floatParameter(
             "S-DAC-GT Thermal Energy",
@@ -139,15 +103,6 @@ class EconomicsS_DAC_GT(Economics.Economics):
             CurrentUnits=EnergyPerCO2Unit.KWTHPERTONNE,
             ErrMessage="assume default Thermal Energy (1447 kW_th per tonne CO2)",
             ToolTipText="Thermal Energy (kW_th per tonne CO2)",
-            UI={
-                "tab": "Economics",
-                "group": "S-DAC-GT",
-                "order": 600,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Do S-DAC-GT Calculations', 'operator': 'in', 'values': [True]}],
-                    'reason': 'Used only when S-DAC-GT calculations are enabled.'},
-            },
         )
         self.NG_price = self.ParameterDict[self.NG_price.Name] = floatParameter(
             "S-DAC-GT Natural Gas Price",
@@ -159,15 +114,6 @@ class EconomicsS_DAC_GT(Economics.Economics):
             CurrentUnits=EnergyCostUnit.DOLLARSPERMCF,
             ErrMessage="assume default Natural Gas Price (5 USD per MCF)",
             ToolTipText="Natural Gas Price (USD per MCF)",
-            UI={
-                "tab": "Economics",
-                "group": "S-DAC-GT",
-                "order": 610,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Do S-DAC-GT Calculations', 'operator': 'in', 'values': [True]}],
-                    'reason': 'Used only when S-DAC-GT calculations are enabled.'},
-            },
         )
         self.power_co2intensity = self.ParameterDict[self.power_co2intensity.Name] = floatParameter(
             "S-DAC-GT CO2 Intensity of Electricity",
@@ -179,15 +125,6 @@ class EconomicsS_DAC_GT(Economics.Economics):
             CurrentUnits=CO2ProductionUnit.TONNEPERMWH,
             ErrMessage="assume default CO2 Intensity of Electricity (0.4 tonne CO2 emitted per MWh)",
             ToolTipText="CO2 Intensity of Electricity (tonne CO2 emitted per MWh)",
-            UI={
-                "tab": "Economics",
-                "group": "S-DAC-GT",
-                "order": 640,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Do S-DAC-GT Calculations', 'operator': 'in', 'values': [True]}],
-                    'reason': 'Used only when S-DAC-GT calculations are enabled.'},
-            },
         )
         self.NG_co2intensity = self.ParameterDict[self.NG_co2intensity.Name] = floatParameter(
             "S-DAC-GT CO2 Intensity of Natural Gas",
@@ -199,15 +136,6 @@ class EconomicsS_DAC_GT(Economics.Economics):
             CurrentUnits=CO2ProductionUnit.TONNEPERMWH,
             ErrMessage="assume default Natural Gas Intensity of Electricity (0.194965384 tonne CO2 emitted per MWh)",
             ToolTipText="CO2 Intensity of Natural Gas (tonne CO2 emitted per MWh)",
-            UI={
-                "tab": "Economics",
-                "group": "S-DAC-GT",
-                "order": 650,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Do S-DAC-GT Calculations', 'operator': 'in', 'values': [True]}],
-                    'reason': 'Used only when S-DAC-GT calculations are enabled.'},
-            },
         )
         self.NG_EnergyDensity = self.ParameterDict[self.NG_EnergyDensity.Name] = floatParameter(
             "S-DAC-GT Natural Gas Energy Density",
@@ -220,15 +148,6 @@ class EconomicsS_DAC_GT(Economics.Economics):
             CurrentUnits=EnergyDensityUnit.KWHPERMCF,
             ErrMessage="assume default Natural Gas Energy Density (282.6142719 kWh per MCF)",
             ToolTipText="Natural Gas Energy Density (kWh per MCF)",
-            UI={
-                "tab": "Economics",
-                "group": "S-DAC-GT",
-                "order": 620,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Do S-DAC-GT Calculations', 'operator': 'in', 'values': [True]}],
-                    'reason': 'Used only when S-DAC-GT calculations are enabled.'},
-            },
         )
         self.CAPEX_mult = self.ParameterDict[self.CAPEX_mult.Name] = floatParameter(
             "S-DAC-GT CAPEX Multiplier",
@@ -241,15 +160,6 @@ class EconomicsS_DAC_GT(Economics.Economics):
             CurrentUnits=PercentUnit.TENTH,
             ErrMessage="assume default CAPEX Multiplier (1.0)",
             ToolTipText="CAPEX Multiplier",
-            UI={
-                "tab": "Economics",
-                "group": "S-DAC-GT",
-                "order": 680,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Do S-DAC-GT Calculations', 'operator': 'in', 'values': [True]}],
-                    'reason': 'Used only when S-DAC-GT calculations are enabled.'},
-            },
         )
         self.OPEX_mult = self.ParameterDict[self.OPEX_mult.Name] = floatParameter(
             "S-DAC-GT OPEX Multiplier",
@@ -262,15 +172,6 @@ class EconomicsS_DAC_GT(Economics.Economics):
             CurrentUnits=PercentUnit.TENTH,
             ErrMessage="assume default OPEX Multiplier (1.0)",
             ToolTipText="OPEX Multiplier",
-            UI={
-                "tab": "Economics",
-                "group": "S-DAC-GT",
-                "order": 690,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Do S-DAC-GT Calculations', 'operator': 'in', 'values': [True]}],
-                    'reason': 'Used only when S-DAC-GT calculations are enabled.'},
-            },
         )
         self.therm_index = self.ParameterDict[self.therm_index.Name] = floatParameter(
             "S-DAC-GT Thermal Energy Multiplier",
@@ -283,15 +184,6 @@ class EconomicsS_DAC_GT(Economics.Economics):
             CurrentUnits=PercentUnit.TENTH,
             ErrMessage="assume default S-DAC Thermal Energy Multiplier (1.0)",
             ToolTipText="S-DAC Thermal Energy Multiplier [usually due to avg humidity/temperature]",
-            UI={
-                "tab": "Economics",
-                "group": "S-DAC-GT",
-                "order": 700,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Do S-DAC-GT Calculations', 'operator': 'in', 'values': [True]}],
-                    'reason': 'Used only when S-DAC-GT calculations are enabled.'},
-            },
         )
         self.transport = self.ParameterDict[self.transport.Name] = floatParameter(
             "S-DAC-GT CO2 Transportation Cost",
@@ -304,15 +196,6 @@ class EconomicsS_DAC_GT(Economics.Economics):
             CurrentUnits=CostPerMassUnit.DOLLARSPERTONNE,
             ErrMessage="assume default CO2 Transportation Cost (10 USD per tonne CO2)",
             ToolTipText="CO2 Transportation Cost (USD per tonne CO2)",
-            UI={
-                "tab": "Economics",
-                "group": "S-DAC-GT",
-                "order": 550,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Do S-DAC-GT Calculations', 'operator': 'in', 'values': [True]}],
-                    'reason': 'Used only when S-DAC-GT calculations are enabled.'},
-            },
         )
         self.storage = self.ParameterDict[self.storage.Name] = floatParameter(
             "S-DAC-GT CO2 Storage Cost",
@@ -325,15 +208,6 @@ class EconomicsS_DAC_GT(Economics.Economics):
             CurrentUnits=CostPerMassUnit.DOLLARSPERTONNE,
             ErrMessage="assume default CO2 Storage Cost (10 USD per tonne CO2)",
             ToolTipText="CO2 Storage Cost (USD per tonne CO2)",
-            UI={
-                "tab": "Economics",
-                "group": "S-DAC-GT",
-                "order": 560,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Do S-DAC-GT Calculations', 'operator': 'in', 'values': [True]}],
-                    'reason': 'Used only when S-DAC-GT calculations are enabled.'},
-            },
         )
         self.EnergySplit = self.ParameterDict[self.EnergySplit.Name] = floatParameter(
             "S-DAC-GT CO2 Percent Energy Devoted To Process",
@@ -346,15 +220,6 @@ class EconomicsS_DAC_GT(Economics.Economics):
             CurrentUnits=PercentUnit.TENTH,
             ErrMessage="assume default Percent Energy Devoted To Process (50%)",
             ToolTipText="Percent Energy Devoted To Process (%)",
-            UI={
-                "tab": "Economics",
-                "group": "S-DAC-GT",
-                "order": 630,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Do S-DAC-GT Calculations', 'operator': 'in', 'values': [True]}],
-                    'reason': 'Used only when S-DAC-GT calculations are enabled.'},
-            },
         )
         self.carbon_credit_price = self.ParameterDict[self.carbon_credit_price.Name] = floatParameter(
             "S-DAC-GT Carbon Credit Price",
@@ -367,15 +232,6 @@ class EconomicsS_DAC_GT(Economics.Economics):
             CurrentUnits=CostPerMassUnit.DOLLARSPERTONNE,
             ErrMessage="assume default Carbon Credit Price (180 USD per tonne CO2)",
             ToolTipText="Carbon Credit or Market Price (USD per tonne CO2)",
-            UI={
-                "tab": "Economics",
-                "group": "S-DAC-GT",
-                "order": 660,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Do S-DAC-GT Calculations', 'operator': 'in', 'values': [True]}],
-                    'reason': 'Used only when S-DAC-GT calculations are enabled.'},
-            },
         )
 
         self.carbon_credit_duration = self.ParameterDict[self.carbon_credit_duration.Name] = floatParameter(
@@ -389,15 +245,6 @@ class EconomicsS_DAC_GT(Economics.Economics):
             CurrentUnits=TimeUnit.YEAR,
             ErrMessage="assume default Carbon Credit Duration (12 years)",
             ToolTipText="Duration for which the carbon credit can be claimed (e.g., 12 years for US 45Q)",
-            UI={
-                "tab": "Economics",
-                "group": "S-DAC-GT",
-                "order": 670,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Do S-DAC-GT Calculations', 'operator': 'in', 'values': [True]}],
-                    'reason': 'Used only when S-DAC-GT calculations are enabled.'},
-            },
         )
 
         self.sorbent_replacement_frequency = self.ParameterDict[self.sorbent_replacement_frequency.Name] = intParameter(
@@ -410,15 +257,6 @@ class EconomicsS_DAC_GT(Economics.Economics):
             CurrentUnits=TimeUnit.YEAR,
             ErrMessage="assume default Sorbent Replacement Frequency (0 years - no discrete replacement)",
             ToolTipText="Frequency of solid sorbent replacement in years (0 disables step-function replacement costs)",
-            UI={
-                "tab": "Economics",
-                "group": "S-DAC-GT",
-                "order": 570,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Do S-DAC-GT Calculations', 'operator': 'in', 'values': [True]}],
-                    'reason': 'Used only when S-DAC-GT calculations are enabled.'},
-            },
         )
 
         self.sorbent_replacement_cost = self.ParameterDict[self.sorbent_replacement_cost.Name] = floatParameter(
@@ -432,15 +270,6 @@ class EconomicsS_DAC_GT(Economics.Economics):
             CurrentUnits=CostPerMassUnit.DOLLARSPERTONNE,
             ErrMessage="assume default Sorbent Replacement Cost (0 USD per tonne CO2)",
             ToolTipText="Cost to replace solid sorbent (USD per tonne CO2 capacity)",
-            UI={
-                "tab": "Economics",
-                "group": "S-DAC-GT",
-                "order": 580,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Do S-DAC-GT Calculations', 'operator': 'in', 'values': [True]}],
-                    'reason': 'Used only when S-DAC-GT calculations are enabled.'},
-            },
         )
 
         # local variable initiation
