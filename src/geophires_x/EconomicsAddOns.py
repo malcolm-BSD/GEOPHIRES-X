@@ -59,15 +59,6 @@ class EconomicsAddOns(Economics.Economics):
             Min=0.0,
             Max=1000.0,
             ToolTipText=multi_addon_tooltip_text("AddOn Nickname"),
-            UI={
-                "tab": "Economics",
-                "group": "Add-ons",
-                "order": 500,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Do AddOn Calculations', 'operator': 'in', 'values': [True]}],
-                    'reason': 'Used only when add-on calculations are enabled.'},
-            },
         )
         self.AddOnCAPEX = self.ParameterDict[self.AddOnCAPEX.Name] = listParameter(
             "AddOn CAPEX",
@@ -77,15 +68,6 @@ class EconomicsAddOns(Economics.Economics):
             PreferredUnits=CurrencyUnit.MDOLLARS,
             CurrentUnits=CurrencyUnit.MDOLLARS,
             ToolTipText=multi_addon_tooltip_text("AddOn CAPEX"),
-            UI={
-                "tab": "Economics",
-                "group": "Add-ons",
-                "order": 501,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Do AddOn Calculations', 'operator': 'in', 'values': [True]}],
-                    'reason': 'Used only when add-on calculations are enabled.'},
-            },
         )
         self.AddOnOPEXPerYear = self.ParameterDict[self.AddOnOPEXPerYear.Name] = listParameter(
             "AddOn OPEX",
@@ -95,15 +77,6 @@ class EconomicsAddOns(Economics.Economics):
             PreferredUnits=CurrencyFrequencyUnit.MDOLLARSPERYEAR,
             CurrentUnits=CurrencyFrequencyUnit.MDOLLARSPERYEAR,
             ToolTipText=f'Annual operating cost. {multi_addon_tooltip_text("AddOn OPEX")}',
-            UI={
-                "tab": "Economics",
-                "group": "Add-ons",
-                "order": 502,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Do AddOn Calculations', 'operator': 'in', 'values': [True]}],
-                    'reason': 'Used only when add-on calculations are enabled.'},
-            },
         )
         self.AddOnElecGainedPerYear = self.ParameterDict[self.AddOnElecGainedPerYear.Name] = listParameter(
             "AddOn Electricity Gained",
@@ -113,15 +86,6 @@ class EconomicsAddOns(Economics.Economics):
             PreferredUnits=EnergyFrequencyUnit.KWPERYEAR,
             CurrentUnits=EnergyFrequencyUnit.KWPERYEAR,
             ToolTipText=f'Annual electricity gained. {multi_addon_tooltip_text("AddOn Electricity Gained")}',
-            UI={
-                "tab": "Economics",
-                "group": "Add-ons",
-                "order": 503,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Do AddOn Calculations', 'operator': 'in', 'values': [True]}],
-                    'reason': 'Used only when add-on calculations are enabled.'},
-            },
         )
         self.AddOnHeatGainedPerYear = self.ParameterDict[self.AddOnHeatGainedPerYear.Name] = listParameter(
             "AddOn Heat Gained",
@@ -131,15 +95,6 @@ class EconomicsAddOns(Economics.Economics):
             PreferredUnits=EnergyFrequencyUnit.KWPERYEAR,
             CurrentUnits=EnergyFrequencyUnit.KWPERYEAR,
             ToolTipText=f'Annual heat gained. {multi_addon_tooltip_text("AddOn Heat Gained")}',
-            UI={
-                "tab": "Economics",
-                "group": "Add-ons",
-                "order": 504,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Do AddOn Calculations', 'operator': 'in', 'values': [True]}],
-                    'reason': 'Used only when add-on calculations are enabled.'},
-            },
         )
         self.AddOnProfitGainedPerYear = self.ParameterDict[self.AddOnProfitGainedPerYear.Name] = listParameter(
             "AddOn Profit Gained",
@@ -153,15 +108,6 @@ class EconomicsAddOns(Economics.Economics):
                         f'calculations. Do not subtract Add-On OPEX from this value, as the model accounts for '
                         f'Add-On OPEX separately. '
                         f'{multi_addon_tooltip_text("AddOn Profit Gained")}',
-            UI={
-                "tab": "Economics",
-                "group": "Add-ons",
-                "order": 505,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Do AddOn Calculations', 'operator': 'in', 'values': [True]}],
-                    'reason': 'Used only when add-on calculations are enabled.'},
-            },
         )
 
         # local variables that need initialization

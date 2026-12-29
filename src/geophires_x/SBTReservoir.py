@@ -550,16 +550,6 @@ class SBTReservoir(CylindricalReservoir):
             ErrMessage="assume constant user-provided flowrate (1)",
             ToolTipText="1 uses the constant Production Flow Rate per Well. "
                         "2 reads the mass flow rate profile from the Excel workbook selected in Flowrate File.",
-            UI={
-                "tab": "WellBores",
-                "group": "Multilateral wells",
-                "order": 420,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {'parameter': 'Reservoir Model', 'operator': 'in', 'values': [8]},
-                                      {'parameter': 'Well Geometry Configuration', 'operator': 'in', 'values': [1, 5]}],
-                    'reason': 'Used by implemented SBT U-loop and EavorLoop configurations.'},
-            },
         )
         self.flow_rate_file = self.ParameterDict[self.flow_rate_file.Name] = SBTProfileParameter(
             "Flowrate File",
@@ -567,17 +557,6 @@ class SBTReservoir(CylindricalReservoir):
             UnitType=Units.NONE,
             ErrMessage="assume no flowrate file",
             ToolTipText="Excel file with a mass flow rate profile",
-            UI={
-                "tab": "Reservoir",
-                "group": "SBT model",
-                "order": 600,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {'parameter': 'Reservoir Model', 'operator': 'in', 'values': [8]},
-                                      {'parameter': 'Well Geometry Configuration', 'operator': 'in', 'values': [1, 5]},
-                                      {'parameter': 'Flowrate Model', 'operator': 'in', 'values': [2]}],
-                    'reason': 'Used only when U-loop or EavorLoop SBT flow rates are read from a file.'},
-            },
         )
         self.injection_temperature_model = self.ParameterDict[self.injection_temperature_model.Name] = intParameter(
             "Injection Temperature Model",
@@ -587,16 +566,6 @@ class SBTReservoir(CylindricalReservoir):
             ErrMessage="assume constant user-provided injection temperature (1)",
             ToolTipText="Must be 1 or 2. '1' means the user provides a constant injection temperature. "
                         "'2' means the user provides an Excel file with an injection temperature profile.",
-            UI={
-                "tab": "SurfacePlant",
-                "group": "Injection conditions",
-                "order": 10,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {'parameter': 'Reservoir Model', 'operator': 'in', 'values': [8]},
-                                      {'parameter': 'Well Geometry Configuration', 'operator': 'in', 'values': [1, 5]}],
-                    'reason': 'Used by implemented SBT U-loop and EavorLoop configurations.'},
-            },
         )
         self.injection_temperature_file = self.ParameterDict[self.injection_temperature_file.Name] = SBTProfileParameter(
             "Injection Temperature File",
@@ -604,19 +573,6 @@ class SBTReservoir(CylindricalReservoir):
             UnitType=Units.NONE,
             ErrMessage="assume no injection temperature file",
             ToolTipText="Excel file with an injection temperature profile",
-            UI={
-                "tab": "Reservoir",
-                "group": "SBT model",
-                "order": 610,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {'parameter': 'Reservoir Model', 'operator': 'in', 'values': [8]},
-                                      {'parameter': 'Well Geometry Configuration', 'operator': 'in', 'values': [1, 5]},
-                                      {   'parameter': 'Injection Temperature Model',
-                                          'operator': 'in',
-                                          'values': [2]}],
-                    'reason': 'Used only when U-loop or EavorLoop SBT injection temperatures are read from a file.'},
-            },
         )
         self.SBTAccuracyDesired = self.ParameterDict[self.SBTAccuracyDesired.Name] = intParameter(
             "SBT Accuracy Desired",
@@ -627,16 +583,6 @@ class SBTReservoir(CylindricalReservoir):
             ToolTipText="Must be 1, 2, 3, 4 or 5 with 1 lowest accuracy and 5 highest accuracy. "
                         "Lowest accuracy runs fastest. Accuracy level impacts number of discretizations for "
                         "numerical integration and decision tree thresholds in SBT algorithm.",
-            UI={
-                "tab": "Reservoir",
-                "group": "SBT model",
-                "order": 620,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {'parameter': 'Reservoir Model', 'operator': 'in', 'values': [8]},
-                                      {'parameter': 'Well Geometry Configuration', 'operator': 'in', 'values': [1, 2, 5]}],
-                    'reason': 'Used by implemented SBT U-loop, coaxial, and EavorLoop configurations.'},
-            },
         )
         self.pipe_subdivisions = self.ParameterDict[self.pipe_subdivisions.Name] = intParameter(
             "SBT Pipe Segment Subdivisions",
@@ -645,16 +591,6 @@ class SBTReservoir(CylindricalReservoir):
             UnitType=Units.NONE,
             ToolTipText="Number of thermal and hydraulic cells per straight segment of the drilled route. "
                         "Increasing this setting refines the numerical solution while preserving all well coordinates.",
-            UI={
-                "tab": "Reservoir", "group": "SBT model", "order": 625,
-                "dependency": {
-                    "effect": "enable", "match": "all",
-                    "conditions": [
-                        {"parameter": "Reservoir Model", "operator": "in", "values": [8]},
-                        {"parameter": "Well Geometry Configuration", "operator": "in", "values": [1, 5]}],
-                    "reason": "Controls the computational mesh for SBT U-loop and EavorLoop wells.",
-                },
-            },
         )
         self.percent_implicit = self.ParameterDict[self.percent_implicit.Name] = floatParameter(
             "SBT Percent Implicit Euler Scheme",
@@ -670,16 +606,6 @@ class SBTReservoir(CylindricalReservoir):
                         "With a value of 0, the convective term is modelled using explicit Euler. "
                         "A value of 0.5 would model the convective term 50% explicit and 50% implicit, "
                         "which may be slightly more accurate than fully implicit.",
-            UI={
-                "tab": "Reservoir",
-                "group": "SBT model",
-                "order": 630,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {'parameter': 'Reservoir Model', 'operator': 'in', 'values': [8]},
-                                      {'parameter': 'Well Geometry Configuration', 'operator': 'in', 'values': [1, 5]}],
-                    'reason': 'Used by implemented SBT U-loop and EavorLoop configurations.'},
-            },
         )
         self.initial_timestep_count = self.ParameterDict[self.initial_timestep_count.Name] = intParameter(
             'SBT Initial Timestep Count',
@@ -720,16 +646,6 @@ class SBTReservoir(CylindricalReservoir):
             UnitType=Units.NONE,
             ErrMessage='assume default for SBT Generate Wireframe Graphics (False)',
             ToolTipText='Switch to control the generation of a wireframe drawing of a SBT wells configuration',
-            UI={
-                "tab": "Reservoir",
-                "group": "SBT model",
-                "order": 640,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {'parameter': 'Reservoir Model', 'operator': 'in', 'values': [8]},
-                                      {'parameter': 'Well Geometry Configuration', 'operator': 'in', 'values': [1, 5]}],
-                    'reason': 'Used by implemented SBT U-loop and EavorLoop configurations.'},
-            },
         )
 
         sclass = str(__class__).replace("<class \'", "")

@@ -9,7 +9,7 @@ import sys
 import csv
 import math
 from collections.abc import Iterable
-from typing import Any, Dict, List, Optional
+from typing import Any, List, Optional
 import os
 from dataclasses import dataclass, field
 from enum import IntEnum
@@ -345,12 +345,6 @@ class Parameter(HasQuantity):
              Filename parameters retain bare file/URL references and may select a filename from a JSON document.
         IncludeInGeneratedSchema (boolean, True): Whether schema generators should expose this parameter. Deprecated
              compatibility parameters remain available at runtime but may set this to False to stay out of public schemas.
-        UI (dict): Presentation metadata kept with the parameter definition. The dictionary contains ``tab``, ``group``,
-             ``order``, and ``dependency``. ``dependency`` defaults to ``None`` and may define the
-             controller conditions that enable this parameter. Conditions use ``operator='in'`` for value matching or
-             ``operator='provided'`` when calculation routing depends on whether an optional input was supplied.
-             Parameter declarations should normally override the
-             default tab with the name of their owning model object (Reservoir, WellBores, SurfacePlant, or Economics).
     """
 
     Name: str = ""
@@ -364,14 +358,6 @@ class Parameter(HasQuantity):
     PreferredUnits: Enum = None
     AllowExtendedInput: bool = True
     IncludeInGeneratedSchema: bool = True
-    UI: Dict[str, object] = field(
-        default_factory=lambda: {
-            "tab": "Project",
-            "group": "",
-            "order": 0,
-            "dependency": None,
-        }
-    )
 
     # set to PreferredUnits assuming that the current units are the preferred units
     # - they will only change if the read function reads a different unit associated with a parameter
@@ -388,11 +374,13 @@ class Parameter(HasQuantity):
     EvaluatedFromFormula: bool = False
     auto_raise_exception_on_invalid_read: bool = False
 
-    def __post_init__(self):
-        # Import locally to keep the metadata policy independent of Parameter's dataclass definitions.
-        from geophires_x.ParameterUI import complete_parameter_ui
+    def __new__(cls, *args, **kwargs):
+        # The retired UI field occupied positional slot 12 in this dataclass and its subclasses.
+        if len(args) > 11:
+            raise TypeError("Pass CurrentUnits and subsequent parameter fields by keyword")
+        return super().__new__(cls)
 
-        self.UI = complete_parameter_ui(self.Name, self.UI)
+    def __post_init__(self):
         if self.PreferredUnits is None:
             self.PreferredUnits = self.CurrentUnits
 

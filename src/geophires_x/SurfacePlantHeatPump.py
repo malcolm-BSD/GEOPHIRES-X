@@ -49,16 +49,6 @@ class SurfacePlantHeatPump(SurfacePlant):
             CurrentUnits=PercentUnit.TENTH,
             ErrMessage="assume default heat pump COP (5)",
             ToolTipText="Specify the coefficient of performance (COP) of the heat pump",
-            UI={
-                "tab": "SurfacePlant",
-                "group": "Heat pump",
-                "order": 1100,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {'parameter': 'End-Use Option', 'operator': 'in', 'values': [2]},
-                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [6]}],
-                    'reason': 'Used only by the heat-pump surface plant.'},
-            },
         )
 
         # Results - used by other objects or printed in output downstream

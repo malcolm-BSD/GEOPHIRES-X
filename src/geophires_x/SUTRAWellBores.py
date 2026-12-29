@@ -48,15 +48,6 @@ class SUTRAWellBores(WellBores):
             Required=True,
             ErrMessage="assume default number of production wells (1)",
             ToolTipText="Number of (identical) production wells",
-            UI={
-                "tab": "WellBores",
-                "group": "Wellfield sizing and geometry",
-                "order": 100,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Number of Doublets', 'operator': 'provided', 'values': [False]}],
-                    'reason': 'Set from Number of Doublets when that alternative well-count input is provided.'},
-            },
         )
         self.ninj = self.ParameterDict[self.ninj.Name] = intParameter(
             "Number of Injection Wells",
@@ -67,21 +58,6 @@ class SUTRAWellBores(WellBores):
             Required=True,
             ErrMessage="assume default number of injection wells (1)",
             ToolTipText="Number of (identical) injection wells",
-            UI={
-                "tab": "WellBores",
-                "group": "Wellfield sizing and geometry",
-                "order": 110,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Number of Doublets',
-                                          'operator': 'provided',
-                                          'values': [False]},
-                                      {   'parameter': 'Number of Injection Wells per Production Well',
-                                          'operator': 'provided',
-                                          'values': [False]}],
-                    'reason': 'Calculated from an alternative well-count input when either alternative is '
-                              'provided.'},
-            },
         )
         self.prodwelldiam = self.ParameterDict[self.prodwelldiam.Name] = floatParameter(
             "Production Well Diameter",
@@ -96,12 +72,6 @@ class SUTRAWellBores(WellBores):
             ErrMessage="assume default production well diameter (8 inch)",
             ToolTipText="Inner diameter of production wellbore (assumed constant along the wellbore) to calculate \
             frictional pressure drop and wellbore heat transmission with Rameys model",
-            UI={
-                "tab": "WellBores",
-                "group": "Wellfield sizing and geometry",
-                "order": 140,
-                "dependency": None,
-            },
         )
         self.injwelldiam = self.ParameterDict[self.injwelldiam.Name] = floatParameter(
             "Injection Well Diameter",
@@ -116,12 +86,6 @@ class SUTRAWellBores(WellBores):
             ErrMessage="assume default injection well diameter (8 inch)",
             ToolTipText="Inner diameter of production wellbore (assumed constant along the wellbore) to calculate \
             frictional pressure drop and wellbore heat transmission with Rameys model",
-            UI={
-                "tab": "WellBores",
-                "group": "Wellfield sizing and geometry",
-                "order": 150,
-                "dependency": None,
-            },
         )
 
         self.impedance = self.ParameterDict[self.impedance.Name] = floatParameter(
@@ -137,12 +101,6 @@ class SUTRAWellBores(WellBores):
             ToolTipText='Reservoir resistance to flow per well-pair. For EGS-type reservoirs when the injection well '
                         'is in hydraulic communication with the production well, this parameter specifies the overall '
                         'pressure drop in the reservoir between injection well and production well (see docs)',
-            UI={
-                "tab": "Reservoir",
-                "group": "Rock and flow properties",
-                "order": 250,
-                "dependency": None,
-            },
         )
 
         # local variable initiation

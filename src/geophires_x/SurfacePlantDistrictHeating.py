@@ -47,17 +47,6 @@ class SurfacePlantDistrictHeating(SurfacePlant):
             UnitType=Units.NONE,
             ErrMessage="assume default district heating demand option (1: known heat demand profile)",
             ToolTipText="Select the method to provide the district heating demand to GEOPHIRES",
-            UI={
-                "tab": "SurfacePlant",
-                "group": "District heating demand",
-                "order": 150,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {'parameter': 'End-Use Option', 'operator': 'in', 'values': [2]},
-                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [7]},
-                                      {'parameter': 'Operating Mode', 'operator': 'in', 'values': [1, 'Baseload']}],
-                    'reason': 'Used by baseload district-heating demand calculations.'},
-            },
         )
         self.dh_demand_filename = self.ParameterDict[self.dh_demand_filename.Name] = filenameParameter(
             "District Heating Demand File Name",
@@ -65,20 +54,6 @@ class SurfacePlantDistrictHeating(SurfacePlant):
             UnitType=Units.NONE,
             ErrMessage="assume default district heating demand filename (HeatDemand.csv)",
             ToolTipText="Provide district heating demand in csv file in MW or MWh per day (if district heating demand option is set to 1)",
-            UI={
-                "tab": "SurfacePlant",
-                "group": "District heating demand file",
-                "order": 1000,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {'parameter': 'End-Use Option', 'operator': 'in', 'values': [2]},
-                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [7]},
-                                      {'parameter': 'Operating Mode', 'operator': 'in', 'values': [1, 'Baseload']},
-                                      {   'parameter': 'District Heating Demand Option',
-                                          'operator': 'in',
-                                          'values': [1]}],
-                    'reason': 'Used when district-heating demand is read from a file.'},
-            },
         )
         self.dh_demand_time_resolution = self.ParameterDict[self.dh_demand_time_resolution.Name] = intParameter(
             "District Heating Demand Data Time Resolution",
@@ -87,20 +62,6 @@ class SurfacePlantDistrictHeating(SurfacePlant):
             UnitType=Units.NONE,
             ErrMessage="assume default district heating data time resolution (1: hourly data)",
             ToolTipText="Provide time interval for thermal demand data: 1 = hourly (data provided as MW = MWh' 2 = daily (data provided as MWh/day) (if district heating demand option is set to 1)",
-            UI={
-                "tab": "SurfacePlant",
-                "group": "District heating demand file",
-                "order": 1010,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {'parameter': 'End-Use Option', 'operator': 'in', 'values': [2]},
-                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [7]},
-                                      {'parameter': 'Operating Mode', 'operator': 'in', 'values': [1, 'Baseload']},
-                                      {   'parameter': 'District Heating Demand Option',
-                                          'operator': 'in',
-                                          'values': [1]}],
-                    'reason': 'Used when district-heating demand is read from a file.'},
-            },
         )
         self.dh_demand_data_column_number = self.ParameterDict[self.dh_demand_data_column_number.Name] = intParameter(
             "District Heating Demand Data Column Number",
@@ -109,20 +70,6 @@ class SurfacePlantDistrictHeating(SurfacePlant):
             UnitType=Units.NONE,
             ErrMessage="assume default district heating demand data column number (2)",
             ToolTipText="Select the column number of the hourly or daily data in the district heating demand csv file (if district heating demand option is set to 1)",
-            UI={
-                "tab": "SurfacePlant",
-                "group": "District heating demand file",
-                "order": 1020,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {'parameter': 'End-Use Option', 'operator': 'in', 'values': [2]},
-                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [7]},
-                                      {'parameter': 'Operating Mode', 'operator': 'in', 'values': [1, 'Baseload']},
-                                      {   'parameter': 'District Heating Demand Option',
-                                          'operator': 'in',
-                                          'values': [1]}],
-                    'reason': 'Used when district-heating demand is read from a file.'},
-            },
         )
         self.dh_temperature_filename = self.ParameterDict[self.dh_temperature_filename.Name] = filenameParameter(
             "Temperature File Name",
@@ -130,20 +77,6 @@ class SurfacePlantDistrictHeating(SurfacePlant):
             UnitType=Units.NONE,
             ErrMessage="assume default temperature filename (Temperature.csv)",
             ToolTipText="Provide filename of temperature file with hourly temperature to calculate district heating demand (if district heating demand option is set to 2)",
-            UI={
-                "tab": "SurfacePlant",
-                "group": "District heating weather demand",
-                "order": 1030,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {'parameter': 'End-Use Option', 'operator': 'in', 'values': [2]},
-                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [7]},
-                                      {'parameter': 'Operating Mode', 'operator': 'in', 'values': [1, 'Baseload']},
-                                      {   'parameter': 'District Heating Demand Option',
-                                          'operator': 'in',
-                                          'values': [2]}],
-                    'reason': 'Used when district-heating demand is calculated from weather.'},
-            },
         )
         self.dh_temperature_data_column_number = self.ParameterDict[
             self.dh_temperature_data_column_number.Name] = intParameter(
@@ -153,20 +86,6 @@ class SurfacePlantDistrictHeating(SurfacePlant):
             UnitType=Units.NONE,
             ErrMessage="assume default temperature data column number (2)",
             ToolTipText="Select the column number of the hourly temperature data in the temperature csv file (if district heating demand option is set to 2)",
-            UI={
-                "tab": "SurfacePlant",
-                "group": "District heating weather demand",
-                "order": 1040,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {'parameter': 'End-Use Option', 'operator': 'in', 'values': [2]},
-                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [7]},
-                                      {'parameter': 'Operating Mode', 'operator': 'in', 'values': [1, 'Baseload']},
-                                      {   'parameter': 'District Heating Demand Option',
-                                          'operator': 'in',
-                                          'values': [2]}],
-                    'reason': 'Used when district-heating demand is calculated from weather.'},
-            },
         )
         self.dh_number_of_housing_units = self.ParameterDict[self.dh_number_of_housing_units.Name] = intParameter(
             "Number of Housing Units",
@@ -175,20 +94,6 @@ class SurfacePlantDistrictHeating(SurfacePlant):
             UnitType=Units.NONE,
             ErrMessage="assume default number of housing units (100)",
             ToolTipText="Specify the number of housing units to calculate district heating demand (if district heating demand option is set to 2)",
-            UI={
-                "tab": "SurfacePlant",
-                "group": "District heating weather demand",
-                "order": 1050,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {'parameter': 'End-Use Option', 'operator': 'in', 'values': [2]},
-                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [7]},
-                                      {'parameter': 'Operating Mode', 'operator': 'in', 'values': [1, 'Baseload']},
-                                      {   'parameter': 'District Heating Demand Option',
-                                          'operator': 'in',
-                                          'values': [2]}],
-                    'reason': 'Used when district-heating demand is calculated from weather.'},
-            },
         )
         self.dh_constant_anchor_demand = self.ParameterDict[self.dh_constant_anchor_demand.Name] = floatParameter(
             "Constant Anchor Demand",
@@ -200,20 +105,6 @@ class SurfacePlantDistrictHeating(SurfacePlant):
             CurrentUnits=PowerUnit.MW,
             ErrMessage="assume default constant anchor demand (10 MWth)",
             ToolTipText="Specify the constant anchor demand to calculate the district heating demand (if district heating demand option is set to 2)",
-            UI={
-                "tab": "SurfacePlant",
-                "group": "District heating weather demand",
-                "order": 1060,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {'parameter': 'End-Use Option', 'operator': 'in', 'values': [2]},
-                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [7]},
-                                      {'parameter': 'Operating Mode', 'operator': 'in', 'values': [1, 'Baseload']},
-                                      {   'parameter': 'District Heating Demand Option',
-                                          'operator': 'in',
-                                          'values': [2]}],
-                    'reason': 'Used when district-heating demand is calculated from weather.'},
-            },
         )
         self.dh_us_census_division = self.ParameterDict[self.dh_us_census_division.Name] = intParameter(
             "US Census Division",
@@ -222,20 +113,6 @@ class SurfacePlantDistrictHeating(SurfacePlant):
             UnitType=Units.NONE,
             ErrMessage="assume default U.S. census division (1)",
             ToolTipText="Select the U.S. census division to calculate district heating demand (if district heating demand option is set to 2)",
-            UI={
-                "tab": "SurfacePlant",
-                "group": "District heating weather demand",
-                "order": 1070,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {'parameter': 'End-Use Option', 'operator': 'in', 'values': [2]},
-                                      {'parameter': 'Power Plant Type', 'operator': 'in', 'values': [7]},
-                                      {'parameter': 'Operating Mode', 'operator': 'in', 'values': [1, 'Baseload']},
-                                      {   'parameter': 'District Heating Demand Option',
-                                          'operator': 'in',
-                                          'values': [2]}],
-                    'reason': 'Used when district-heating demand is calculated from weather.'},
-            },
             )
 
         # Results - used by other objects or printed in output downstream

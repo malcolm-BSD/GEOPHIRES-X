@@ -343,12 +343,6 @@ class SurfacePlant:
             ErrMessage="assume default end-use option (1: electricity only)",
             ToolTipText="Select the end-use application of the geofluid heat: " +
                         '; '.join([f'{it.int_value}: {it.value}' for it in EndUseOptions]),
-            UI={
-                "tab": "Project",
-                "group": "Model controls",
-                "order": 1,
-                "dependency": None,
-            },
         )
         self.plant_type = self.ParameterDict[self.plant_type.Name] = intParameter(
             "Power Plant Type",
@@ -359,12 +353,6 @@ class SurfacePlant:
             ErrMessage="assume default power plant type (1: subcritical ORC)",
             ToolTipText="Specify the type of physical plant. " +
                         '; '.join([f'{it.int_value}: {it.value}' for it in PlantType]),
-            UI={
-                "tab": "SurfacePlant",
-                "group": "Plant configuration",
-                "order": 1,
-                "dependency": None,
-            },
         )
         self.pump_efficiency = self.ParameterDict[self.pump_efficiency.Name] = floatParameter(
             "Circulation Pump Efficiency",
@@ -378,12 +366,6 @@ class SurfacePlant:
             Required=True,
             ErrMessage="assume default circulation pump efficiency (0.75)",
             ToolTipText="Specify the overall efficiency of the injection and production well pumps",
-            UI={
-                "tab": "SurfacePlant",
-                "group": "Common plant operation",
-                "order": 30,
-                "dependency": None,
-            },
         )
         self.utilization_factor = self.ParameterDict[self.utilization_factor.Name] = floatParameter(
             "Utilization Factor",
@@ -398,12 +380,6 @@ class SurfacePlant:
             ErrMessage="assume default utilization factor (0.9)",
             ToolTipText="Ratio of the time the plant is running in normal production in a 1-year time period. "
                         "Synonymous with capacity factor.",
-            UI={
-                "tab": "SurfacePlant",
-                "group": "Common plant operation",
-                "order": 40,
-                "dependency": None,
-            },
         )
         self.enduse_efficiency_factor = self.ParameterDict[self.enduse_efficiency_factor.Name] = floatParameter(
             "End-Use Efficiency Factor",
@@ -416,17 +392,6 @@ class SurfacePlant:
             AllowFormulaInput=True,
             ErrMessage="assume default end-use efficiency factor (0.9)",
             ToolTipText="Constant thermal efficiency of the direct-use application",
-            UI={
-                "tab": "SurfacePlant",
-                "group": "Common plant operation",
-                "order": 50,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'End-Use Option',
-                                          'operator': 'in',
-                                          'values': [2, 31, 32, 41, 42, 51, 52]}],
-                    'reason': 'Used only when the selected end use has a direct-use heat component.'},
-            },
         )
         self.chp_fraction = self.ParameterDict[self.chp_fraction.Name] = floatParameter(
             "CHP Fraction",
@@ -440,15 +405,6 @@ class SurfacePlant:
             ErrMessage="assume default CHP fraction (0.5)",
             ToolTipText="Fraction of produced geofluid flow rate going to direct-use heat application in" +
             " CHP parallel cycle",
-            UI={
-                "tab": "SurfacePlant",
-                "group": "Cogeneration configuration",
-                "order": 120,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'End-Use Option', 'operator': 'in', 'values': [51, 52]}],
-                    'reason': 'Used only by parallel-flow cogeneration cycles.'},
-            },
         )
         self.T_chp_bottom = self.ParameterDict[self.T_chp_bottom.Name] = floatParameter(
             "CHP Bottoming Entering Temperature",
@@ -460,15 +416,6 @@ class SurfacePlant:
             CurrentUnits=TemperatureUnit.CELSIUS,
             ErrMessage="assume default CHP bottom temperature (150 deg.C)",
             ToolTipText="Power plant entering geofluid temperature used in CHP bottoming cycle",
-            UI={
-                "tab": "SurfacePlant",
-                "group": "Cogeneration configuration",
-                "order": 130,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'End-Use Option', 'operator': 'in', 'values': [41, 42]}],
-                    'reason': 'Used only by bottoming cogeneration cycles.'},
-            },
         )
         self.ambient_temperature = self.ParameterDict[self.ambient_temperature.Name] = floatParameter(
             "Ambient Temperature",
@@ -480,12 +427,6 @@ class SurfacePlant:
             CurrentUnits=TemperatureUnit.CELSIUS,
             ErrMessage="assume default ambient temperature (15 deg.C)",
             ToolTipText="Ambient (or dead-state) temperature used for calculating power plant utilization efficiency",
-            UI={
-                "tab": "SurfacePlant",
-                "group": "Common plant operation",
-                "order": 60,
-                "dependency": None,
-            },
         )
         self.use_weather_data = self.ParameterDict["Use Weather Data"] = boolParameter(
             "Use Weather Data",
@@ -497,12 +438,6 @@ class SurfacePlant:
                 "Set False to retain project coordinates without downloading or applying weather data; "
                 "Ambient Temperature and Surface Temperature then use their input or default values."
             ),
-            UI={
-                "tab": "Project",
-                "group": "Optional Calculations",
-                "order": 7,
-                "dependency": None,
-            },
         )
         self.project_latitude = self.ParameterDict["Project Latitude"] = floatParameter(
             "Project Latitude",
@@ -513,12 +448,6 @@ class SurfacePlant:
             UnitType=Units.NONE,
             ErrMessage="assume default project latitude (0.0)",
             ToolTipText="Project latitude in decimal degrees. Providing both coordinates enables weather data download unless Use Weather Data is False.",
-            UI={
-                "tab": "Project",
-                "group": "Model controls",
-                "order": 13,
-                "dependency": None,
-            },
         )
         self.project_longitude = self.ParameterDict["Project Longitude"] = floatParameter(
             "Project Longitude",
@@ -529,12 +458,6 @@ class SurfacePlant:
             UnitType=Units.NONE,
             ErrMessage="assume default project longitude (0.0)",
             ToolTipText="Project longitude in decimal degrees. Providing both coordinates enables weather data download unless Use Weather Data is False.",
-            UI={
-                "tab": "Project",
-                "group": "Model controls",
-                "order": 14,
-                "dependency": None,
-            },
         )
         self.weather_data_year = self.ParameterDict["Weather Data Year"] = intParameter(
             "Weather Data Year",
@@ -544,15 +467,6 @@ class SurfacePlant:
             UnitType=Units.NONE,
             ErrMessage="assume default weather data year (2024)",
             ToolTipText="Historical weather year to request when project latitude and longitude are provided.",
-            UI={
-                "tab": "SurfacePlant",
-                "group": "Weather data",
-                "order": 110,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Use Weather Data', 'operator': 'in', 'values': [True]}],
-                    'reason': 'Used only when weather data are enabled.'},
-            },
         )
         self.plant_lifetime = self.ParameterDict[self.plant_lifetime.Name] = intParameter(
             "Plant Lifetime",
@@ -564,12 +478,6 @@ class SurfacePlant:
             Required=True,
             ErrMessage="assume default plant lifetime (30 years)",
             ToolTipText="System lifetime",
-            UI={
-                "tab": "Project",
-                "group": "Model controls",
-                "order": 5,
-                "dependency": None,
-            },
         )
         self.piping_length = self.ParameterDict[self.piping_length.Name] = floatParameter(
             "Surface Piping Length",
@@ -580,12 +488,6 @@ class SurfacePlant:
             PreferredUnits=LengthUnit.KILOMETERS,
             CurrentUnits=LengthUnit.KILOMETERS,
             ErrMessage="assume default piping length (0km)",
-            UI={
-                "tab": "SurfacePlant",
-                "group": "Common plant operation",
-                "order": 70,
-                "dependency": None,
-            },
         )
         self.plant_outlet_pressure = self.ParameterDict[self.plant_outlet_pressure.Name] = floatParameter(
             "Plant Outlet Pressure",
@@ -597,12 +499,6 @@ class SurfacePlant:
             CurrentUnits=PressureUnit.KPASCAL,
             ErrMessage="assume default plant outlet pressure (100 kPa)",
             ToolTipText="Constant plant outlet pressure equal to injection well pump(s) suction pressure",
-            UI={
-                "tab": "SurfacePlant",
-                "group": "Common plant operation",
-                "order": 80,
-                "dependency": None,
-            },
         )
         self.electricity_cost_to_buy = self.ParameterDict[self.electricity_cost_to_buy.Name] = floatParameter(
             "Electricity Rate",
@@ -615,12 +511,6 @@ class SurfacePlant:
             ErrMessage="assume default electricity rate ($0.07/kWh)",
                         ToolTipText="Price of electricity to calculate pumping costs in direct-use heat only mode or revenue "
                         "from electricity sales in CHP mode.",
-            UI={
-                "tab": "SurfacePlant",
-                "group": "Energy prices",
-                "order": 90,
-                "dependency": None,
-            },
         )
         self.heat_price = self.ParameterDict[self.heat_price.Name] = floatParameter(
             "Heat Rate",
@@ -635,12 +525,6 @@ class SurfacePlant:
                 "Deprecated compatibility input; ignored. Use Starting Heat Sale Price, Ending Heat Sale Price, "
                 "Heat Escalation Rate Per Year, and Heat Escalation Start Year instead."
             ),
-            UI={
-                "tab": "SurfacePlant",
-                "group": "Energy prices",
-                "order": 100,
-                "dependency": None,
-            },
         )
         self.operating_mode = self.ParameterDict["Operating Mode"] = strParameter(
             "Operating Mode",
@@ -649,12 +533,6 @@ class SurfacePlant:
             Required=False,
             ErrMessage="assume default operating mode (Baseload)",
             ToolTipText="Select the simulation operating mode: Baseload or Dispatchable",
-            UI={
-                "tab": "Project",
-                "group": "Model controls",
-                "order": 2,
-                "dependency": None,
-            },
         )
         self.dispatch_demand_source = self.ParameterDict["Dispatch Demand Source"] = strParameter(
             "Dispatch Demand Source",
@@ -662,17 +540,6 @@ class SurfacePlant:
             Required=False,
             ErrMessage="assume default dispatch demand source (Annual Heat Demand)",
             ToolTipText="Select the demand profile source used by dispatchable mode.",
-            UI={
-                "tab": "SurfacePlant",
-                "group": "Dispatch configuration",
-                "order": 200,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Operating Mode',
-                                          'operator': 'in',
-                                          'values': [2, 'Dispatchable']}],
-                    'reason': 'Used only in dispatchable operating mode.'},
-            },
         )
         self.dispatch_flow_strategy = self.ParameterDict["Dispatch Flow Strategy"] = strParameter(
             "Dispatch Flow Strategy",
@@ -680,17 +547,6 @@ class SurfacePlant:
             Required=False,
             ErrMessage="assume default dispatch flow strategy (Demand Following)",
             ToolTipText="Select the dispatch control strategy used by dispatchable mode.",
-            UI={
-                "tab": "SurfacePlant",
-                "group": "Dispatch configuration",
-                "order": 210,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Operating Mode',
-                                          'operator': 'in',
-                                          'values': [2, 'Dispatchable']}],
-                    'reason': 'Used only in dispatchable operating mode.'},
-            },
         )
         self.maximum_dispatch_flow_fraction = self.ParameterDict["Maximum Dispatch Flow Fraction"] = floatParameter(
             "Maximum Dispatch Flow Fraction",
@@ -701,17 +557,6 @@ class SurfacePlant:
             UnitType=Units.NONE,
             ErrMessage="assume default maximum dispatch flow fraction (1.0)",
             ToolTipText="Maximum production flow multiplier available to dispatchable operation.",
-            UI={
-                "tab": "SurfacePlant",
-                "group": "Dispatch configuration",
-                "order": 220,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Operating Mode',
-                                          'operator': 'in',
-                                          'values': [2, 'Dispatchable']}],
-                    'reason': 'Used only in dispatchable operating mode.'},
-            },
         )
         self.minimum_dispatch_flow_fraction = self.ParameterDict["Minimum Dispatch Flow Fraction"] = floatParameter(
             "Minimum Dispatch Flow Fraction",
@@ -722,17 +567,6 @@ class SurfacePlant:
             UnitType=Units.NONE,
             ErrMessage="assume default minimum dispatch flow fraction (0.0)",
             ToolTipText="Minimum production flow fraction when dispatchable operation is on.",
-            UI={
-                "tab": "SurfacePlant",
-                "group": "Dispatch configuration",
-                "order": 230,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Operating Mode',
-                                          'operator': 'in',
-                                          'values': [2, 'Dispatchable']}],
-                    'reason': 'Used only in dispatchable operating mode.'},
-            },
         )
         self.minimum_dispatch_runtime_fraction = self.ParameterDict["Minimum Dispatch Runtime Fraction"] = floatParameter(
             "Minimum Dispatch Runtime Fraction",
@@ -743,17 +577,6 @@ class SurfacePlant:
             UnitType=Units.NONE,
             ErrMessage="assume default minimum dispatch runtime fraction (0.0)",
             ToolTipText="Minimum on-hour runtime fraction when dispatchable operation is on.",
-            UI={
-                "tab": "SurfacePlant",
-                "group": "Dispatch configuration",
-                "order": 240,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Operating Mode',
-                                          'operator': 'in',
-                                          'values': [2, 'Dispatchable']}],
-                    'reason': 'Used only in dispatchable operating mode.'},
-            },
         )
         self.dispatch_analysis_start_year = self.ParameterDict["Dispatch Analysis Start Year"] = intParameter(
             "Dispatch Analysis Start Year",
@@ -763,17 +586,6 @@ class SurfacePlant:
             Required=False,
             ErrMessage="assume default dispatch analysis start year (1)",
             ToolTipText="First operating year included in dispatch analysis output.",
-            UI={
-                "tab": "SurfacePlant",
-                "group": "Dispatch configuration",
-                "order": 250,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Operating Mode',
-                                          'operator': 'in',
-                                          'values': [2, 'Dispatchable']}],
-                    'reason': 'Used only in dispatchable operating mode.'},
-            },
         )
         self.dispatch_analysis_end_year = self.ParameterDict["Dispatch Analysis End Year"] = intParameter(
             "Dispatch Analysis End Year",
@@ -786,17 +598,6 @@ class SurfacePlant:
                 "Exclusive operating-year end for dispatch analysis output. "
                 "For example, start year 1 and end year 2 runs one operating year."
             ),
-            UI={
-                "tab": "SurfacePlant",
-                "group": "Dispatch configuration",
-                "order": 260,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Operating Mode',
-                                          'operator': 'in',
-                                          'values': [2, 'Dispatchable']}],
-                    'reason': 'Used only in dispatchable operating mode.'},
-            },
         )
         self.tess_enabled = self.ParameterDict["TESS Enabled"] = boolParameter(
             "TESS Enabled",
@@ -804,12 +605,6 @@ class SurfacePlant:
             Required=False,
             ErrMessage="assume default TESS Enabled (False)",
             ToolTipText="Enable the thermal energy storage system dispatch layer.",
-            UI={
-                "tab": "SurfacePlant",
-                "group": "Thermal energy storage",
-                "order": 2,
-                "dependency": None,
-            },
         )
         self.tess_volume = self.ParameterDict["TESS Volume"] = floatParameter(
             "TESS Volume",
@@ -822,18 +617,6 @@ class SurfacePlant:
             CurrentUnits=VolumeUnit.METERS3,
             ErrMessage="assume default TESS volume (1000 m3)",
             ToolTipText="Usable thermal energy storage tank fluid volume.",
-            UI={
-                "tab": "SurfacePlant",
-                "group": "TESS design and cost",
-                "order": 300,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Operating Mode',
-                                          'operator': 'in',
-                                          'values': [2, 'Dispatchable']},
-                                      {'parameter': 'TESS Enabled', 'operator': 'in', 'values': [True]}],
-                    'reason': 'Used only when TESS is enabled for dispatchable operation.'},
-            },
         )
         self.tess_cost_per_cubic_meter = self.ParameterDict["TESS Cost per Cubic Meter"] = floatParameter(
             "TESS Cost per Cubic Meter",
@@ -850,18 +633,6 @@ class SurfacePlant:
                 "foundations, insulation, heat exchangers, controls, and balance-of-plant items included "
                 "in the user's estimate."
             ),
-            UI={
-                "tab": "SurfacePlant",
-                "group": "TESS design and cost",
-                "order": 310,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Operating Mode',
-                                          'operator': 'in',
-                                          'values': [2, 'Dispatchable']},
-                                      {'parameter': 'TESS Enabled', 'operator': 'in', 'values': [True]}],
-                    'reason': 'Used only when TESS is enabled for dispatchable operation.'},
-            },
         )
         self.tess_fixed_om_fraction = self.ParameterDict["TESS Fixed O&M Fraction"] = floatParameter(
             "TESS Fixed O&M Fraction",
@@ -872,18 +643,6 @@ class SurfacePlant:
             UnitType=Units.NONE,
             ErrMessage="assume default TESS fixed O&M fraction (0.01)",
             ToolTipText="Annual TESS fixed O&M cost as a fraction of TESS capital cost.",
-            UI={
-                "tab": "SurfacePlant",
-                "group": "TESS design and cost",
-                "order": 320,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Operating Mode',
-                                          'operator': 'in',
-                                          'values': [2, 'Dispatchable']},
-                                      {'parameter': 'TESS Enabled', 'operator': 'in', 'values': [True]}],
-                    'reason': 'Used only when TESS is enabled for dispatchable operation.'},
-            },
         )
         self.tess_working_fluid = self.ParameterDict["TESS Working Fluid"] = strParameter(
             "TESS Working Fluid",
@@ -891,18 +650,6 @@ class SurfacePlant:
             Required=False,
             ErrMessage="assume default TESS working fluid (Water)",
             ToolTipText="Working fluid used in the TESS tank. The initial implementation supports water only.",
-            UI={
-                "tab": "SurfacePlant",
-                "group": "TESS design and cost",
-                "order": 330,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Operating Mode',
-                                          'operator': 'in',
-                                          'values': [2, 'Dispatchable']},
-                                      {'parameter': 'TESS Enabled', 'operator': 'in', 'values': [True]}],
-                    'reason': 'Used only when TESS is enabled for dispatchable operation.'},
-            },
         )
         self.tess_pressure_mode = self.ParameterDict["TESS Pressure Mode"] = strParameter(
             "TESS Pressure Mode",
@@ -910,18 +657,6 @@ class SurfacePlant:
             Required=False,
             ErrMessage="assume default TESS pressure mode (Auto)",
             ToolTipText="Select whether TESS pressure is computed automatically or supplied by the user.",
-            UI={
-                "tab": "SurfacePlant",
-                "group": "TESS design and cost",
-                "order": 340,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Operating Mode',
-                                          'operator': 'in',
-                                          'values': [2, 'Dispatchable']},
-                                      {'parameter': 'TESS Enabled', 'operator': 'in', 'values': [True]}],
-                    'reason': 'Used only when TESS is enabled for dispatchable operation.'},
-            },
         )
         self.tess_pressure = self.ParameterDict["TESS Pressure"] = floatParameter(
             "TESS Pressure",
@@ -934,18 +669,6 @@ class SurfacePlant:
             CurrentUnits=PressureUnit.MPASCAL,
             ErrMessage="assume default TESS pressure (1.0 MPa)",
             ToolTipText="TESS tank pressure. Used directly when TESS Pressure Mode is User Specified.",
-            UI={
-                "tab": "SurfacePlant",
-                "group": "TESS design and cost",
-                "order": 350,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Operating Mode',
-                                          'operator': 'in',
-                                          'values': [2, 'Dispatchable']},
-                                      {'parameter': 'TESS Enabled', 'operator': 'in', 'values': [True]}],
-                    'reason': 'Used as the specified pressure or as the lower bound for automatic pressure sizing.'},
-            },
         )
         self.tess_pressure_safety_factor = self.ParameterDict["TESS Pressure Safety Factor"] = floatParameter(
             "TESS Pressure Safety Factor",
@@ -956,18 +679,6 @@ class SurfacePlant:
             UnitType=Units.NONE,
             ErrMessage="assume default TESS pressure safety factor (1.10)",
             ToolTipText="Multiplier applied to water saturation pressure for TESS pressure validation.",
-            UI={
-                "tab": "SurfacePlant",
-                "group": "TESS design and cost",
-                "order": 360,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Operating Mode',
-                                          'operator': 'in',
-                                          'values': [2, 'Dispatchable']},
-                                      {'parameter': 'TESS Enabled', 'operator': 'in', 'values': [True]}],
-                    'reason': 'Used only when TESS is enabled for dispatchable operation.'},
-            },
         )
         self.tess_minimum_useful_temperature = self.ParameterDict["TESS Minimum Useful Temperature"] = floatParameter(
             "TESS Minimum Useful Temperature",
@@ -980,18 +691,6 @@ class SurfacePlant:
             CurrentUnits=TemperatureUnit.CELSIUS,
             ErrMessage="assume default TESS minimum useful temperature (120 degC)",
             ToolTipText="Lower tank temperature bound for usable stored thermal energy.",
-            UI={
-                "tab": "SurfacePlant",
-                "group": "TESS thermal limits",
-                "order": 370,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Operating Mode',
-                                          'operator': 'in',
-                                          'values': [2, 'Dispatchable']},
-                                      {'parameter': 'TESS Enabled', 'operator': 'in', 'values': [True]}],
-                    'reason': 'Used only when TESS is enabled for dispatchable operation.'},
-            },
         )
         self.tess_maximum_temperature = self.ParameterDict["TESS Maximum Temperature"] = floatParameter(
             "TESS Maximum Temperature",
@@ -1004,18 +703,6 @@ class SurfacePlant:
             CurrentUnits=TemperatureUnit.CELSIUS,
             ErrMessage="assume default TESS maximum temperature (160 degC)",
             ToolTipText="Upper tank operating temperature.",
-            UI={
-                "tab": "SurfacePlant",
-                "group": "TESS thermal limits",
-                "order": 380,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Operating Mode',
-                                          'operator': 'in',
-                                          'values': [2, 'Dispatchable']},
-                                      {'parameter': 'TESS Enabled', 'operator': 'in', 'values': [True]}],
-                    'reason': 'Used only when TESS is enabled for dispatchable operation.'},
-            },
         )
         self.tess_target_temperature = self.ParameterDict["TESS Target Temperature"] = floatParameter(
             "TESS Target Temperature",
@@ -1028,18 +715,6 @@ class SurfacePlant:
             CurrentUnits=TemperatureUnit.CELSIUS,
             ErrMessage="assume default TESS target temperature (150 degC)",
             ToolTipText="Preferred tank control temperature.",
-            UI={
-                "tab": "SurfacePlant",
-                "group": "TESS thermal limits",
-                "order": 390,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Operating Mode',
-                                          'operator': 'in',
-                                          'values': [2, 'Dispatchable']},
-                                      {'parameter': 'TESS Enabled', 'operator': 'in', 'values': [True]}],
-                    'reason': 'Used only when TESS is enabled for dispatchable operation.'},
-            },
         )
         self.tess_initial_temperature = self.ParameterDict["TESS Initial Temperature"] = floatParameter(
             "TESS Initial Temperature",
@@ -1052,18 +727,6 @@ class SurfacePlant:
             CurrentUnits=TemperatureUnit.CELSIUS,
             ErrMessage="assume default TESS initial temperature (150 degC)",
             ToolTipText="Initial tank temperature at the start of dispatch analysis.",
-            UI={
-                "tab": "SurfacePlant",
-                "group": "TESS thermal limits",
-                "order": 400,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Operating Mode',
-                                          'operator': 'in',
-                                          'values': [2, 'Dispatchable']},
-                                      {'parameter': 'TESS Enabled', 'operator': 'in', 'values': [True]}],
-                    'reason': 'Used only when TESS is enabled for dispatchable operation.'},
-            },
         )
         self.tess_deadband_range = self.ParameterDict["TESS Deadband Range"] = floatParameter(
             "TESS Deadband Range",
@@ -1076,18 +739,6 @@ class SurfacePlant:
             CurrentUnits=TemperatureUnit.CELSIUS,
             ErrMessage="assume default TESS deadband range (10 degC)",
             ToolTipText="Total thermostat hysteresis range around the TESS target temperature.",
-            UI={
-                "tab": "SurfacePlant",
-                "group": "TESS thermal limits",
-                "order": 410,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Operating Mode',
-                                          'operator': 'in',
-                                          'values': [2, 'Dispatchable']},
-                                      {'parameter': 'TESS Enabled', 'operator': 'in', 'values': [True]}],
-                    'reason': 'Used only when TESS is enabled for dispatchable operation.'},
-            },
         )
         self.tess_charge_efficiency = self.ParameterDict["TESS Charge Efficiency"] = floatParameter(
             "TESS Charge Efficiency",
@@ -1098,18 +749,6 @@ class SurfacePlant:
             UnitType=Units.NONE,
             ErrMessage="assume default TESS charge efficiency (0.98)",
             ToolTipText="Fraction of geothermal heat accepted into useful TESS stored energy.",
-            UI={
-                "tab": "SurfacePlant",
-                "group": "TESS performance",
-                "order": 420,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Operating Mode',
-                                          'operator': 'in',
-                                          'values': [2, 'Dispatchable']},
-                                      {'parameter': 'TESS Enabled', 'operator': 'in', 'values': [True]}],
-                    'reason': 'Used only when TESS is enabled for dispatchable operation.'},
-            },
         )
         self.tess_discharge_efficiency = self.ParameterDict["TESS Discharge Efficiency"] = floatParameter(
             "TESS Discharge Efficiency",
@@ -1120,18 +759,6 @@ class SurfacePlant:
             UnitType=Units.NONE,
             ErrMessage="assume default TESS discharge efficiency (0.98)",
             ToolTipText="Fractional efficiency from useful TESS stored energy to delivered thermal demand.",
-            UI={
-                "tab": "SurfacePlant",
-                "group": "TESS performance",
-                "order": 430,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Operating Mode',
-                                          'operator': 'in',
-                                          'values': [2, 'Dispatchable']},
-                                      {'parameter': 'TESS Enabled', 'operator': 'in', 'values': [True]}],
-                    'reason': 'Used only when TESS is enabled for dispatchable operation.'},
-            },
         )
         self.tess_daily_heat_loss_fraction = self.ParameterDict["TESS Daily Heat Loss Fraction"] = floatParameter(
             "TESS Daily Heat Loss Fraction",
@@ -1142,18 +769,6 @@ class SurfacePlant:
             UnitType=Units.NONE,
             ErrMessage="assume default TESS daily heat loss fraction (0.005)",
             ToolTipText="Fraction of useful stored TESS energy lost per day.",
-            UI={
-                "tab": "SurfacePlant",
-                "group": "TESS performance",
-                "order": 440,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Operating Mode',
-                                          'operator': 'in',
-                                          'values': [2, 'Dispatchable']},
-                                      {'parameter': 'TESS Enabled', 'operator': 'in', 'values': [True]}],
-                    'reason': 'Used only when TESS is enabled for dispatchable operation.'},
-            },
         )
         self.tess_maximum_charge_power = self.ParameterDict["TESS Maximum Charge Power"] = floatParameter(
             "TESS Maximum Charge Power",
@@ -1166,18 +781,6 @@ class SurfacePlant:
             CurrentUnits=PowerUnit.MW,
             ErrMessage="assume default TESS maximum charge power (-1 means unlimited by TESS)",
             ToolTipText="Maximum tank-side charging power. -1 means no TESS-side limit beyond geothermal production and available storage capacity.",
-            UI={
-                "tab": "SurfacePlant",
-                "group": "TESS performance",
-                "order": 450,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Operating Mode',
-                                          'operator': 'in',
-                                          'values': [2, 'Dispatchable']},
-                                      {'parameter': 'TESS Enabled', 'operator': 'in', 'values': [True]}],
-                    'reason': 'Used only when TESS is enabled for dispatchable operation.'},
-            },
         )
         self.tess_maximum_discharge_power = self.ParameterDict["TESS Maximum Discharge Power"] = floatParameter(
             "TESS Maximum Discharge Power",
@@ -1193,18 +796,6 @@ class SurfacePlant:
                 "Maximum tank-side discharge power. -1 means auto-size to peak hourly thermal demand times "
                 "TESS Subhourly Demand Peak Multiplier."
             ),
-            UI={
-                "tab": "SurfacePlant",
-                "group": "TESS performance",
-                "order": 460,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Operating Mode',
-                                          'operator': 'in',
-                                          'values': [2, 'Dispatchable']},
-                                      {'parameter': 'TESS Enabled', 'operator': 'in', 'values': [True]}],
-                    'reason': 'Used only when TESS is enabled for dispatchable operation.'},
-            },
         )
         self.tess_subhourly_demand_peak_multiplier = self.ParameterDict[
             "TESS Subhourly Demand Peak Multiplier"
@@ -1217,21 +808,6 @@ class SurfacePlant:
             UnitType=Units.NONE,
             ErrMessage="assume default TESS subhourly demand peak multiplier (1.0)",
             ToolTipText="Multiplier used by TESS automatic discharge-power sizing and subhourly peak checks.",
-            UI={
-                "tab": "SurfacePlant",
-                "group": "TESS performance",
-                "order": 470,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Operating Mode',
-                                          'operator': 'in',
-                                          'values': [2, 'Dispatchable']},
-                                      {'parameter': 'TESS Enabled', 'operator': 'in', 'values': [True]},
-                                      {   'parameter': 'TESS Maximum Discharge Power',
-                                          'operator': 'in',
-                                          'values': [-1, -1.0]}],
-                    'reason': 'Used when TESS maximum discharge power is automatically sized.'},
-            },
         )
         self.tess_charge_control_strategy = self.ParameterDict["TESS Charge Control Strategy"] = strParameter(
             "TESS Charge Control Strategy",
@@ -1239,18 +815,6 @@ class SurfacePlant:
             Required=False,
             ErrMessage="assume default TESS charge control strategy (Temperature Band)",
             ToolTipText="Control strategy used to charge TESS from geothermal output.",
-            UI={
-                "tab": "SurfacePlant",
-                "group": "TESS controls",
-                "order": 480,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Operating Mode',
-                                          'operator': 'in',
-                                          'values': [2, 'Dispatchable']},
-                                      {'parameter': 'TESS Enabled', 'operator': 'in', 'values': [True]}],
-                    'reason': 'Used only when TESS is enabled for dispatchable operation.'},
-            },
         )
         self.tess_charge_flow_fraction = self.ParameterDict["TESS Charge Flow Fraction"] = floatParameter(
             "TESS Charge Flow Fraction",
@@ -1261,21 +825,6 @@ class SurfacePlant:
             UnitType=Units.NONE,
             ErrMessage="assume default TESS charge flow fraction (1.0)",
             ToolTipText="Geothermal production flow fraction used while temperature-band TESS charging is active.",
-            UI={
-                "tab": "SurfacePlant",
-                "group": "TESS controls",
-                "order": 490,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Operating Mode',
-                                          'operator': 'in',
-                                          'values': [2, 'Dispatchable']},
-                                      {'parameter': 'TESS Enabled', 'operator': 'in', 'values': [True]},
-                                      {   'parameter': 'TESS Charge Control Strategy',
-                                          'operator': 'in',
-                                          'values': [1, 'Temperature Band']}],
-                    'reason': 'Used by temperature-band TESS charge control.'},
-            },
         )
         self.tess_moving_average_window = self.ParameterDict["TESS Moving Average Window"] = intParameter(
             "TESS Moving Average Window",
@@ -1287,21 +836,6 @@ class SurfacePlant:
             CurrentUnits=TimeUnit.HOUR,
             ErrMessage="assume default TESS moving average window (24 hours)",
             ToolTipText="Moving-average window for TESS moving-average charge control.",
-            UI={
-                "tab": "SurfacePlant",
-                "group": "TESS controls",
-                "order": 500,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Operating Mode',
-                                          'operator': 'in',
-                                          'values': [2, 'Dispatchable']},
-                                      {'parameter': 'TESS Enabled', 'operator': 'in', 'values': [True]},
-                                      {   'parameter': 'TESS Charge Control Strategy',
-                                          'operator': 'in',
-                                          'values': [2, 'Moving Average']}],
-                    'reason': 'Used by moving-average TESS charge control.'},
-            },
         )
         self.tess_soc_control_gain = self.ParameterDict["TESS SOC Control Gain"] = floatParameter(
             "TESS SOC Control Gain",
@@ -1312,21 +846,6 @@ class SurfacePlant:
             UnitType=Units.NONE,
             ErrMessage="assume default TESS SOC control gain (0.25)",
             ToolTipText="State-of-charge correction gain for TESS moving-average charge control.",
-            UI={
-                "tab": "SurfacePlant",
-                "group": "TESS controls",
-                "order": 510,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Operating Mode',
-                                          'operator': 'in',
-                                          'values': [2, 'Dispatchable']},
-                                      {'parameter': 'TESS Enabled', 'operator': 'in', 'values': [True]},
-                                      {   'parameter': 'TESS Charge Control Strategy',
-                                          'operator': 'in',
-                                          'values': [2, 'Moving Average']}],
-                    'reason': 'Used by moving-average TESS charge control.'},
-            },
         )
         # Draft 4 predicate shared by the form's required markers and request validation.
         dual_load_dispatch = {
@@ -1351,21 +870,6 @@ class SurfacePlant:
             ResampleToHourlyYear=True,
             ErrMessage="assume default annual heat demand profile (none)",
             ToolTipText="Annual heating demand profile. Combined DISPATCH plants can meter both loads. Required when following both demands.",
-            UI={
-                "tab": "SurfacePlant",
-                "group": "Dispatch demand profiles",
-                "order": 270,
-                "dependency": {
-                    "effect": "enable", "match": "all",
-                    "conditions": [{"parameter": "Operating Mode", "operator": "in", "values": [2, "Dispatchable"]}],
-                    "any_conditions": [
-                        {"parameter": "Power Plant Type", "operator": "in", "values": [10]},
-                        {"parameter": "Dispatch Demand Source", "operator": "in", "values": [1, "Annual Heat Demand"]},
-                    ],
-                    "reason": "The selected load controls dispatch. Combined plants can also meter the other load.",
-                },
-                "required_when": dual_load_dispatch,
-            },
         )
         self.HeatDemand = self.HeatingDemand
         self.CoolingDemand = self.ParameterDict["Annual Cooling Demand"] = TimeSeriesParameter(
@@ -1382,21 +886,6 @@ class SurfacePlant:
             ResampleToHourlyYear=True,
             ErrMessage="assume default annual cooling demand profile (none)",
             ToolTipText="Annual cooling demand profile. Combined DISPATCH plants can meter both loads. Required when following both demands.",
-            UI={
-                "tab": "SurfacePlant",
-                "group": "Dispatch demand profiles",
-                "order": 290,
-                "dependency": {
-                    "effect": "enable", "match": "all",
-                    "conditions": [{"parameter": "Operating Mode", "operator": "in", "values": [2, "Dispatchable"]}],
-                    "any_conditions": [
-                        {"parameter": "Power Plant Type", "operator": "in", "values": [10]},
-                        {"parameter": "Dispatch Demand Source", "operator": "in", "values": [3, "Annual Cooling Demand"]},
-                    ],
-                    "reason": "The selected load controls dispatch. Combined plants can also meter the other load.",
-                },
-                "required_when": dual_load_dispatch,
-            },
         )
         self.ElectricityDemand = self.ParameterDict["Annual Electricity Demand"] = TimeSeriesParameter(
             "Annual Electricity Demand",
@@ -1412,20 +901,6 @@ class SurfacePlant:
             ResampleToHourlyYear=True,
             ErrMessage="assume default annual electricity demand profile (none)",
             ToolTipText="Historical annual electricity demand profile",
-            UI={
-                "tab": "SurfacePlant",
-                "group": "Dispatch demand profiles",
-                "order": 280,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [   {   'parameter': 'Operating Mode',
-                                          'operator': 'in',
-                                          'values': [2, 'Dispatchable']},
-                                      {   'parameter': 'Dispatch Demand Source',
-                                          'operator': 'in',
-                                          'values': [2, 'Annual Electricity Demand']}],
-                    'reason': 'Selected as the dispatch demand profile for electricity demand.'},
-            },
         )
         self.electricitydemand = self.ElectricityDemand
 
@@ -1444,12 +919,6 @@ class SurfacePlant:
                         f'then $250M will be spent in both the first and second construction years. '
                         f'For SAM Economic Models, provide {CONSTRUCTION_CAPEX_SCHEDULE_PARAMETER_NAME} to use a '
                         f'custom spread instead.',
-            UI={
-                "tab": "SurfacePlant",
-                "group": "Project delivery",
-                "order": 140,
-                "dependency": None,
-            },
         )
 
         self.cp_fluid = self.ParameterDict[self.cp_fluid.Name] = floatParameter(
@@ -1463,15 +932,6 @@ class SurfacePlant:
             AllowFormulaInput=True,
             ErrMessage="assume default working fluid heat capacity (4200)",
             ToolTipText="Heat capacity of the working fluid",
-            UI={
-                "tab": "SurfacePlant",
-                "group": "SBT working-fluid properties",
-                "order": 600,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Reservoir Model', 'operator': 'in', 'values': [8]}],
-                    'reason': 'Used only by the SBT reservoir model.'},
-            },
         )
         self.rho_fluid = self.ParameterDict[self.rho_fluid.Name] = floatParameter(
             "Working Fluid Density",
@@ -1484,15 +944,6 @@ class SurfacePlant:
             AllowFormulaInput=True,
             ErrMessage="assume default working fluid density (1000)",
             ToolTipText="Density of the working fluid",
-            UI={
-                "tab": "SurfacePlant",
-                "group": "SBT working-fluid properties",
-                "order": 610,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Reservoir Model', 'operator': 'in', 'values': [8]}],
-                    'reason': 'Used only by the SBT reservoir model.'},
-            },
         )
         self.k_fluid = self.ParameterDict[self.k_fluid.Name] = floatParameter(
             "Working Fluid Thermal Conductivity",
@@ -1505,15 +956,6 @@ class SurfacePlant:
             AllowFormulaInput=True,
             ErrMessage="assume default working fluid thermal conductivity (0.68)",
             ToolTipText="Thermal conductivity of the working fluid",
-            UI={
-                "tab": "SurfacePlant",
-                "group": "SBT working-fluid properties",
-                "order": 620,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Reservoir Model', 'operator': 'in', 'values': [8]}],
-                    'reason': 'Used only by the SBT reservoir model.'},
-            },
         )
         self.mu_fluid = self.ParameterDict[self.mu_fluid.Name] = floatParameter(
             "Working Fluid Dynamic Viscosity",
@@ -1526,15 +968,6 @@ class SurfacePlant:
             AllowFormulaInput=True,
             ErrMessage="assume default fluid dynamic density (600*10**-6)",
             ToolTipText="Dynamic viscosity of the working fluid",
-            UI={
-                "tab": "SurfacePlant",
-                "group": "SBT working-fluid properties",
-                "order": 630,
-                "dependency": {   'effect': 'enable',
-                    'match': 'all',
-                    'conditions': [{'parameter': 'Reservoir Model', 'operator': 'in', 'values': [8]}],
-                    'reason': 'Used only by the SBT reservoir model.'},
-            },
         )
 
         # local variable initialization

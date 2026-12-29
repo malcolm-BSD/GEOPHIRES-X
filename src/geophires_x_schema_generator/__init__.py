@@ -46,10 +46,6 @@ from hip_ra_x.hip_ra_x import HIP_RA_X
 
 _log = _get_logger()
 
-_UI_TAB_LABELS = {
-    "project": "Project Control",
-}
-
 
 @lru_cache(maxsize=1)
 def get_hidden_input_parameter_schemas() -> dict[str, dict[str, Any]]:
@@ -287,49 +283,8 @@ class GeophiresXSchemaGenerator:
         self,
         input_params: dict[str, dict[str, object]],
     ) -> dict[str, dict[str, object]]:
-        """Read dependency rules directly from each Parameter object's UI metadata."""
-        dependencies: dict[str, dict[str, object]] = {}
-        for name, parameter in input_params.items():
-            ui_metadata = parameter.get("UI")
-            if not isinstance(ui_metadata, dict):
-                continue
-            dependency = ui_metadata.get("dependency")
-            if dependency is None:
-                continue
-            if not isinstance(dependency, dict):
-                raise ValueError(f"UI metadata dependency for {name} must be a dictionary or None")
-            normalized_dependency = dict(dependency)
-            conditions = normalized_dependency.get("conditions")
-            if isinstance(conditions, list):
-                controllers = conditions + dependency.get("any_conditions", [])
-                normalized_dependency["depends_on"] = list(
-                    dict.fromkeys(condition["parameter"] for condition in controllers)
-                )
-            dependencies[name] = normalized_dependency
-        return dependencies
-
-    def get_parameter_ui_metadata(
-        self,
-        input_params: dict[str, dict[str, object]],
-        _dependencies: dict[str, dict[str, object]],
-    ) -> dict[str, dict[str, object]]:
-        """Read simulation-form placement directly from each Parameter object."""
-        tab_names = {
-            "Project": "project",
-            "Reservoir": "reservoir",
-            "SurfacePlant": "surface-plant",
-            "WellBores": "wellbores",
-            "Economics": "economics",
-        }
-        metadata_by_parameter: dict[str, dict[str, object]] = {}
-        for name, parameter in input_params.items():
-            metadata = parameter.get("UI")
-            if not isinstance(metadata, dict):
-                raise ValueError(f"Parameter {name} must define UI metadata")
-            metadata = dict(metadata)
-            metadata["tab"] = tab_names.get(metadata.get("tab"), metadata.get("tab"))
-            metadata_by_parameter[name] = metadata
-        return metadata_by_parameter
+        """Subclasses can describe dependencies that determine computed input values."""
+        return {}
 
     def get_parameters_json(self, *, include_hidden_parameters: bool = False) -> tuple[str, str]:
         """Serialize parameter metadata, optionally including runtime compatibility inputs."""
@@ -398,76 +353,7 @@ class GeophiresXSchemaGenerator:
                     f"Dependency metadata for {param_name} references unknown parameters: {unknown_dependencies}"
                 )
 
-            if dependency.get("effect") == "enable":
-                conditions = dependency.get("conditions")
-                if dependency.get("match") not in {"all", "any"}:
-                    raise ValueError(f"Dependency metadata for {param_name} must use an all or any match strategy")
-                if not isinstance(conditions, list) or not conditions:
-                    raise ValueError(f"Dependency metadata for {param_name} must define conditions")
-                conditions = conditions + dependency.get("any_conditions", [])
-                condition_parameters = [condition.get("parameter") for condition in conditions]
-                if set(condition_parameters) != set(dependency["depends_on"]):
-                    raise ValueError(f"Dependency metadata for {param_name} must define every depends_on parameter")
-                for condition in conditions:
-                    controller = condition.get("parameter")
-                    allowed_values = condition.get("values")
-                    operator = condition.get("operator")
-                    if operator not in {"in", "provided"} or not isinstance(allowed_values, list) or not allowed_values:
-                        raise ValueError(
-                            f"Dependency metadata for {param_name} must provide an in or provided condition for "
-                            f"{controller}"
-                        )
-                    if operator == "provided" and any(not isinstance(value, bool) for value in allowed_values):
-                        raise ValueError(
-                            f"Dependency metadata for {param_name} must use boolean values with provided conditions"
-                        )
-                    if operator != "in":
-                        continue
-                    enum_values = properties[controller].get("enum_values", [])
-                    supported_values = []
-                    for entry in enum_values:
-                        supported_values.extend(
-                            value for value in (entry.get("int_value"), entry.get("value")) if value is not None
-                        )
-                    unsupported_values = [value for value in allowed_values if value not in supported_values]
-                    if enum_values and unsupported_values:
-                        raise ValueError(
-                            f"Dependency metadata for {param_name} uses unsupported {controller} values: "
-                            f"{unsupported_values}"
-                        )
-
             properties[param_name]["x-dependencies"] = dependency
-
-        ui_metadata_by_parameter = self.get_parameter_ui_metadata(input_params, dependencies)
-        if ui_metadata_by_parameter:
-            missing_ui_metadata = sorted(set(properties) - set(ui_metadata_by_parameter))
-            if missing_ui_metadata:
-                raise ValueError(f"UI metadata is missing parameters: {missing_ui_metadata}")
-        for param_name, ui_metadata in ui_metadata_by_parameter.items():
-            if param_name not in properties:
-                raise ValueError(f"UI metadata references unknown parameter: {param_name}")
-            required_ui_fields = {"tab", "group", "order", "dependency"}
-            if set(ui_metadata) - {"required_when", "warning"} != required_ui_fields:
-                raise ValueError(
-                    f"UI metadata for {param_name} must contain these placement fields: {sorted(required_ui_fields)}"
-                )
-            if ui_metadata.get("tab") not in {
-                "project",
-                "reservoir",
-                "surface-plant",
-                "wellbores",
-                "economics",
-            }:
-                raise ValueError(f"UI metadata for {param_name} uses an unsupported tab")
-            if not isinstance(ui_metadata.get("group"), str):
-                raise ValueError(f"UI metadata group for {param_name} must be a string")
-            order = ui_metadata.get("order")
-            if not isinstance(order, int) or isinstance(order, bool) or order < 0:
-                raise ValueError(f"UI metadata order for {param_name} must be a non-negative integer")
-            dependency = ui_metadata.get("dependency")
-            if dependency is not None and not isinstance(dependency, dict):
-                raise ValueError(f"UI metadata dependency for {param_name} must be a dictionary or None")
-            properties[param_name]["x-ui"] = ui_metadata
 
         request_schema = {
             "definitions": {},
@@ -477,18 +363,19 @@ class GeophiresXSchemaGenerator:
             "required": required,
             "properties": properties,
         }
-        if ui_metadata_by_parameter:
-            request_schema["x-ui"] = {"tab_labels": dict(_UI_TAB_LABELS)}
-
-        # Draft 4 expresses "if P then Q" as "not P or Q". Share the same
-        # predicate with form clients so validation and required markers agree.
-        for name, metadata in ui_metadata_by_parameter.items():
-            predicate = metadata.get("required_when")
-            if predicate:
-                requirement = {"required": [name]}
-                if properties[name]["type"] == "array":
-                    requirement["properties"] = {name: {"minItems": 1}}
-                request_schema.setdefault("allOf", []).append({"anyOf": [{"not": predicate}, requirement]})
+        demand_profiles = ("Annual Heat Demand", "Annual Cooling Demand")
+        if all(name in properties for name in demand_profiles):
+            # Draft 4 expresses each conditional requirement as "not P or Q".
+            controllers = {
+                "Operating Mode": {"enum": [2, "Dispatchable"]},
+                "Power Plant Type": {"enum": [10]},
+                "Dispatch Follow Both Thermal Demands": {"enum": [True]},
+            }
+            both_loads = {"properties": controllers, "required": list(controllers)}
+            request_schema["allOf"] = [
+                {"anyOf": [{"not": both_loads}, {"required": [name], "properties": {name: {"minItems": 1}}}]}
+                for name in demand_profiles
+            ]
 
         result_schema = self.get_result_json_schema(output_params_json)
 
@@ -771,13 +658,6 @@ class HipRaXSchemaGenerator(GeophiresXSchemaGenerator):
         _input_params: dict[str, dict[str, object]],
     ) -> dict[str, dict[str, object]]:
         return HIP_RA_X.PARAMETER_DEPENDENCIES
-
-    def get_parameter_ui_metadata(
-        self,
-        input_params: dict[str, dict[str, object]],
-        dependencies: dict[str, dict[str, object]],
-    ) -> dict[str, dict[str, object]]:
-        return {}
 
     def get_result_json_schema(self, output_params_json) -> dict:
         result_schema = super().get_result_json_schema(output_params_json)

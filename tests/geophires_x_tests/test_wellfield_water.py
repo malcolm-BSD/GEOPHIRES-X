@@ -91,3 +91,30 @@ def test_baseload_profile_integrates_at_year_boundaries_and_honors_total_om(tmp_
     model.outputs.output_file = str(report)
     model.outputs.PrintOutputs(model)
     assert_water_report(report.read_text(encoding="utf-8"), wells.annual_makeup_volume.value)
+
+
+def test_water_price_and_fixed_bill_precedence(tmp_path):
+    settings = "Plant Lifetime, 1\nWater Loss Fraction, 0.02\nWater Cost Adjustment Factor, 1.5\n"
+    cases = [
+        ("", 0.925, None),
+        ("Makeup Water Price, 0", 0, None),
+        ("Makeup Water Price, 2", 2, None),
+        ("Makeup Water Price, 2\nWater Cost, 0.012", 2, 0.012),
+        ("Makeup Water Price, 2\nWater Cost, 0.012\nTotal O&M Cost, 3", 2, 0),
+    ]
+    reference_volume = None
+    for index, (overrides, price, fixed_bill) in enumerate(cases):
+        deck = tmp_path / f"price-{index}.txt"
+        deck.write_text(settings + overrides + "\n")
+        model = Model(enable_geophires_logging_config=False, input_file=deck)
+        model.read_parameters()
+        model.Calculate()
+        volume = model.wellbores.annual_makeup_volume.value
+        assert np.all(volume > 0)
+        if reference_volume is None:
+            reference_volume = volume.copy()
+        np.testing.assert_array_equal(volume, reference_volume)
+        assert model.economics.makeup_water_price.value == price
+        expected = volume * price * 1.5 / 1e6 if fixed_bill is None else fixed_bill
+        np.testing.assert_allclose(model.economics.annual_water_cost.value, expected)
+        assert model.economics.Coamwater.value == pytest.approx(np.mean(expected))
