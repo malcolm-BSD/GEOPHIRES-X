@@ -11,6 +11,8 @@ Unreleased
 Power Plant Type 10 selects Combined Heating and Cooling and 11 selects Cascade.
 The Coupled Wellbore Power Cycle uses 12. Upstream inputs specifying plant 10
 with Production Wellbore Model 2 also select the coupled cycle.
+Use Baseload for the coupled wellbore and the variable-heat-capacity numerical
+fracture reservoir. Hourly dispatch currently models liquid-water heat extraction.
 
 Form clients should obtain the enriched GEOPHIRES schema from EGRET.
 The standalone generator no longer emits GEOPHIRES form extensions

@@ -1442,6 +1442,9 @@ class SurfacePlant:
             )
 
         if self.operating_mode.value == OperatingMode.DISPATCHABLE:
+            if getattr(model.wellbores, "uses_coupled_wellbore_model", False):
+                raise ValueError("The coupled wellbore model requires Baseload operation. "
+                                 "Hourly dispatch does not calculate the wellhead phase and enthalpy at varying flows.")
             if self.enduse_option.value == EndUseOptions.HEAT:
                 if self.plant_type.value == PlantType.ABSORPTION_CHILLER:
                     allowed_demand_sources = (DispatchDemandSource.ANNUAL_COOLING_DEMAND,)

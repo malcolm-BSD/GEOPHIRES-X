@@ -111,6 +111,11 @@ class CoupledWellBoresTestCase(BaseTestCase):
         )
         self.assertEqual(combined.surfaceplant.plant_type.value, PlantType.HEATING_AND_COOLING)
 
+    @unittest.skipUnless(SUPERHOT_WELLBORE_AVAILABLE, "superhot-wellbore is not installed")
+    def test_dispatch_rejects_coupled_wellbore(self):
+        with self.assertRaisesRegex(ValueError, "coupled wellbore model requires Baseload"):
+            self._model({"Operating Mode": 2}, calculate=False)
+
     def _model(self, params: dict | None = None, without: tuple[str, ...] = (), calculate: bool = True) -> Model:
         """
         Build, read and (optionally) calculate a model from the example input file, optionally overriding parameters
