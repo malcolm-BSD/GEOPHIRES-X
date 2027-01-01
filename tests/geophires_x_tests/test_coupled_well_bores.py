@@ -1686,7 +1686,11 @@ class CoupledWellBoresTestCase(BaseTestCase):
     def test_coupled_power_cycle_requires_superhot_wellbores(self):
         with self.assertRaises(ValueError) as cm:
             self._model(
-                {"Ramey Production Wellbore Model": True, **_FAST_SOLVE},
+                {
+                    "Power Plant Type": PlantType.COUPLED_WELLBORE.int_value,
+                    "Ramey Production Wellbore Model": True,
+                    **_FAST_SOLVE,
+                },
                 without=("Production Wellbore Model",),
             )
         self.assertIn("requires Production Wellbore Model 2", str(cm.exception))

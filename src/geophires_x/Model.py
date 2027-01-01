@@ -174,8 +174,9 @@ class Model(object):
         # Coupled wellbore model (superhot-wellbore package) in place of the standard
         # wellbore model. Dispatched on the raw input value because the wellbore class must be chosen before any
         # parameter is read; WellBores.read_parameters reconciles the selector with Ramey Production Wellbore Model.
-        _coupled = self.InputParameters.get(PRODUCTION_WELLBORE_MODEL_PARAMETER_NAME)
-        if _coupled is not None and _coupled.sValue == str(ProductionWellboreModel.COUPLED_WELLBORE.int_value):
+        wellbore_input = self.InputParameters.get(PRODUCTION_WELLBORE_MODEL_PARAMETER_NAME)
+        if (wellbore_input is not None and
+                ProductionWellboreModel.from_input_string(wellbore_input.sValue) is ProductionWellboreModel.COUPLED_WELLBORE):
             if type(self.wellbores) is not WellBores:
                 raise ValueError(
                     f'{PRODUCTION_WELLBORE_MODEL_PARAMETER_NAME} '
