@@ -39,6 +39,7 @@ include conftest.py
 include HIP.out
 include example_multiple_gradients-2.out
 include requirements-dev.txt
+include *.cff
 
 prune References
 prune geophires_sam_economics

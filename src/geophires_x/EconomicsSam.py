@@ -91,6 +91,7 @@ def validate_read_parameters(model: Model) -> None:
         PlantType.HEAT_PUMP,
         PlantType.DISTRICT_HEATING,
         PlantType.RTES,
+        PlantType.COUPLED_WELLBORE,
     ]
     if model.surfaceplant.plant_type.value not in supported_plant_types:
         raise ValueError(

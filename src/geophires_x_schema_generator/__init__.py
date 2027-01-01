@@ -19,6 +19,7 @@ from geophires_x.SBTWellbores import SBTWellbores
 
 from geophires_x.SFReservoir import SFReservoir
 from geophires_x.LHSReservoir import LHSReservoir
+from geophires_x.MPFNumericalReservoir import MPFNumericalReservoir
 from geophires_x.MPFReservoir import MPFReservoir
 from geophires_x.AGSEconomics import AGSEconomics
 from geophires_x.AGSWellBores import AGSWellBores
@@ -33,8 +34,10 @@ from geophires_x.SurfacePlantAbsorptionChiller import SurfacePlantAbsorptionChil
 from geophires_x.SurfacePlantDistrictHeating import SurfacePlantDistrictHeating
 from geophires_x.SurfacePlantHeatPump import SurfacePlantHeatPump
 from geophires_x.SurfacePlantSUTRA import SurfacePlantSUTRA
+from geophires_x.SurfacePlantCoupledWellbore import SurfacePlantCoupledWellbore
 from geophires_x.SUTRAEconomics import SUTRAEconomics
 from geophires_x.SUTRAReservoir import SUTRAReservoir
+from geophires_x.CoupledWellBores import CoupledWellBores
 from geophires_x.SUTRAWellBores import SUTRAWellBores
 from geophires_x.TDPReservoir import TDPReservoir
 from geophires_x.TOUGH2Reservoir import TOUGH2Reservoir
@@ -250,6 +253,7 @@ class GeophiresXSchemaGenerator:
             (TDPReservoir(dummy_model), "Reservoir"),
             (LHSReservoir(dummy_model), "Reservoir"),
             (MPFReservoir(dummy_model), "Reservoir"),
+            (MPFNumericalReservoir(dummy_model), "Reservoir"),
             (SFReservoir(dummy_model), "Reservoir"),
             (UPPReservoir(dummy_model), "Reservoir"),
             (CylindricalReservoir(dummy_model), "Reservoir"),
@@ -259,9 +263,11 @@ class GeophiresXSchemaGenerator:
             (dummy_model.wellbores, "Well Bores"),
             (AGSWellBores(dummy_model), "Well Bores"),
             (SBTWellbores(dummy_model), "Well Bores"),
+            (CoupledWellBores(dummy_model), "Well Bores"),
             (SUTRAWellBores(dummy_model), "Well Bores"),
             (dummy_model.surfaceplant, "Surface Plant"),
             (SurfacePlantHeatingAndCooling(dummy_model), "Surface Plant"),
+            (SurfacePlantCoupledWellbore(dummy_model), "Surface Plant"),
             (SurfacePlantAGS(dummy_model), "Surface Plant"),
             (SurfacePlantAbsorptionChiller(dummy_model), "Surface Plant"),
             (SurfacePlantHeatPump(dummy_model), "Surface Plant"),

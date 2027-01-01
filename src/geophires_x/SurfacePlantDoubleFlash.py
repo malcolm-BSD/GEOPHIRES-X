@@ -1,7 +1,8 @@
 from pathlib import Path
 import numpy as np
-from .OptionList import EndUseOptions
+from .OptionList import EndUseOptions, PlantType
 from .SurfacePlant import SurfacePlant
+from .SurfacePlantUtils import liquid_plant_correlation_coefficients
 import geophires_x.Model as Model
 
 
@@ -79,19 +80,11 @@ class SurfacePlantDoubleFlash(SurfacePlant):
         # Availability water
         self.Availability.value = SurfacePlant.availability_water(self, ambient_temperature, self.TenteringPP.value, ambient_temperature)
 
-        # Double flash-specific values
-        C01, C11, C21, D01, D11, D21, C02, C12, C22, D02, D12, D22 = (
-            SurfacePlant.electricity_temperature_coefficients(
-                self,
-                ambient_temperature,
-                (2.26956E-1, 1.22731E-3, -1.200E-6, 1.99847E-1, 1.37050E-3, -1.42165E-6, 5.22091, 5.02466E-1, -7.70928E-4, 11.6859, 5.09406E-1, -7.69455E-4),
-                (1.99847E-1, 1.37050E-3, -1.42165E-6, 1.69439E-1, 1.53079E-3, -1.66771E-6, 11.6859, 5.09406E-1, -7.69455E-4, 18.0798, 5.16356E-1, -7.67751E-4),
-            )
-        )
+        coefficients = liquid_plant_correlation_coefficients(PlantType.DOUBLE_FLASH, ambient_temperature)
 
         model.wellbores.Tinj.value, ReinjTemp, etau = SurfacePlant.reinjection_temperature(self, model,
                                                     ambient_temperature, self.TenteringPP.value, model.wellbores.Tinj.value,
-                                                    C01, C11, C21, D01, D11, D21, C02, C12, C22, D02, D12, D22)
+                                                    **coefficients)
 
         # calculate electricity & heat production
         self.ElectricityProduced.value, self.HeatExtracted.value, self.HeatProduced.value, HeatExtractedTowardsElectricity = \

@@ -120,6 +120,10 @@ def write_surface_equipment_simulation_results(
     f.write(NL)
     if not dispatch_report and has_electricity_component(model.surfaceplant.enduse_option.value):
         f.write(f"      Initial geofluid availability:                    {model.surfaceplant.Availability.value[0]:10.2f} " + model.surfaceplant.Availability.PreferredUnits.value + NL)
+        if model.surfaceplant.plant_type.value == PlantType.COUPLED_WELLBORE:
+            f.write(f'      Wellhead Power Cycle: {model.surfaceplant.coupled_power_cycle.value}'.rstrip() + '\n')
+            f.write(f'      Power Cycle Path: {model.surfaceplant.coupled_plant_path_output.value}\n')
+            f.write(f'      Power Cycle Parasitic Load:                       {model.surfaceplant.parasitic_load.value * 100:10.1f} %\n')
         f.write(f"      Maximum Total Electricity Generation:             {np.max(model.surfaceplant.ElectricityProduced.value):10.2f} " + model.surfaceplant.ElectricityProduced.PreferredUnits.value + NL)
         f.write(f"      Average Total Electricity Generation:             {np.average(model.surfaceplant.ElectricityProduced.value):10.2f} " + model.surfaceplant.ElectricityProduced.PreferredUnits.value + NL)
         f.write(f"      Minimum Total Electricity Generation:             {np.min(model.surfaceplant.ElectricityProduced.value):10.2f} " + model.surfaceplant.ElectricityProduced.PreferredUnits.value + NL)

@@ -262,6 +262,13 @@ class GeophiresXResult:
                 "Thermal Conductivity",
             ],
             "RESERVOIR SIMULATION RESULTS": [
+                _EqualSignDelimitedField("Production Wellbore Model"),
+                _StringValueField("Wellhead Fluid Phase"),
+                "Production Well Self-Flowing Fraction",
+                "Initial Self-Flow Wellhead Pressure",
+                "Production Pump Depth",
+                "Average Production Well Pumping Power",
+                _StringValueField("Production Pump Flags"),
                 "Maximum Production Temperature",
                 "Average Production Temperature",
                 "Minimum Production Temperature",
@@ -373,6 +380,9 @@ class GeophiresXResult:
                 "OPEX",
             ],
             "SURFACE EQUIPMENT SIMULATION RESULTS": [
+                _StringValueField("Wellhead Power Cycle"),
+                _StringValueField("Power Cycle Path"),
+                "Power Cycle Parasitic Load",
                 "Initial geofluid availability",
                 "Maximum Total Electricity Generation",
                 "Average Total Electricity Generation",

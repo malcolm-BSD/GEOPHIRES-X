@@ -24,7 +24,7 @@ from pint.facets.plain import PlainQuantity
 from pint.errors import UndefinedUnitError
 
 from geophires_x.input_source_policy import input_file_source
-from geophires_x.OptionList import GeophiresInputEnum
+from geophires_x.OptionList import GeophiresInputEnum, GeophiresNamedInputEnum
 from geophires_x.Units import *
 from geophires_x.GeoPHIRESUtils import is_numeric_sequence_string, is_existing_file_path, url_returns_content, \
     parse_container_string_simple, _try_parse_multiline_list
@@ -508,6 +508,24 @@ class listParameter(Parameter):
     auto_raise_exception_on_invalid_read: bool = False
 
 
+def _int_parameter_input_value(input_string: str, param: intParameter) -> int:
+    """
+    The integer that an input string gives an intParameter. A parameter whose values are a GeophiresNamedInputEnum can
+    be given the name of a value in place of its number.
+    """
+
+    values_enum = param.ValuesEnum
+    if values_enum is None or not issubclass(values_enum, GeophiresNamedInputEnum):
+        return int(float(input_string))
+
+    member = values_enum.from_input_string(input_string)
+    if member is None:
+        choices = ', '.join(f'{it.int_value} ({it.value})' for it in values_enum)
+        raise ValueError(f'{param.Name} must be one of {choices}; got {input_string!r}.')
+
+    return member.int_value
+
+
 @dataclass
 class filenameParameter(Parameter):
     """
@@ -707,6 +725,8 @@ def ReadParameter(ParameterReadIn: ParameterEntry, ParamToModify, model, *, pres
 
     # Int Parameter
     if isinstance(ParamToModify, intParameter):
+        if ParamToModify.ValuesEnum and issubclass(ParamToModify.ValuesEnum, GeophiresNamedInputEnum):
+            ParameterReadIn.sValue = str(_int_parameter_input_value(ParameterReadIn.sValue, ParamToModify))
         process_int_or_float_parameter(ParameterReadIn, ParamToModify, model)
 
     # Float Parameter
