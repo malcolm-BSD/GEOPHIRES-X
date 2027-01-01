@@ -65,6 +65,7 @@ pyvenv*/
 sdist
 var
 venv*/
+.venv*/
 wheelhouse
 
 # Installer logs

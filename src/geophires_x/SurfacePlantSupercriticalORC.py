@@ -1,6 +1,8 @@
 import numpy as np
 
+from geophires_x.OptionList import PlantType
 from geophires_x.SurfacePlant import SurfacePlant
+from geophires_x.SurfacePlantUtils import liquid_plant_correlation_coefficients
 import geophires_x.Model as Model
 
 
@@ -103,19 +105,11 @@ class SurfacePlantSupercriticalOrc(SurfacePlant):
         # Availability water
         self.Availability.value = SurfacePlant.availability_water(self, ambient_temperature, self.TenteringPP.value, ambient_temperature)
 
-        # Supercritical ORC-specific values
-        C01, C11, C21, D01, D11, D21, C02, C12, C22, D02, D12, D22 = (
-            SurfacePlant.electricity_temperature_coefficients(
-                self,
-                ambient_temperature,
-                (-3.78E-1, 7.604E-3, -1.55E-5, -3.7915E-1, 7.4268E-3, -1.499E-5, 49.26, 0.02, 0.0, 56.26, 0.02, 0.0),
-                (-3.7915E-1, 7.4268E-3, -1.499E-5, -4.041E-1, 7.55136E-3, -1.55E-5, 56.26, 0.02, 0.0, 63.26, 0.02, 0.0),
-            )
-        )
+        coefficients = liquid_plant_correlation_coefficients(PlantType.SUPER_CRITICAL_ORC, ambient_temperature)
 
         reinjection_input, ReinjTemp, etau = SurfacePlant.reinjection_temperature(self, model,
                                                     ambient_temperature, self.TenteringPP.value, model.wellbores.Tinj.value,
-                                                    C01, C11, C21, D01, D11, D21, C02, C12, C22, D02, D12, D22)
+                                                    **coefficients)
 
         if native is None:
             wells.Tinj.value = reinjection_input

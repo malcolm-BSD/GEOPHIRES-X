@@ -318,6 +318,7 @@ class EconomicsSamTestCase(BaseTestCase):
             PlantType.HEAT_PUMP,
             PlantType.DISTRICT_HEATING,
             PlantType.HEATING_AND_COOLING,
+            PlantType.COUPLED_WELLBORE,
         ]
 
         for plant_type in supported_plant_types:

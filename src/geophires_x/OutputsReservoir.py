@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 import pandas as pd
 
-from geophires_x.OptionList import FractureShape, ReservoirModel, ReservoirVolume
+from geophires_x.OptionList import FractureShape, ProductionWellboreModel, ReservoirModel, ReservoirVolume
 from geophires_x.OutputsProfiles import shorten_array_to_annual
 from geophires_x.OutputsReport import field_label
 from geophires_x.OutputsUtils import OutputTableItem
@@ -155,7 +155,7 @@ def write_reservoir_parameters(model: Model, f: TextIOWrapper) -> None:
             f.write("               They are only used for calculating remaining heat content.  \n")
             # TODO parse this note in GeophiresXResult
 
-        if model.reserv.resoption.value in [ReservoirModel.MULTIPLE_PARALLEL_FRACTURES, ReservoirModel.LINEAR_HEAT_SWEEP]:
+        if model.reserv.resoption.value in [ReservoirModel.MULTIPLE_PARALLEL_FRACTURES, ReservoirModel.MULTIPLE_PARALLEL_FRACTURES_NUMERICAL, ReservoirModel.LINEAR_HEAT_SWEEP]:
             f.write(f"      Fracture model = {model.reserv.fracshape.value.value}\n")
             if model.reserv.fracshape.value == FractureShape.CIRCULAR_AREA:
                 f.write(f"      Well separation: fracture diameter:               {model.reserv.fracheightcalc.value:10.2f} " + model.reserv.fracheight.CurrentUnits.value + NL)
@@ -198,13 +198,13 @@ def write_reservoir_parameters(model: Model, f: TextIOWrapper) -> None:
                 f.write(f"      Reservoir hydrostatic pressure:                       {model.wellbores.production_reservoir_pressure.value[0]:10.2f} " + model.wellbores.production_reservoir_pressure.CurrentUnits.value + NL)
             f.write(f"      Plant outlet pressure:                            {model.surfaceplant.plant_outlet_pressure.value:10.2f} " + model.surfaceplant.plant_outlet_pressure.CurrentUnits.value + NL)
             if model.wellbores.productionwellpumping.value:
-                f.write(f"      Production wellhead pressure:                     {model.wellbores.Pprodwellhead.value:10.2f} " + model.wellbores.Pprodwellhead.CurrentUnits.value + NL)
+                f.write(f"      Production wellhead pressure:                     {np.asarray(model.wellbores.Pprodwellhead.value).flat[0]:10.2f} " + model.wellbores.Pprodwellhead.CurrentUnits.value + NL)
                 f.write(f"      Productivity Index:                               {model.wellbores.PI.value:10.2f} " + model.wellbores.PI.CurrentUnits.value + NL)
             f.write(f"      Injectivity Index:                                {model.wellbores.II.value:10.2f} " + model.wellbores.II.CurrentUnits.value + NL)
 
         f.write(f"      Reservoir density:                                {model.reserv.rhorock.value:10.2f} " + model.reserv.rhorock.CurrentUnits.value + NL)
         if model.wellbores.rameyoptionprod.value or model.reserv.resoption.value in [
-            ReservoirModel.MULTIPLE_PARALLEL_FRACTURES,
+            ReservoirModel.MULTIPLE_PARALLEL_FRACTURES, ReservoirModel.MULTIPLE_PARALLEL_FRACTURES_NUMERICAL,
             ReservoirModel.LINEAR_HEAT_SWEEP,
             ReservoirModel.SINGLE_FRACTURE,
             ReservoirModel.TOUGH2_SIMULATOR,
@@ -243,6 +243,21 @@ def write_reservoir_simulation_results(model: Model, f: TextIOWrapper, dispatch_
             if model.wellbores.rameyoptionprod.value:
                 f.write("      Production Wellbore Heat Transmission Model = Ramey Model\n")
                 f.write(f"      Average Production Well Temperature Drop:        {np.average(model.wellbores.ProdTempDrop.value):10.1f} " + model.wellbores.ProdTempDrop.PreferredUnits.value + NL)
+            elif getattr(model.wellbores, 'uses_coupled_wellbore_model', False):
+                f.write('      Production Wellbore Model = '
+                        f'{ProductionWellboreModel.COUPLED_WELLBORE.display_name} (beta)\n')
+                f.write(f'      Average {model.wellbores.ProdTempDrop.display_name}:        {np.average(model.wellbores.ProdTempDrop.value):10.1f} {model.wellbores.ProdTempDrop.CurrentUnits.value}\n')
+                wb = model.wellbores
+                f.write(f'      {field_label("Wellhead Fluid Phase", 56)}{wb.coupled_wellhead_phase.value}\n')
+                f.write(f'      {field_label("Production Well Self-Flowing Fraction", 56)}{wb.coupled_self_flowing_fraction.value * 100:10.1f} %\n')
+                self_flow_whp = np.asarray(wb.coupled_self_flow_wellhead_pressure.value, dtype=float)
+                if self_flow_whp.size > 0 and np.isfinite(self_flow_whp[0]):
+                    f.write(f'      {field_label("Initial Self-Flow Wellhead Pressure", 56)}{self_flow_whp[0]:10.1f} {wb.coupled_self_flow_wellhead_pressure.CurrentUnits.value}\n')
+                if wb.productionwellpumping.value:
+                    f.write(f'      {field_label("Production Pump Depth", 56)}{wb.coupled_pump_depth.value:10.1f} {wb.coupled_pump_depth.CurrentUnits.value}\n')
+                    f.write(f'      {field_label("Average Production Well Pumping Power", 56)}{np.average(wb.PumpingPowerProd.value):10.2f} {wb.PumpingPowerProd.CurrentUnits.value}\n')
+                if wb.coupled_pump_flags.value:
+                    f.write(f'      {field_label("Production Pump Flags", 56)}{wb.coupled_pump_flags.value}\n')
             else:
                 f.write(f"      Wellbore Heat Transmission Model = Constant Temperature Drop:{model.wellbores.tempdropprod.value:10.1f} " + model.wellbores.tempdropprod.PreferredUnits.value + NL)
             if model.wellbores.impedancemodelused.value:

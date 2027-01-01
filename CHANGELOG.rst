@@ -8,6 +8,12 @@ GEOPHIRES v3 (2023-2026)
 Unreleased
 ^^^^^^^^^^
 
+Power Plant Type 10 selects Combined Heating and Cooling and 11 selects Cascade.
+The Coupled Wellbore Power Cycle uses 12. Upstream inputs specifying plant 10
+with Production Wellbore Model 2 also select the coupled cycle.
+Use Baseload for the coupled wellbore and the variable-heat-capacity numerical
+fracture reservoir. Hourly dispatch currently models liquid-water heat extraction.
+
 Form clients should obtain the enriched GEOPHIRES schema from EGRET.
 The standalone generator no longer emits GEOPHIRES form extensions
 (``x-ui`` and ``x-dependencies``). Parameter constructors and serialized
@@ -16,6 +22,10 @@ subsequent constructor arguments by keyword. Generator subclasses that formerly
 overrode ``get_parameter_ui_metadata`` should provide their form metadata in
 the client. Raw CLI JSON consumers should read reservoir output values and
 units directly from each output record.
+
+3.22
+^^^^
+3.22: `Coupled Wellbore Model (beta) <https://github.com/NatLabRockies/GEOPHIRES-X/pull/566>`__ | documentation: `Coupled Wellbore Model <https://softwareengineerprogrammer.github.io/GEOPHIRES/Coupled-Wellbore-Model.html>`__; `Gringarten Reservoir Model with Variable Heat Capacity <https://softwareengineerprogrammer.github.io/GEOPHIRES/Gringarten-Variable-Heat-Capacity-Reservoir-Model.html>`__ | `release <https://github.com/NREL/GEOPHIRES-X/releases/tag/v3.22.5>`__
 
 3.21
 ^^^^
